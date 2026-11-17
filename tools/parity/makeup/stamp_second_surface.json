@@ -1,0 +1,16 @@
+{
+  "mesh": "MakeHuman_Body_v01",
+  "label": "A large stamp by the hand whose square reaches other surfaces facing its way: only the depth test keeps it off them (#431)",
+  "pieces": [
+    {
+      "piece": "Makeup_Tattoo_Arrow_v01",
+      "point": [
+        0.4733,
+        0.1925,
+        0.2518
+      ],
+      "size": 0.1,
+      "turn": 0
+    }
+  ]
+}

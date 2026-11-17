@@ -588,6 +588,7 @@ def makeup_cast(cast: dict, composition: str | None, lips_skin: bool, out: Path)
         import merge_makeup  # noqa: PLC0415 (heavy: rasterises the body)
         pc, pf = merge_makeup.run(Path(composition), out / "makeup")
         jobmod.MAKEUP.update({"makeup_color_map": pc, "makeup_finish_map": pf})
+        jobmod.MAKEUP_LIST = Path(composition)
         print(f"makeup    {composition} -> {pc.parent}")
     return cast
 

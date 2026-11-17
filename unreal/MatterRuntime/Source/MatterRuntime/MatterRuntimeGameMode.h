@@ -11,7 +11,7 @@ class UMaterialInterface;
 class USceneCaptureComponent2D;
 class USkyLightComponent;
 class UStaticMeshComponent;
-class UTexture2D;
+class UTexture;
 class UTextureRenderTarget2D;
 
 /**
@@ -34,6 +34,10 @@ class UTextureRenderTarget2D;
  * key light that casts shadows, a fill and a rim join it, the dome is dimmed, and shadows,
  * contact shadows and screen-space AO are turned on, so a picture can show whether a surface
  * reads as plastic. A job without "look" lights exactly as the matched view always has.
+ *
+ * A job may instead be a PROBE (job format 8, #431): no world and no light; one material drawn flat
+ * into a width x width float target, once per named output, written as <out_dir>/<output>.pfm (the
+ * parity rig's makeup texel check, tools/parity/makeup_texels.py).
  */
 UCLASS()
 class AMatterRuntimeGameMode : public AGameModeBase
@@ -53,9 +57,16 @@ private:
 	void BuildLook(const TSharedPtr<FJsonObject>& Look);
 	bool LoadMesh(const TSharedPtr<FJsonObject>& Spec);
 	bool ApplySetting(int32 Index);
+	bool RunProbe();
 	UMaterialInterface* LoadMaster(const FString& Token);
 	UMaterialInterface* LoadFading(const FString& Token);
-	UTexture2D* LoadTexture(const TSharedPtr<FJsonObject>& Spec);
+	UMaterialInstanceDynamic* BuildMaterial(const TSharedPtr<FJsonObject>& Spec, bool bFading);
+	UTexture* LoadTexture(const TSharedPtr<FJsonObject>& Spec);
+	UTexture* LoadArray(const TArray<TSharedPtr<FJsonValue>>& Files, bool bSRGB);
+	UTexture* LoadFloat32(const TSharedPtr<FJsonObject>& Spec);
+	void MakeTarget();
+	bool ReadTarget(TArray<FLinearColor>& Px, const FString& OutPath);
+	bool WritePfm(const TArray<FLinearColor>& Px, const FString& OutPath);
 	bool IsReady() const;
 	bool CaptureSetting();
 	bool CaptureView(const TSharedPtr<FJsonObject>& View, const FString& OutPath);
@@ -72,7 +83,7 @@ private:
 	UPROPERTY() TMap<FString, TObjectPtr<UStaticMeshComponent>> Meshes;
 	UPROPERTY() TMap<FString, TObjectPtr<UMaterialInterface>> Masters;
 	UPROPERTY() TMap<FString, TObjectPtr<UMaterialInterface>> Fading;   // Phase29: the masked instances
-	UPROPERTY() TMap<FString, TObjectPtr<UTexture2D>> Textures;
+	UPROPERTY() TMap<FString, TObjectPtr<UTexture>> Textures;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Mids;
 
 	// 2 (6.3): mesh buffers carry a tangent sign; 3 (Phase09 9.3): the masters' own
@@ -83,8 +94,10 @@ private:
 	// 6 (Phase29 29.1): a setting may fade a mesh ("fade": mesh name -> object_fade), which an older
 	// master would silently draw fully there. 7 (Phase29 29.3): "temporal_frames" N renders every
 	// view as N frames of a still TSR view (a persistent view state, a camera cut first) and writes
-	// TSR's output on the last; an older runtime would silently write one fixed frame.
-	static constexpr int32 JobFormat = 7;
+	// TSR's output on the last; an older runtime would silently write one fixed frame. 8 (#431): a
+	// "probe" job, and the texture kinds a probe or the makeup inputs need (an array of files; raw
+	// float32), which an older runtime cannot load.
+	static constexpr int32 JobFormat = 8;
 	static constexpr int32 OldestJobFormat = 3;
 
 	TSharedPtr<FJsonObject> Job;

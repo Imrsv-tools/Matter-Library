@@ -120,6 +120,23 @@ def main() -> int:
         check(abs(c[3] - want_a) < 1e-6 and abs(c[0] - want_r) < 1e-6,
               f"the second piece lays OVER the first (straight 'over': A {c[3]:.4f}, R {c[0]:.4f})")
 
+        inp = mm.master_inputs([{"piece": "Fit"}, {"piece": "Gloss", "strength": 0.4},
+                                {"piece": "Full", "point": [0.0, 0.0, 0.0], "size": 0.01, "turn": 90}],
+                               P, Nr, cover, root)
+        t = inp["table"]
+        check(inp["count"] == 3 and len(inp["fitted"]) == 1 and len(inp["stamps"]) == 1,
+              "the master's inputs: a row per piece, a slice per distinct picture (Fit and Gloss share one)")
+        check(t[0, 0].tolist() == [0, 0, 1, 3] and np.allclose(t[0, 1], [0, 1, 0, 0.2]),
+              "a fitted row: slice, not placed, strength, carries colour and finish; its colour and finish")
+        check(np.allclose(t[1, 0], [0, 0, 0.4, 2]) and np.allclose(t[1, 1], [0, 0, 0, 0.1]),
+              "a finish-only row: carries 2, no colour, the list's strength")
+        centre, right, up, n, size = mm.stamp_frame(mm.read_piece("Full", root),
+                                                     {"point": [0.0, 0.0, 0.0], "size": 0.01, "turn": 90},
+                                                     P, Nr, cover)
+        check(t[2, 0, 1] == 1 and np.allclose(t[2, 2], [*centre, size]) and np.allclose(t[2, 3, :3], right)
+              and np.allclose(t[2, 4, :3], up) and np.allclose(t[2, 5, :3], n),
+              "a placed row carries the merge's own stamp frame (centre, size, right, up, normal)")
+
         out = root / "out"
         mm.write(*mm.merge([{"piece": "Fit"}], P, Nr, cover, root), out)
         im = Image.open(out / "makeup_color.png")

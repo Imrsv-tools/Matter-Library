@@ -173,6 +173,8 @@ MAP_COLORSPACE = {port: ' (\n                    colorSpace = "srgb_texture"\n  
 # ``rig.py --makeup`` / ``look.py --makeup``: port -> file. Every binding whose article declares the
 # makeup inputs (the finished skins, RD-P26-3) takes them, by the Carrier rule, like a mesh's map.
 MAKEUP: dict[str, Path] = {}
+# #431: the makeup list itself, which the Unreal master draws piece by piece (the job's ``makeup``)
+MAKEUP_LIST: Path | None = None
 
 
 def write_character_scene(bindings: dict[str, "Article"], out: Path) -> Path:
@@ -296,6 +298,7 @@ def write_character_job(bindings: dict[str, "Article"], out_dir: Path, width: in
                      | ({"st": "atlas", "set": {k: list(v) for k, v in binding_set(p, a, fitted)}}
                         if p in fitted else {})
                      for p, a in bindings.items()],
+        **({"makeup": str(MAKEUP_LIST)} if MAKEUP_LIST else {}),
         "scene": str(CHARACTER_SCENE),
         "camera": CHARACTER_VIEWS["wide"][0],
         "views": {v: {"camera": c, "suffix": view_suffix(v), "label": label}

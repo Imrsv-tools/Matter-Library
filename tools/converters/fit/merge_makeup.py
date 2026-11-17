@@ -109,12 +109,28 @@ def bilinear(img: np.ndarray, s: np.ndarray, t: np.ndarray) -> np.ndarray:
     return top * (1 - fy) + bot * fy
 
 
-def stamp_coverage(rec: dict, piece: dict, P, Nrm, cover) -> tuple[np.ndarray, np.ndarray]:
-    """A placed piece on the atlas: (coverage (N, N), colour multiplier (N, N, 3), linear)."""
+def values(rec: dict, piece: dict) -> tuple[float, np.ndarray | None, float | None]:
+    """A piece's strength, colour (linear rec709) and finish: the list's, else its record's. Colour
+    and finish are None where the piece does not carry them."""
+    d, carries = rec["defaults"], rec["carries"]
+    strength = float(piece.get("strength", d.get("strength", 1.0)))
+    colour = np.asarray(piece.get("colour", d["colour"]), float) if "colour" in carries else None
+    finish = float(piece.get("finish", d["finish"])) if "finish" in carries else None
+    return strength, colour, finish
+
+
+def stamp_frame(rec: dict, piece: dict, P, Nrm, cover) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:
+    """A placed piece's stamp on the rest pose: (centre, right, up, normal, size)."""
     size = float(piece.get("size", rec.get("size")))
     centre, n = nearest_surface(piece["point"], P, Nrm, cover)
     n = n / np.linalg.norm(n)
     right, up = tangent_frame(n, float(piece.get("turn", 0.0)))
+    return centre, right, up, n, size
+
+
+def stamp_coverage(rec: dict, piece: dict, P, Nrm, cover) -> tuple[np.ndarray, np.ndarray]:
+    """A placed piece on the atlas: (coverage (N, N), colour multiplier (N, N, 3), linear)."""
+    centre, right, up, n, size = stamp_frame(rec, piece, P, Nrm, cover)
     d = P - centre
     s = d @ right / size + 0.5
     t = d @ up / size + 0.5
@@ -151,22 +167,60 @@ def merge(pieces: list[dict], P: np.ndarray, Nrm: np.ndarray, cover: np.ndarray,
             c, mult = stamp_coverage(rec, piece, P, Nrm, cover)
         else:
             raise SystemExit(f"{rec['name']}: unknown kind {rec['kind']!r}")
-        c = np.clip(c * float(piece.get("strength", rec["defaults"].get("strength", 1.0))), 0.0, 1.0)
-        carries = rec["carries"]
-        if "colour" in carries:
-            rgb = np.asarray(piece.get("colour", rec["defaults"]["colour"]), float) * mult
+        strength, colour, r = values(rec, piece)
+        c = np.clip(c * strength, 0.0, 1.0)
+        if colour is not None:
+            rgb = colour * mult
             a_new = c + a_col * (1 - c)
             safe = np.maximum(a_new, 1e-12)[..., None]
             col = (rgb * c[..., None] + col * (a_col * (1 - c))[..., None]) / safe
             a_col = a_new
-        if "finish" in carries:
-            r = float(piece.get("finish", rec["defaults"]["finish"]))
+        if r is not None:
             a_new = c + a_fin * (1 - c)
             rough = (r * c + rough * a_fin * (1 - c)) / np.maximum(a_new, 1e-12)
             a_fin = a_new
     col = _fill(col, a_col)
     rough = _fill(rough[..., None], a_fin)[..., 0]
     return np.concatenate([col, a_col[..., None]], -1), np.stack([rough, a_fin], -1)
+
+
+MAX_PIECES = 16     # a character's makeup list (the table's rows)
+ROW_TEXELS = 6      # RGBA float texels per row
+
+
+def master_inputs(pieces: list[dict], P: np.ndarray, Nrm: np.ndarray, cover: np.ndarray,
+                  root: Path = PIECES) -> dict:
+    """What the Subsurface master draws the list from (LCDSchema §Makeup layer), the same pieces
+    ``merge`` lays down:
+
+    * ``fitted``, ``stamps``: the pictures of the fitted pieces' coverage and of the stamps, one per
+      distinct picture (a slice of the master's ``makeup_fitted_tex`` / ``makeup_stamps_tex``);
+    * ``table``: ``makeup_params_tex``, (MAX_PIECES, ROW_TEXELS, 4) float32, one row per piece in
+      list order: texel 0 (slice, placed 0/1, strength, carries: 1 colour + 2 finish), 1 (colour
+      linear rec709, finish), and for a placed piece 2 (centre, size), 3 right, 4 up, 5 normal (rest
+      metres, the stamp's frame);
+    * ``count``: the rows in use (``makeup_count``).
+    """
+    if len(pieces) > MAX_PIECES:
+        raise SystemExit(f"{len(pieces)} pieces: the master draws at most {MAX_PIECES}")
+    fitted, stamps = [], []
+    table = np.zeros((MAX_PIECES, ROW_TEXELS, 4), np.float32)
+    for i, piece in enumerate(pieces):
+        rec = read_piece(piece["piece"], root)
+        if rec["kind"] not in ("fitted", "placed"):
+            raise SystemExit(f"{rec['name']}: unknown kind {rec['kind']!r}")
+        placed = rec["kind"] == "placed"
+        pics, pic = (stamps, rec["stamp"]) if placed else (fitted, rec["coverage"])
+        if pic not in pics:
+            pics.append(pic)
+        strength, colour, finish = values(rec, piece)
+        table[i, 0] = (pics.index(pic), placed, strength, (colour is not None) + 2 * (finish is not None))
+        table[i, 1] = (*(colour if colour is not None else (0.0, 0.0, 0.0)), finish or 0.0)
+        if placed:
+            centre, right, up, n, size = stamp_frame(rec, piece, P, Nrm, cover)
+            table[i, 2:6, :3] = centre, right, up, n
+            table[i, 2, 3] = size
+    return {"fitted": fitted, "stamps": stamps, "table": table, "count": len(pieces)}
 
 
 def _box(x: np.ndarray, r: int) -> np.ndarray:
