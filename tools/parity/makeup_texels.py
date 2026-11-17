@@ -42,7 +42,6 @@ import merge_makeup as mm  # noqa: E402
 import unreal  # noqa: E402  (the rig's Unreal driver: finding and running the runtime, reading .pfm)
 
 BOUND = 2           # 8-bit, per channel
-PROBE_FORMAT = 8    # the runtime's probe job (MatterRuntimeGameMode.h)
 OUTPUTS = ("colour", "rest")    # the probe's outputs: the colour; (colour coverage, roughness, finish coverage)
 
 
@@ -80,7 +79,7 @@ def probe_job(inp: dict, P: np.ndarray, Nrm: np.ndarray, work: Path) -> Path:
     """The runtime's probe job: the master's makeup inputs, bound as the rig binds them
     (``unreal.master_makeup``), on M_Matter_MakeupProbe."""
     mk = unreal.master_makeup(inp, P, Nrm, work)
-    job = {"format": PROBE_FORMAT, "width": P.shape[0], "out_dir": str(work / "raw"),
+    job = {"format": unreal.MAKEUP_JOB_FORMAT, "width": P.shape[0], "out_dir": str(work / "raw"),
            "probe": {"outputs": list(OUTPUTS),
                      "material": {"master": "MakeupProbe", "scalars": {"makeup_count": float(mk["count"])},
                                   "textures": mk["textures"]}}}

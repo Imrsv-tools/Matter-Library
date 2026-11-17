@@ -581,8 +581,6 @@ def fade_mask(g, presence, threshold, col, coverage=None):
 # lookup, ``SAMPLE(... LOD)``, is filtered with mips in the master and reads the top mip in the probe.
 MAKEUP_HLSL = """
 float3 col = 0; float acol = 0; float rough = 0; float afin = 0;
-float3 P = RestPosition.SampleLevel(RestPositionSampler, UV, 0).xyz;
-float3 N = RestNormal.SampleLevel(RestNormalSampler, UV, 0).xyz;
 [loop] for (int i = 0; i < (int)Count; ++i)
 {
     float4 head = Params.Load(int3(0, i, 0));
@@ -597,7 +595,8 @@ float3 N = RestNormal.SampleLevel(RestNormalSampler, UV, 0).xyz;
     {
         float4 cs = Params.Load(int3(2, i, 0));
         float3 n = Params.Load(int3(5, i, 0)).xyz;
-        float3 d = P - cs.xyz;
+        float3 d = RestPosition.SampleLevel(RestPositionSampler, UV, 0).xyz - cs.xyz;
+        float3 N = RestNormal.SampleLevel(RestNormalSampler, UV, 0).xyz;
         float s = dot(d, Params.Load(int3(3, i, 0)).xyz) / cs.w + 0.5;
         float t = dot(d, Params.Load(int3(4, i, 0)).xyz) / cs.w + 0.5;
         float4 st = Stamps.SAMPLE(StampsSampler, float3(s, 1.0 - t, head.x) LOD);

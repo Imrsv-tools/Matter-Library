@@ -37,6 +37,7 @@ to the body's left, y up, z forward).
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import math
 import sys
@@ -253,8 +254,10 @@ def write(colour: np.ndarray, finish: np.ndarray, out: Path) -> tuple[Path, Path
     return pc, pf
 
 
+@functools.cache
 def body_fields():
-    """The mesh's per-texel rest-pose position, normal and coverage (gen_synth_skin.fields' own)."""
+    """The mesh's per-texel rest-pose position, normal and coverage (gen_synth_skin.fields' own), once
+    a process: the rig's merge and the Unreal master's inputs share them. Read only."""
     sys.path.insert(0, str(HERE))
     import gen_synth_skin as gss  # noqa: PLC0415 (heavy: rasterises the mesh)
     F = gss.fields(parts=False)

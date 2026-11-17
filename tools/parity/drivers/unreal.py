@@ -428,10 +428,14 @@ def master_makeup(inp: dict, P: np.ndarray, Nrm: np.ndarray, folder: Path) -> di
     stamp's colour sRGB), the table and the body at rest (position, normal) as float32 files written
     into ``folder``, and the count. An array with no slice is left to the master's default."""
     folder.mkdir(parents=True, exist_ok=True)
-    pad = np.zeros(P.shape[:2] + (1,))
+    rgba = np.zeros(P.shape[:2] + (4,), np.float32)
+
+    def rest(name: str, v: np.ndarray) -> dict:
+        rgba[..., :3] = v
+        return float32(folder / f"{name}.bin", rgba)
     textures = {"makeup_params_tex": float32(folder / "table.bin", inp["table"]),
-                "makeup_rest_position_tex": float32(folder / "rest_position.bin", np.concatenate([P, pad], -1)),
-                "makeup_rest_normal_tex": float32(folder / "rest_normal.bin", np.concatenate([Nrm, pad], -1))}
+                "makeup_rest_position_tex": rest("rest_position", P),
+                "makeup_rest_normal_tex": rest("rest_normal", Nrm)}
     for param, pics, srgb in (("makeup_fitted_tex", inp["fitted"], False), ("makeup_stamps_tex", inp["stamps"], True)):
         if pics:
             textures[param] = {"files": [str(p) for p in pics], "srgb": srgb}
