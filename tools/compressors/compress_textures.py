@@ -184,6 +184,13 @@ def _encoder_prefix() -> list[str]:
     return ["/bin/bash", COMPRESSONATOR] if script else [COMPRESSONATOR]
 
 
+def decode(dds: Path, dst: Path) -> None:
+    """Decode ``dds``'s top mip to ``dst`` (its suffix picks the format, e.g. .tga) with the pinned encoder."""
+    r = subprocess.run(_encoder_prefix() + ["-noprogress", str(dds), str(dst)], capture_output=True, text=True)
+    if not dst.is_file():
+        raise RuntimeError(f"compressonatorcli cannot decode {dds}:\n{r.stdout[-800:]}{r.stderr[-800:]}")
+
+
 def _flags(bc: str, miplevels: int) -> list[str]:
     return ["-fd", bc, "-miplevels", str(miplevels)]
 

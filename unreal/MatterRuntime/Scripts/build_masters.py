@@ -577,8 +577,9 @@ def fade_mask(g, presence, threshold, col, coverage=None):
 # 2 finish), 1 (colour, finish), and for a placed piece 2 (centre, size), 3 right, 4 up, 5 normal,
 # in the body's rest metres. A placed piece prints only where the rest point lies in its stamp's
 # square, faces its way and lies within half its size of its tangent plane (the merge's three
-# tests). Returns (colour, colour coverage); ``Finish`` is (roughness, finish coverage). The slices'
-# lookup, ``SAMPLE(... LOD)``, is filtered with mips in the master and reads the top mip in the probe.
+# tests), and its stamp is read only there. Returns (colour, colour coverage); ``Finish`` is
+# (roughness, finish coverage). The slices are read with the pixel's own gradients times ``Grad``:
+# 1, filtered with mips, in the master; 0, the top mip, in the probe.
 MAKEUP_HLSL = """
 float3 col = 0; float acol = 0; float rough = 0; float afin = 0;
 [loop] for (int i = 0; i < (int)Count; ++i)
@@ -589,7 +590,7 @@ float3 col = 0; float acol = 0; float rough = 0; float afin = 0;
     float3 mult = 1;
     if (head.y < 0.5)
     {
-        c = Fitted.SAMPLE(FittedSampler, float3(UV, head.x) LOD).r;
+        c = Fitted.SampleGrad(FittedSampler, float3(UV, head.x), ddx(UV) * Grad, ddy(UV) * Grad).r;
     }
     else
     {
@@ -599,10 +600,15 @@ float3 col = 0; float acol = 0; float rough = 0; float afin = 0;
         float3 N = RestNormal.SampleLevel(RestNormalSampler, UV, 0).xyz;
         float s = dot(d, Params.Load(int3(3, i, 0)).xyz) / cs.w + 0.5;
         float t = dot(d, Params.Load(int3(4, i, 0)).xyz) / cs.w + 0.5;
-        float4 st = Stamps.SAMPLE(StampsSampler, float3(s, 1.0 - t, head.x) LOD);
-        bool inside = s >= 0 && s <= 1 && t >= 0 && t <= 1 && dot(N, n) > 0 && abs(dot(d, n)) < 0.5 * cs.w;
-        c = inside ? st.a : 0;
-        mult = st.rgb;
+        float2 st = float2(s, 1.0 - t);
+        float2 dx = ddx(st) * Grad, dy = ddy(st) * Grad;
+        c = 0;
+        if (s >= 0 && s <= 1 && t >= 0 && t <= 1 && dot(N, n) > 0 && abs(dot(d, n)) < 0.5 * cs.w)
+        {
+            float4 stamp = Stamps.SampleGrad(StampsSampler, float3(st, head.x), dx, dy);
+            c = stamp.a;
+            mult = stamp.rgb;
+        }
     }
     c = saturate(c * head.z);
     uint carries = (uint)head.w;
@@ -622,6 +628,8 @@ float3 col = 0; float acol = 0; float rough = 0; float afin = 0;
 Finish = float2(rough, afin);
 return float4(col, acol);
 """
+
+
 def struct(cls, **props):
     """An Unreal struct with these properties (its constructor takes none)."""
     v = cls()
@@ -640,11 +648,9 @@ def makeup_node(g, uv, defaults, col, top_mip=False):
     ``makeup_count``). ``defaults`` maps each texture input to (its default, its sampler type);
     ``top_mip`` reads the slices' top mip, as the probe does."""
     M = unreal
-    code = (MAKEUP_HLSL.replace("SAMPLE(", "SampleLevel(").replace(" LOD)", ", 0)") if top_mip
-            else MAKEUP_HLSL.replace("SAMPLE(", "Sample(").replace(" LOD)", ")"))
-    node = g.node(M.MaterialExpressionCustom, col, code=code, description="Makeup",
+    node = g.node(M.MaterialExpressionCustom, col, code=MAKEUP_HLSL, description="Makeup",
                   output_type=M.CustomMaterialOutputType.CMOT_FLOAT4,
-                  inputs=[struct(M.CustomInput, input_name=n) for n in ("UV", *MAKEUP_TEXTURES, "Count")],
+                  inputs=[struct(M.CustomInput, input_name=n) for n in ("UV", *MAKEUP_TEXTURES, "Count", "Grad")],
                   additional_outputs=[struct(M.CustomOutput, output_name="Finish",
                                              output_type=M.CustomMaterialOutputType.CMOT_FLOAT2)])
     g.link(uv, node, "UV")
@@ -653,6 +659,7 @@ def makeup_node(g, uv, defaults, col, top_mip=False):
         g.link(g.node(M.MaterialExpressionTextureObjectParameter, col + 1, parameter_name=param,
                       texture=tex, sampler_type=kind), node, name)
     g.link(g.scalar("makeup_count", 0.0, col=col + 1), node, "Count")
+    g.link(g.node(M.MaterialExpressionConstant, col + 1, r=0.0 if top_mip else 1.0), node, "Grad")
     return node
 
 

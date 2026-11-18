@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -52,9 +51,7 @@ def decoded(src: Path, work: Path) -> Path:
     dds, tga, png = work / f"{src.stem}.dds", work / f"{src.stem}.tga", work / f"{src.stem}.png"
     if not CT.compress_one(src, dds, bc, CT.full_miplevels(*CT.png_dims(src))):
         raise SystemExit(f"cannot encode {src}")
-    r = subprocess.run(CT._encoder_prefix() + ["-noprogress", str(dds), str(tga)], capture_output=True, text=True)
-    if not tga.is_file():
-        raise SystemExit(f"cannot decode {dds}:\n{r.stdout[-800:]}{r.stderr[-800:]}")
+    CT.decode(dds, tga)
     rgba = np.asarray(Image.open(tga).convert("RGBA"))
     one = Image.open(src).mode == "L"
     Image.fromarray(rgba[..., 0] if one else rgba, "L" if one else "RGBA").save(png)
@@ -94,12 +91,7 @@ def eight(v: np.ndarray) -> np.ndarray:
 
 def grown(m: np.ndarray) -> np.ndarray:
     """``m`` and the texels next to it (a 1-texel edge)."""
-    g = m.copy()
-    g[1:] |= m[:-1]
-    g[:-1] |= m[1:]
-    g[:, 1:] |= g[:, :-1].copy()
-    g[:, :-1] |= g[:, 1:].copy()
-    return g
+    return mm._box(m.astype(np.float64), 1) > 0
 
 
 def compare(ref_col: np.ndarray, ref_fin: np.ndarray, gpu_col: np.ndarray, gpu_rest: np.ndarray,

@@ -142,10 +142,7 @@ def decode_dds_to_png(dds: Path, dst_png: Path, src_png: Path, tmp: Path) -> Non
     samples it identically). BC5 normals get their Z reconstructed."""
     tmp.mkdir(parents=True, exist_ok=True)
     tga = tmp / (dds.stem + "_decode.tga")
-    r = subprocess.run(CT._encoder_prefix() + ["-noprogress", str(dds), str(tga)],
-                       capture_output=True, text=True)
-    if not tga.exists():
-        raise RuntimeError(f"compressonatorcli decode failed for {dds.name}:\n{r.stdout[-800:]}{r.stderr[-800:]}")
+    CT.decode(dds, tga)
     is_normal = any(t in dds.stem.lower() for t in NORMAL_TOKENS)
     code = f"""
 dec = read_px({str(tga)!r})                      # decoded, always 4ch from compressonator

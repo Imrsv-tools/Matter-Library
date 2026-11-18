@@ -105,7 +105,6 @@ MAKEUP_JOB_FORMAT = 8
 # The article's makeup inputs, the reference merge's two pictures: Storm and Blender read them; the
 # Unreal master draws the list itself (``makeup_inputs``) and takes neither.
 MAKEUP_PORTS = ("makeup_color_map", "makeup_finish_map")
-MAKEUP_MASTERS = {"Subsurface"}
 # Phase29 (RD-P29-3): a job whose settings fade a mesh (``settings[].fade``: mesh name -> object_fade)
 # is format 6, so a runtime whose masters cannot dissolve (built before Phase29) refuses it rather than
 # draw the object fully there. A format-6 job may also carry a look and the makeup layer.
@@ -348,8 +347,6 @@ def article_material(path: Path, sliders: dict | None = None, cutout_map: Path |
             raise Unsupported(f"{art.name}: its {port}, and the pinned runtime's masters predate it "
                               "(built before Phase22 22.1.3; set MATTER_UNREAL_RUNTIME to a local build)")
     makeup = makeup if makeup is not None and "makeup_color_map" in art.ports else None
-    if makeup is not None and art.master not in MAKEUP_MASTERS:
-        raise Unsupported(f"{art.name}: the {art.master} master draws no makeup")
     ports = {k: v for k, v in art.ports.items()
              if k not in (CUTOUT_PORT, BASE_MAP_PORT) and k not in SHINE_PORTS and k not in MAKEUP_PORTS}
     for k, v in (sliders or {}).items():

@@ -62,11 +62,13 @@ def srgb_decode(c: np.ndarray) -> np.ndarray:
 
 
 def read_piece(name: str, root: Path = PIECES) -> dict:
-    """The piece record, its pictures resolved from the record's own folder."""
+    """The piece record, its pictures resolved from the record's own folder; its kind is fitted or placed."""
     p = root / f"{name}.json"
     if not p.is_file():
         raise SystemExit(f"no piece record {p}")
     rec = json.loads(p.read_text(encoding="utf-8"))
+    if rec["kind"] not in ("fitted", "placed"):
+        raise SystemExit(f"{p}: unknown kind {rec['kind']!r}")
     for k in ("coverage", "stamp"):
         if k in rec:
             rec[k] = (p.parent / rec[k]).resolve()
@@ -164,10 +166,8 @@ def merge(pieces: list[dict], P: np.ndarray, Nrm: np.ndarray, cover: np.ndarray,
         rec = read_piece(piece["piece"], root)
         if rec["kind"] == "fitted":
             c, mult = fitted_coverage(rec, shape), np.ones(shape + (3,))
-        elif rec["kind"] == "placed":
-            c, mult = stamp_coverage(rec, piece, P, Nrm, cover)
         else:
-            raise SystemExit(f"{rec['name']}: unknown kind {rec['kind']!r}")
+            c, mult = stamp_coverage(rec, piece, P, Nrm, cover)
         strength, colour, r = values(rec, piece)
         c = np.clip(c * strength, 0.0, 1.0)
         if colour is not None:
@@ -208,8 +208,6 @@ def master_inputs(pieces: list[dict], P: np.ndarray, Nrm: np.ndarray, cover: np.
     table = np.zeros((MAX_PIECES, ROW_TEXELS, 4), np.float32)
     for i, piece in enumerate(pieces):
         rec = read_piece(piece["piece"], root)
-        if rec["kind"] not in ("fitted", "placed"):
-            raise SystemExit(f"{rec['name']}: unknown kind {rec['kind']!r}")
         placed = rec["kind"] == "placed"
         pics, pic = (stamps, rec["stamp"]) if placed else (fitted, rec["coverage"])
         if pic not in pics:
