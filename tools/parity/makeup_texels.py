@@ -123,6 +123,7 @@ def run(composition: Path, out: Path) -> bool:
     cmd = unreal.find_runtime()
     if cmd is None:
         raise SystemExit("no Unreal runtime (set MATTER_UNREAL_RUNTIME or MATTER_UNREAL_EDITOR)")
+    out = out.resolve()             # the piece records' picture paths resolve against their own folder
     out.mkdir(parents=True, exist_ok=True)
     root = decoded_pieces(comp["pieces"], out)
     P, Nrm, cover = mm.body_fields()

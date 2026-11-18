@@ -203,7 +203,6 @@ bool AMatterRuntimeGameMode::LoadJob(const FString& Path)
 		return false;
 	}
 	OutDir = Job->GetStringField(TEXT("out_dir"));
-	int32 Format = 0;
 	Job->TryGetNumberField(TEXT("format"), Format);
 	if (Format < OldestJobFormat || Format > JobFormat)
 	{
@@ -661,6 +660,11 @@ UTexture* AMatterRuntimeGameMode::LoadTexture(const TSharedPtr<FJsonObject>& Spe
 	// {"file", "srgb"}: one picture; {"constant": [r, g, b, a]}: a 1x1 texture of that exact value;
 	// #431: {"files": [...], "srgb"}: a texture array, one slice per picture; {"float32", "width",
 	// "height"}: raw float32 RGBA data at full precision (the body at rest, the makeup table).
+	if (Format < 8 && (Spec->HasField(TEXT("files")) || Spec->HasField(TEXT("float32"))))
+	{
+		Note(TEXT("MATTER a \"files\" or \"float32\" texture must be in a format-8 job"), true);
+		return nullptr;
+	}
 	const TArray<TSharedPtr<FJsonValue>>* Files = nullptr;
 	if (Spec->TryGetArrayField(TEXT("files"), Files))
 	{
@@ -866,6 +870,14 @@ UMaterialInstanceDynamic* AMatterRuntimeGameMode::BuildMaterial(const TSharedPtr
 	{
 		for (const auto& V : (*Obj)->Values)
 		{
+			// #431: an older job's merged makeup pictures; the master draws the pieces now and has no
+			// such inputs, so the job would draw bare skin with every check green
+			if (V.Key == TEXT("makeup_color_map_tex") || V.Key == TEXT("makeup_finish_map_tex"))
+			{
+				Note(FString::Printf(TEXT("MATTER %s: the masters draw the makeup list now (a format-8 job's "
+					"makeup inputs), not merged pictures"), *V.Key), true);
+				return nullptr;
+			}
 			UTexture* Tex = LoadTexture(V.Value->AsObject());
 			if (!Tex)
 			{

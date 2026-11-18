@@ -101,6 +101,7 @@ private:
 	static constexpr int32 OldestJobFormat = 3;
 
 	TSharedPtr<FJsonObject> Job;
+	int32 Format = 0;               // the job's format (JobFormat)
 	TMap<FString, FString> MeshMaterial;     // mesh name -> the material slot id it takes
 	FString OutDir;
 	int32 Width = 512;

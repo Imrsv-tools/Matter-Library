@@ -54,6 +54,10 @@ def write_pieces(root: Path):
     full = st.copy()
     full[..., 3] = 255
     Image.fromarray(full, "RGBA").save(root / "full.png")
+    # black | white, fully covered: a lookup between the two columns shows the filtering order
+    split = np.full((2, 2, 4), 255, np.uint8)
+    split[:, 0, :3] = 0
+    Image.fromarray(split, "RGBA").save(root / "split.png")
     fit = np.zeros((N, N), np.uint8)
     fit[10:20, 40:50] = 200
     Image.fromarray(fit, "L").save(root / "fit.png")
@@ -61,6 +65,8 @@ def write_pieces(root: Path):
                      "defaults": {"colour": [1.0, 0.0, 0.0], "strength": 1.0}},
             "Full": {"kind": "placed", "stamp": "full.png", "carries": ["colour"],
                      "defaults": {"colour": [0.0, 0.0, 1.0], "strength": 1.0}},
+            "Split": {"kind": "placed", "stamp": "split.png", "carries": ["colour"],
+                      "defaults": {"colour": [1.0, 1.0, 1.0], "strength": 1.0}},
             "Fit": {"kind": "fitted", "coverage": "fit.png", "carries": ["colour", "finish"],
                     "defaults": {"colour": [0.0, 1.0, 0.0], "strength": 1.0, "finish": 0.2}},
             "Gloss": {"kind": "fitted", "coverage": "fit.png", "carries": ["finish"],
@@ -100,6 +106,11 @@ def main() -> int:
         check(up0[1] > 0.003 and abs(up0[0]) < 0.001, f"turn 0: the stamp's top is up the body (+Y) {up0[:2]}")
         check(up90[0] > 0.003 and abs(up90[1]) < 0.001,
               f"turn 90: clockwise seen from outside, its top points to the viewer's right, +X here {up90[:2]}")
+
+        col, _ = mm.merge([{"piece": "Split", "point": [0.0, 0.0, 0.0], "size": 0.02}], P, Nr, cover, root)
+        mid = col[r0, c0, 0]
+        check(0.4 < mid < 0.6, f"a stamp's colour is decoded, then filtered, as the GPU samples it ({mid:.3f}, "
+                               "not ~0.2 from filtering the sRGB values)")
 
         col, fin = mm.merge([{"piece": "Fit"}], P, Nr, cover, root)
         pic = np.asarray(Image.open(root / "fit.png"), dtype=np.float64) / 255.0

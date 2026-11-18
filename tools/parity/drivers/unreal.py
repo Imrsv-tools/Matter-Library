@@ -758,6 +758,8 @@ def run_runtime(cmd: list[str], ujob: Path, log: Path, expect: list[Path] = ()) 
         full = ["nice", "-n", "19", *full]
     record = ujob.parent / "raw" / "matter_runtime.log"     # the app's own record (Shipping has no log)
     record.unlink(missing_ok=True)
+    for p in expect:                # a run that writes nothing must not pass on the last run's pictures
+        p.unlink(missing_ok=True)
     with log.open("w", encoding="utf-8") as fh:
         rc = subprocess.run(full, stdout=fh, stderr=subprocess.STDOUT, env=env, timeout=TIMEOUT_S,
                             **low).returncode

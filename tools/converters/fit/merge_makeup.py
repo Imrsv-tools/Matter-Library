@@ -140,12 +140,13 @@ def stamp_coverage(rec: dict, piece: dict, P, Nrm, cover) -> tuple[np.ndarray, n
     h = d @ n
     inside = (cover & (s >= 0) & (s <= 1) & (t >= 0) & (t <= 1) & ((Nrm @ n) > 0) & (np.abs(h) < size / 2))
     rgba = np.asarray(Image.open(rec["stamp"]).convert("RGBA"), dtype=np.float64) / 255.0
+    rgba[..., :3] = srgb_decode(rgba[..., :3])     # decoded, then filtered: as a GPU samples an sRGB texture
     cov = np.zeros(P.shape[:2])
     mult = np.ones(P.shape[:2] + (3,))
     if inside.any():
         smp = bilinear(rgba, s[inside], t[inside])
         cov[inside] = smp[:, 3]
-        mult[inside] = srgb_decode(smp[:, :3])
+        mult[inside] = smp[:, :3]
     return cov, mult
 
 
