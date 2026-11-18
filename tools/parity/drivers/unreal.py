@@ -422,8 +422,9 @@ def float32(path: Path, rgba: np.ndarray) -> dict:
 
 def master_makeup(inp: dict, P: np.ndarray, Nrm: np.ndarray, folder: Path) -> dict:
     """#431: ``merge_makeup.master_inputs`` as the runtime binds it: the slices as texture arrays (a
-    stamp's colour sRGB), the table and the body at rest (position, normal) as float32 files written
-    into ``folder``, and the count. An array with no slice is left to the master's default."""
+    stamp's colour sRGB), the table and the body at rest as float32 files written into ``folder``
+    (the normal rounded to half floats, the precision LCDSchema gives it), and the count. An array
+    with no slice is left to the master's default."""
     folder.mkdir(parents=True, exist_ok=True)
     rgba = np.zeros(P.shape[:2] + (4,), np.float32)
 
@@ -432,7 +433,7 @@ def master_makeup(inp: dict, P: np.ndarray, Nrm: np.ndarray, folder: Path) -> di
         return float32(folder / f"{name}.bin", rgba)
     textures = {"makeup_params_tex": float32(folder / "table.bin", inp["table"]),
                 "makeup_rest_position_tex": rest("rest_position", P),
-                "makeup_rest_normal_tex": rest("rest_normal", Nrm)}
+                "makeup_rest_normal_tex": rest("rest_normal", Nrm.astype(np.float16))}
     for param, pics, srgb in (("makeup_fitted_tex", inp["fitted"], False), ("makeup_stamps_tex", inp["stamps"], True)):
         if pics:
             textures[param] = {"files": [str(p) for p in pics], "srgb": srgb}

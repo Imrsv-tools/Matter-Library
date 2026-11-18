@@ -228,7 +228,8 @@ A character's makeup and the marks a Creator adds are **merged into one layer pe
   - `makeup_fitted_tex`: a texture array, one fitted piece's coverage picture per slice (R; 2048², the release's BC4 `.dds`);
   - `makeup_stamps_tex`: a texture array, one stamp per slice (RGB its colour multiplier, sRGB; A its coverage; 512², BC7);
   - `makeup_params_tex`: a float32 table, 6 RGBA texels a row, one row per piece in list order (at most 16): (slice, placed 0/1, strength, carries: 1 colour + 2 finish), (colour linear rec709, finish), and for a placed piece (centre, size), right, up, normal, the stamp's frame in the body's rest metres;
-  - `makeup_rest_position_tex`, `makeup_rest_normal_tex`: the body at rest on its layout, float32 (a 16-bit position would move a stamp by up to ~1 mm);
+  - `makeup_rest_position_tex`: the body's rest position on its layout, float32 (a 16-bit position would move a stamp by up to ~1 mm);
+  - `makeup_rest_normal_tex`: the body's rest normal on its layout, 16-bit float or finer (it decides which way a texel faces; at 8 bits, texels nearly edge-on to a stamp flip: 15 of 21 302 on `stamp_second_surface.json`, against 0 at 16);
   - `makeup_count`: the rows in use; 0, the default, draws the bare skin.
 
   Each piece lays down OVER the ones before with the reference merge's straight-alpha "over", its coverage × strength clamped to 0..1. A placed piece prints only where the rest point lies in its stamp's square, faces its way (`dot > 0`) and lies within half its size of its tangent plane, as the merge's. `makeup_amount` and the two mixes above are unchanged.
