@@ -206,5 +206,15 @@ with tempfile.TemporaryDirectory() as tmp:
     S.serve_hdris(dev, True, rows[:1], staging)
     check(listing(hdris) == ["Noon_v01.hdr"], "a cube older than its sky is not served")
 
+print("the projection without Pillow or numpy")
+# Stage's mirror check (platform #451) imports this module for working_tree_catalog() under a python3
+# that may have neither: only the serve's thumbnails and .dds need them.
+import subprocess  # noqa: E402
+blocked = ("import sys; sys.modules.update(dict.fromkeys(['PIL', 'numpy'])); "
+           f"sys.path.insert(0, {str(HERE)!r}); import serve_to_stage as S; S.working_tree_catalog()")
+run = subprocess.run([sys.executable, "-c", blocked], capture_output=True, text=True)
+check(run.returncode == 0, "working_tree_catalog() runs with Pillow and numpy missing"
+      + (f": {run.stderr.strip().splitlines()[-1]}" if run.returncode else ""))
+
 print("RESULT:", "PASS" if not fails else f"FAIL ({len(fails)})")
 sys.exit(1 if fails else 0)

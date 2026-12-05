@@ -88,11 +88,11 @@ import working_tree  # noqa: E402
 import groups as G  # noqa: E402  (Phase15: the groups and each group's taxonomy)
 sys.path.insert(0, str(HERE))
 import hdris as H  # noqa: E402  (the HDRI list, default and thumbnail recipe: Phase14)
-import material_thumbnails as MT  # noqa: E402  (Phase17: each material's thumbnail, served)
 import atomic_write as AW  # noqa: E402
 sys.path.insert(0, str(REPO / "tools" / "compressors"))
-import compress_textures as CT  # noqa: E402  (the release's .dds, for --compressed)
-import hdri_cube as HC  # noqa: E402  (an HDRI's BC6H cube sibling, for --compressed: #424)
+# material_thumbnails (Phase17), compress_textures (the release's .dds) and hdri_cube (#424) need
+# Pillow and numpy, so each is imported where the serve uses it: Stage's mirror check imports this
+# module for working_tree_catalog() alone, under a python3 that may have neither (platform #451).
 
 DEV = "matterlib-dev"
 SERVED_RELEASE = "0.1.0"
@@ -231,12 +231,15 @@ def stamp_hdris(dev: Path, listed: list[dict], cubes: list[Path]) -> int:
 
 def cube_jobs(listed: list[dict]) -> list[tuple[Path, Path]]:
     """Each HDRI and its cube's path in the dev staging tree (#424)."""
+    import compress_textures as CT
     return [(h["path"], Path(h["identity"] + CT.OUT_EXT)) for h in listed]
 
 
 def build_cubes(listed: list[dict], staging: Path = None, build=None, encoder_ok=None) -> str:
     """--cubes: bring the dev staging tree's BC6H cubes up to date with the checkout's HDRIs, before
     the serve (minutes a sky; hours for the library the first time). Returns the line it prints."""
+    import compress_textures as CT
+    import hdri_cube as HC
     staging = staging or DEV_HDRI_STAGING
     if not (CT._check_encoder() if encoder_ok is None else encoder_ok):
         print("hdris  WARNING: --cubes without the pinned compressor: no cube built", file=sys.stderr)
@@ -298,6 +301,7 @@ DEV_STAGING = REPO / "library" / "staging" / DEV / "textures"     # gitignored (
 def compress_png(src: Path, dst: Path, src_root: Path) -> str | None:
     """One PNG's .dds, as the release's: its role's format, the full mip chain, then the release's
     own check of the file. Returns why it could not be made, else None."""
+    import compress_textures as CT
     try:
         _, bc = CT.classify(src, src_root)
     except CT.ClassifyError as e:
@@ -327,6 +331,7 @@ def stage_dev(jobs: list[tuple[Path, Path]], staging: Path, make, workers: int) 
     made (a texture with no role in its name, a failed check, a sky the encoder fails on) is
     reported and served without one: a texture takes the raw path, a sky its .hdr alone. Returns
     the counts, the misses and the staged .dds (relative paths)."""
+    import compress_textures as CT
     want, todo, kept = set(), [], 0
     for src, rel in jobs:
         dst = staging / rel
@@ -415,6 +420,7 @@ def serve_textures(dev: Path, compressed: bool, src_root: Path = None, staging: 
                    compress=compress_png, encoder_ok=None) -> str:
     """Serve the checkout's textures: the plain link, or with --compressed the folder of links
     with each PNG's .dds. Returns the line the serve prints."""
+    import compress_textures as CT
     src_root = src_root or SOURCE / "textures"
     staging = staging or DEV_STAGING
     if compressed:
@@ -543,6 +549,7 @@ def main(argv=None) -> int:
         catalog = working_tree_catalog()
         if catalog.get("pieces"):
             link(dev / "makeup", PIECES)      # Phase26: the piece records, live like the materials
+        import material_thumbnails as MT
         mt = MT.serve(dev, catalog["materials"], SOURCE)
         print(f"thumbnails  {mt['local'] + mt['published']} materials pictured ({mt['local']} from this "
               f"machine's masters, {mt['published']} from {mt['tag'] or 'no published snapshot'}), "
