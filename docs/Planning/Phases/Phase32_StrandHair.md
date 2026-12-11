@@ -1,6 +1,6 @@
 # Phase 32 — Strand Hair
 
-**Status:** BRIEF READY 2026-12-11 (lane: `build`). Numbered 2026-12-11 on the lead's *"Number it next and we can start it"*.
+**Status:** IN EXECUTION 2026-12-11 (lane: `build`). Numbered 2026-12-11 on the lead's *"Number it next and we can start it"*.
 
 ## Outcome
 
@@ -83,7 +83,7 @@ Carried: RD-SNB-2 (hair first, then one push; nothing pushed or served to Studio
 | **2 — The natural range** | See all seven colours and the tint beside them (clicks 2 and 3), and open any of them in a USD viewer or Blender in the same colour. |
 | **3 — Found in the library** | Browse the strand hairs by picture, each on a lock of hair. |
 
-*At the close:* specs, ledger, the platform's answer; then the push and the Studio update the lead asked for (RD-SNB-2). That update also owes thumbnails for the six new skins (research SNB, Pass 5).
+*At the close:* specs, ledger, the platform's answer; then the push and the Studio update the lead asked for (RD-SNB-2). The six new skins are then seen in Studio too.
 
 ## Build map
 
@@ -102,6 +102,7 @@ Carried: RD-SNB-2 (hair first, then one push; nothing pushed or served to Studio
 
 **Step 3**
 - `tools/thumbnails/showcase.py` (a `HairStrand` family), `subjects_blender.py` (the lock, made by script), `test_thumbnails.py`.
+- The library pictures for the six new skins, and for every other character picture that still wears an old skin (research SNB, Pass 5, *Owed before the next snapshot*): made in this step, owed before the push. Relayed by the discovery session, which showed the lead the list, 2026-12-11. The character scene's sources are on the working drive, which must be mounted.
 
 **Close**
 - `MasterSet.md` (the row, the settings, D6's exception, the counts), `LCDSchema.md`, `MaterialXTemplate.md`, `Catalog.md`, `_Architecture.md`, Glossary, `PlatformDependencies.md` M16, and an answer section in the `STR` ask's doc.

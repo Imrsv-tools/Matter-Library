@@ -111,7 +111,7 @@ AUTHOR_TIER_PORTS = {
 # asset name (M_MasterMaterial_<token>) is Plugin-owned and resolved Plugin-side.
 KNOWN_MASTERS = {
     "Opaque", "Masked", "TranslucentThin", "TranslucentThick",
-    "Subsurface", "TwoLayer", "Emissive", "Hair", "system",
+    "Subsurface", "TwoLayer", "Emissive", "Hair", "HairStrand", "system",
 }
 
 # Masters whose coverage is the mesh's cut-out (MasterSet.md). Masked THRESHOLDS it at
@@ -429,6 +429,19 @@ def _check_spec(spec: MaterialSpec) -> None:
         if spec.subsurface_color is not None:
             raise ValueError("Hair's subsurface colour IS its tinted base colour (so the tint "
                              "reaches the light through the strands); do not author one")
+    if spec.master == "HairStrand":
+        # Phase32 (D1, D2): hair drawn as strands. Each hair is geometry, so it has no cut-out and no
+        # wall; it carries no picture or layer (a strand has no atlas), and no second lobe.
+        extra = sorted(k for k in ("base_color_tex", "roughness_tex", "normal_tex", "metalness_tex", "opacity_tex",
+                                   "cutout_map", "base_color_map", "opacity_cutoff", "overlays", "maskset_tex",
+                                   "transmission", "subsurface_weight", "coat_weight", "fuzz_weight", "emission_color")
+                       if getattr(spec, k))
+        if spec.thin_walled is not None:
+            extra.append("thin_walled")
+        if extra:
+            raise ValueError(f"HairStrand is a colour, a roughness and a specular weight on each hair; it takes no {extra}")
+        if not {"base_color_tint", "roughness_bias"} <= set(spec.lcd_ports):
+            raise ValueError("HairStrand: lcd_ports needs base_color_tint (a Creator's hair colour) and roughness_bias")
     layers = [o.texture for o in spec.overlays] + ([spec.maskset_tex] if spec.maskset_tex else [])
     if layers and not spec.meters_per_tile > 0:
         raise ValueError(

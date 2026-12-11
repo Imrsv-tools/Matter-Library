@@ -16,6 +16,10 @@
 #include "Engine/Texture2DArray.h"
 #include "Engine/TextureLODSettings.h"
 #include "Engine/TextureRenderTarget2D.h"
+#include "GroomAsset.h"
+#include "GroomComponent.h"
+#include "HairAttributes.h"
+#include "HairDescription.h"
 #include "HAL/FileManager.h"
 #include "ImageCore.h"
 #include "ImageUtils.h"
@@ -494,8 +498,127 @@ void AMatterRuntimeGameMode::BuildLook(const TSharedPtr<FJsonObject>& Look)
 		Contact, AO, int32(bVirtual)), false);
 }
 
+bool AMatterRuntimeGameMode::LoadStrands(const TSharedPtr<FJsonObject>& Spec)
+{
+	// Phase32. <file>: int32 vertex counts (one per curve, C), then float32 positions (3N, root to
+	// tip) and float32 widths (N, the diameter), centimetres. The engine's own hair importer is editor-only and
+	// writes asset files; this hands the curves over directly.
+	const FString Name = Spec->GetStringField(TEXT("name"));
+	if (Format < 9)
+	{
+		Note(FString::Printf(TEXT("MATTER %s: strands (\"curves\") must be in a format-9 job"), *Name), true);
+		return false;
+	}
+#if WITH_EDITOR
+	const FString File = Spec->GetStringField(TEXT("file"));
+	const int32 C = Spec->GetIntegerField(TEXT("curves"));
+	const int32 N = Spec->GetIntegerField(TEXT("verts"));
+	TArray<uint8> Bytes;
+	const int64 Want = int64(C) * 4 + int64(N) * 16;
+	if (!FFileHelper::LoadFileToArray(Bytes, *File) || Bytes.Num() != Want)
+	{
+		Note(FString::Printf(TEXT("MATTER strands %s: %s is %d bytes, want %lld"), *Name, *File, Bytes.Num(), Want), true);
+		return false;
+	}
+	const int32* Counts = reinterpret_cast<const int32*>(Bytes.GetData());
+	const float* P = reinterpret_cast<const float*>(Bytes.GetData() + int64(C) * 4);
+	const float* W = P + int64(N) * 3;
+	int64 Sum = 0;
+	for (int32 k = 0; k < C; ++k)
+	{
+		Sum += Counts[k];
+	}
+	if (Sum != N)
+	{
+		Note(FString::Printf(TEXT("MATTER strands %s: the curves count %lld points, the job says %d"), *Name, Sum, N), true);
+		return false;
+	}
+	FHairDescription Hair;
+	Hair.InitializeStrands(C);
+	Hair.InitializeVertices(N);
+	Hair.VertexAttributes().RegisterAttribute<float>(HairAttribute::Vertex::Width);
+	TStrandAttributesRef<int32> Length = Hair.StrandAttributes().GetAttributesRef<int32>(HairAttribute::Strand::VertexCount);
+	TVertexAttributesRef<FVector3f> Pos = Hair.VertexAttributes().GetAttributesRef<FVector3f>(HairAttribute::Vertex::Position);
+	TVertexAttributesRef<float> Width3 = Hair.VertexAttributes().GetAttributesRef<float>(HairAttribute::Vertex::Width);
+	for (int32 k = 0; k < C; ++k)
+	{
+		Length[FStrandID(k)] = Counts[k];
+	}
+	for (int32 k = 0; k < N; ++k)
+	{
+		Pos[FVertexID(k)] = FVector3f(P[3 * k], P[3 * k + 1], P[3 * k + 2]);
+		Width3[FVertexID(k)] = W[k];
+	}
+
+	AActor* HairOwner = GetWorld()->SpawnActor<AActor>(FVector::ZeroVector, FRotator::ZeroRotator);
+	UGroomAsset* Asset = NewObject<UGroomAsset>(HairOwner, *(Name + TEXT("_Groom")), RF_Transient);
+	Asset->SetNumGroup(1);
+	for (FHairLODSettings& Lod : Asset->GetHairGroupsLOD()[0].LODs)
+	{
+		// every hair, at every distance, held still
+		Lod.GeometryType = EGroomGeometryType::Strands;
+		Lod.BindingType = EGroomBindingType::Rigid;
+		Lod.Simulation = EGroomOverrideType::Disable;
+		Lod.CurveDecimation = 1.f;
+		Lod.VertexDecimation = 1.f;
+	}
+	Asset->CommitHairDescription(MoveTemp(Hair), EHairDescriptionType::Source);
+	if (!Asset->CacheDerivedDatas())
+	{
+		Note(FString::Printf(TEXT("MATTER strands %s: Unreal did not build them"), *Name), true);
+		return false;
+	}
+	const uint32 Curves = Asset->GetHairGroupsPlatformData()[0].Strands.BulkData.GetNumCurves();
+	if (Curves != uint32(C))
+	{
+		Note(FString::Printf(TEXT("MATTER strands %s: Unreal built %u of %d curves"), *Name, Curves, C), true);
+		return false;
+	}
+	UGroomComponent* Groom = NewObject<UGroomComponent>(HairOwner, *Name);
+	HairOwner->SetRootComponent(Groom);
+	Groom->SetGroomAsset(Asset);
+	Groom->RegisterComponent();
+	Groom->SetMobility(EComponentMobility::Movable);
+	Groom->SetCastShadow(false);
+	Groom->bVisibleInReflectionCaptures = false;
+	Groom->bVisibleInRealTimeSkyCaptures = false;
+	Meshes.Add(Name, Groom);
+	MeshMaterial.Add(Name, Spec->GetStringField(TEXT("material")));
+	Note(FString::Printf(TEXT("MATTER strands %s curves=%d verts=%d material=%s"), *Name, C, N, *MeshMaterial[Name]), false);
+	return true;
+#else
+	Note(FString::Printf(TEXT("MATTER strands %s: a packaged runtime does not draw strand hair yet; run editor mode "
+		"(MATTER_UNREAL_EDITOR)"), *Name), true);
+	return false;
+#endif
+}
+
+bool AMatterRuntimeGameMode::PrimeStrands()
+{
+	// Phase32: the first capture that uses a strand material draws no hair at all, with every ready
+	// check green. So a master new to the hair is drawn once into the target and thrown away, and the
+	// setting settles again. True when one was.
+	bool bPrimed = false;
+	for (const auto& Pair : Meshes)
+	{
+		const UGroomComponent* Groom = Cast<UGroomComponent>(Pair.Value.Get());
+		UMaterialInstanceDynamic* Mid = Groom ? Cast<UMaterialInstanceDynamic>(Groom->GetMaterial(0)) : nullptr;
+		if (!Mid || PrimedStrands.Contains(Mid->Parent))
+		{
+			continue;
+		}
+		PrimedStrands.Add(Mid->Parent);
+		bPrimed = true;
+	}
+	return bPrimed;
+}
+
 bool AMatterRuntimeGameMode::LoadMesh(const TSharedPtr<FJsonObject>& Spec)
 {
+	if (Spec->HasField(TEXT("curves")))
+	{
+		return LoadStrands(Spec);
+	}
 	// <file>: float32 positions (3N), normals (3N), tangents (3N), uv0 (2N), tangent signs (N),
 	// then int32 indices (M). A sign of -1 flips the binormal, which Unreal builds as
 	// cross(N, T) x sign: the driver chooses it so the binormal is dP/dt, the direction a
@@ -921,6 +1044,18 @@ bool AMatterRuntimeGameMode::ApplySetting(int32 Index)
 			RimComp->MarkRenderStateDirty();
 		}
 	}
+	if (FillComp)
+	{
+		// Phase32: Unreal works out how far a light reaches into strand hair only for a light that
+		// casts shadows; without it the fill and the rim light every hair as if it were alone.
+		bool bFillShadows = false;
+		S->TryGetBoolField(TEXT("fill_shadows"), bFillShadows);
+		if (FillComp->CastShadows != bFillShadows)
+		{
+			FillComp->SetCastShadows(bFillShadows);
+			FillComp->MarkRenderStateDirty();
+		}
+	}
 
 	// Phase29 (MasterSet §Object fade): "fade" names a mesh's object_fade for this setting (0, fully
 	// there, when absent). It is written into the mesh's Custom Primitive Data slot 0, which every
@@ -977,6 +1112,14 @@ bool AMatterRuntimeGameMode::ApplySetting(int32 Index)
 		}
 		Pair.Value->SetCustomPrimitiveDataFloat(0, float(Fade));
 		Pair.Value->SetMaterial(0, Mid);
+		if (Pair.Value->IsA<UGroomComponent>() && (!Mid->GetShadingModels().HasShadingModel(MSM_Hair)
+			|| !Mid->GetMaterial()->GetUsageByFlag(MATUSAGE_HairStrands)))
+		{
+			Note(FString::Printf(TEXT("MATTER setting %s: %s is not a strand material (hair shading and the strands "
+				"usage); Unreal would draw its default one on %s"), *S->GetStringField(TEXT("id")),
+				*Mid->GetMaterial()->GetName(), *Pair.Key), true);
+			return false;
+		}
 	}
 	SettingIndex = Index;
 	ReadyFrames = 0;
@@ -1039,9 +1182,17 @@ void AMatterRuntimeGameMode::Tick(float DeltaSeconds)
 	{
 		return;
 	}
+	const bool bPriming = PrimeStrands();
 	if (!CaptureSetting())
 	{
 		Finish(1);
+		return;
+	}
+	if (bPriming)
+	{
+		// those pictures have no hair: settle again and write them over
+		ReadyFrames = 0;
+		Phase = EPhase::Settle;
 		return;
 	}
 	if (SettingIndex + 1 >= Job->GetArrayField(TEXT("settings")).Num())
@@ -1080,7 +1231,7 @@ bool AMatterRuntimeGameMode::CaptureView(const TSharedPtr<FJsonObject>& View, co
 	CaptureComp->HiddenComponents.Reset();
 	for (const TSharedPtr<FJsonValue>& H : View->GetArrayField(TEXT("hide")))
 	{
-		if (TObjectPtr<UStaticMeshComponent>* Mesh = Meshes.Find(H->AsString()))
+		if (TObjectPtr<UMeshComponent>* Mesh = Meshes.Find(H->AsString()))
 		{
 			CaptureComp->HiddenComponents.Add(Mesh->Get());
 		}

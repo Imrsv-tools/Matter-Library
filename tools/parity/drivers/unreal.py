@@ -114,8 +114,11 @@ FADE_JOB_FORMAT = 6
 # the last: a desktop's TSR once it has settled. Format 7, so an older runtime refuses it rather than
 # write one fixed frame.
 TEMPORAL_JOB_FORMAT = 7
+# Phase32: a job with strand hair (a ``meshes[]`` entry with ``curves``, ``write_strands``) is format 9.
+# Editor mode only: a package refuses it.
+STRANDS_JOB_FORMAT = 9
 BUILT_MASTERS = {"Opaque", "TwoLayer", "Masked", "Emissive", "Subsurface", "TranslucentThin",
-                 "TranslucentThick", "Hair"}
+                 "TranslucentThick", "Hair", "HairStrand"}
 BASE_MAP_MASTERS = {"Opaque", "Masked", "Hair", "Subsurface"}   # build_masters.py MASTERS' base_map
 CUTOUT_PORT = "cutout_map"   # not a slider: the mesh's map, supplied per binding (LCDSchema §Cut-out map)
 BASE_MAP_PORT = "base_color_map"   # not a slider: the mesh's picture, per binding (Phase09 RD-P09-1)
@@ -260,6 +263,19 @@ def write_mesh(folder: Path, name: str, pts, nrm, uvs, faces, material: str) -> 
     return {"name": name, "file": str(f), "verts": len(p), "indices": int(tris.size), "material": material}
 
 
+def write_strands(folder: Path, name: str, points, widths, counts, material: str) -> dict:
+    """Phase32: strand hair (the runtime's LoadStrands; job format 9). ``points`` in the rig's space
+    (metres, Y up), each hair root to tip; ``widths`` each point's diameter (metres); ``counts`` the
+    points of each hair."""
+    p, w, c = np.asarray(points, float), np.asarray(widths, float), np.asarray(counts)
+    if len(w) != len(p) or int(c.sum()) != len(p):
+        raise ValueError(f"strands {name}: {len(p)} points, {len(w)} widths, {int(c.sum())} counted by the hairs")
+    f = folder / f"{name}.bin"
+    f.write_bytes(c.astype("<i4").tobytes() + (to_ue(p) * 100.0).astype("<f4").tobytes()
+                  + (w * 100.0).astype("<f4").tobytes())
+    return {"name": name, "file": str(f), "curves": len(c), "verts": len(p), "material": material}
+
+
 def camera_view(pos, rot, suffix: str, hide=()) -> dict:
     R = rot_xyz(rot[0], rot[1])
     fov = math.degrees(2 * math.atan(build_scene.CAM_APERTURE / 2 / build_scene.CAM_FOCAL))
@@ -346,6 +362,8 @@ def article_material(path: Path, sliders: dict | None = None, cutout_map: Path |
         if not runtime_has_shine():
             raise Unsupported(f"{art.name}: its {port}, and the pinned runtime's masters predate it "
                               "(built before Phase22 22.1.3; set MATTER_UNREAL_RUNTIME to a local build)")
+    if art.master == "HairStrand" and art.textures:       # Phase32: its graph reads no picture
+        raise Unsupported(f"{art.name}: a picture on strand hair ({sorted(art.textures)})")
     makeup = makeup if makeup is not None and "makeup_color_map" in art.ports else None
     ports = {k: v for k, v in art.ports.items()
              if k not in (CUTOUT_PORT, BASE_MAP_PORT) and k not in SHINE_PORTS and k not in MAKEUP_PORTS}
@@ -358,6 +376,15 @@ def article_material(path: Path, sliders: dict | None = None, cutout_map: Path |
         raise Unsupported(f"{art.name}: a tint on a Subsurface picture, and the pinned runtime's masters "
                           "scatter it untinted (built before Phase21 21.1; RUNTIME_TINTS_SCATTER)")
     sh, scalars, vectors, textures = art.shader, {}, {}, {}
+    if art.master == "HairStrand":
+        # Phase32: exactly the master's own inputs (build_masters.build_strand). Unreal's hair has its
+        # own index of refraction (1.55, keratin's), so the article's specular_ior is not passed.
+        base = art.consts.get("base_color") or sh["base_color"]
+        rough = art.consts.get("roughness") or sh["specular_roughness"]
+        return {"master": art.master, "textures": {},
+                "scalars": {"specular_roughness": float(rough[0]), "roughness_bias": float(ports["roughness_bias"][0]),
+                            "specular_weight": float(sh.get("specular_weight", [1.0])[0])},
+                "vectors": {"base_color": _vec(base), "base_color_tint": _vec(ports["base_color_tint"])}}
     for role, file_cs in art.textures.items():
         file, cs = file_cs
         textures[f"{role}_tex"] = {"file": str(file), "srgb": role in COLOUR_ROLES and cs not in LINEAR_SPACES}

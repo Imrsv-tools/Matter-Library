@@ -1,0 +1,43 @@
+{
+  "summary": "Pale untinted hair drawn as single strands, that takes any natural hair colour.",
+  "search_words": [
+    "hair",
+    "strand hair",
+    "strands",
+    "groom",
+    "blonde",
+    "hair colour",
+    "character",
+    "human"
+  ],
+  "origin": [
+    "agent-drafted"
+  ],
+  "_comment": "Strand hair (Phase32 D1, D2, D4): hair drawn as many thousands of real hairs, on HairStrand, not the card master Hair. The article is one colour, one roughness and a specular weight, with no cut-out, wall or picture; the master adds darker roots and small differences between hairs. Pale so that a Creator's colour reaches every natural hair: this is the one to bind where a tint drives the colour.",
+  "name": "HairStrand_Natural_Clean_Base_s001_v01",
+  "contributor": "MatterBot",
+  "status": "draft",
+  "path": "character/humanoid/hair/HairStrand_Natural_Clean_Base_s001_v01.mtlx",
+  "master": "HairStrand",
+  "domain": "biological",
+  "class": "keratin",
+  "group": "character",
+  "species": "humanoid",
+  "part": "hair",
+  "scale_tag": "s001",
+  "meters_per_tile": 0.01,
+  "metalness_const": 0.0,
+  "base_color_const": "0.78, 0.68, 0.52",
+  "roughness_const": 0.3,
+  "specular_ior": 1.55,
+  "lcd_ports": [
+    "base_color_tint",
+    "roughness_bias"
+  ],
+  "sources": [
+    {
+      "kind": "judgement",
+      "why": "No measured hair in Physically Based. Colour: Hair_Natural's, the lightest natural hair, linear, so every natural colour is a base_color_tint below it. IOR 1.55: keratin. Roughness 0.3, tried on strands in Unreal: 0.2 reads wet, 0.45 flat."
+    }
+  ]
+}

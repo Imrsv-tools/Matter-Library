@@ -6,6 +6,7 @@
 
 class FJsonObject;
 class UDirectionalLightComponent;
+class UMeshComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class USceneCaptureComponent2D;
@@ -35,6 +36,9 @@ class UTextureRenderTarget2D;
  * contact shadows and screen-space AO are turned on, so a picture can show whether a surface
  * reads as plastic. A job without "look" lights exactly as the matched view always has.
  *
+ * A mesh may be STRAND HAIR (job format 9, Phase32): curves handed to Unreal's own hair renderer, in
+ * editor mode only (a package builds strands by another engine route, and refuses the job).
+ *
  * A job may instead be a PROBE (job format 8, #431): no world and no light; one material drawn flat
  * into a width x width float target, once per named output, written as <out_dir>/<output>.pfm (the
  * parity rig's makeup texel check, tools/parity/makeup_texels.py).
@@ -56,6 +60,8 @@ private:
 	bool BuildWorld();
 	void BuildLook(const TSharedPtr<FJsonObject>& Look);
 	bool LoadMesh(const TSharedPtr<FJsonObject>& Spec);
+	bool LoadStrands(const TSharedPtr<FJsonObject>& Spec);
+	bool PrimeStrands();
 	bool ApplySetting(int32 Index);
 	bool RunProbe();
 	UMaterialInterface* LoadMaster(const FString& Token);
@@ -80,7 +86,8 @@ private:
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> FillComp;   // the look view's (Phase22)
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> RimComp;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> SkySphere;
-	UPROPERTY() TMap<FString, TObjectPtr<UStaticMeshComponent>> Meshes;
+	UPROPERTY() TMap<FString, TObjectPtr<UMeshComponent>> Meshes;       // static meshes, and strand hair (Phase32)
+	UPROPERTY() TSet<TObjectPtr<UMaterialInterface>> PrimedStrands;      // the strand masters already drawn once
 	UPROPERTY() TMap<FString, TObjectPtr<UMaterialInterface>> Masters;
 	UPROPERTY() TMap<FString, TObjectPtr<UMaterialInterface>> Fading;   // Phase29: the masked instances
 	UPROPERTY() TMap<FString, TObjectPtr<UTexture>> Textures;
@@ -96,8 +103,9 @@ private:
 	// view as N frames of a still TSR view (a persistent view state, a camera cut first) and writes
 	// TSR's output on the last; an older runtime would silently write one fixed frame. 8 (#431): a
 	// "probe" job, and the texture kinds a probe or the makeup inputs need (an array of files; raw
-	// float32), which an older runtime cannot load.
-	static constexpr int32 JobFormat = 8;
+	// float32), which an older runtime cannot load. 9 (Phase32): a mesh may be STRANDS ("curves"),
+	// drawn by Unreal's hair renderer, in editor mode only.
+	static constexpr int32 JobFormat = 9;
 	static constexpr int32 OldestJobFormat = 3;
 
 	TSharedPtr<FJsonObject> Job;

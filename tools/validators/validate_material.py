@@ -183,6 +183,20 @@ def check_master_conformance(doc) -> list:
             errs.append("Hair: subsurface_color must follow the tinted base colour "
                         "(base_color_out), or the tint never reaches the light through the strands")
 
+    elif master == "HairStrand":
+        # Phase32 (D2): each hair is geometry: no cut-out, no wall, no picture; the tint colours it
+        for name in ("geometry_opacity", "geometry_thin_walled"):
+            if _shader_input(doc, name) is not None:
+                errs.append(f"HairStrand: {name} is for a card; a strand is the hair's own shape")
+        for port in ("base_color_tint", "roughness_bias"):
+            need_iface(port, "a Creator's hair colour and gloss")
+        pictures = sorted(n.getName() for ng in doc.getNodeGraphs() for n in ng.getNodes()
+                          if n.getCategory() in ("image", "tiledimage"))
+        if pictures:
+            errs.append(f"HairStrand: {pictures} read a picture; a strand has no atlas")
+        if not _is_graph_driven(_shader_input(doc, "base_color")):
+            errs.append("HairStrand: base_color has no connected source, so the tint never reaches the hair")
+
     elif master in ("TranslucentThin", "TranslucentThick"):
         need_shader("specular_ior", "IOR is what refracts")
         need_shader("transmission_weight", "nothing transmits at weight 0")

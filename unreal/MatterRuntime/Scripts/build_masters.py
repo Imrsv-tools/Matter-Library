@@ -14,7 +14,8 @@ names each one's source. Parameter names are the article's (D5): OpenPBR's for l
 Creator ports, and the author-tier names. Every master is deleted and rebuilt, so the output
 depends only on this script and the engine.
 
-Built: the 8 masters (``MASTERS``), all on the Opaque core (6.3: ``place2d``, the per-article
+Built: the 8 masters (``MASTERS``) and, since Phase32, the ninth, HairStrand (``build_strand``: hair
+drawn as strands, on Unreal's own hair shading, with a graph of its own). The 8 are all on the Opaque core (6.3: ``place2d``, the per-article
 textures, the mask set, three overlays each at its own real-world size, the roughness bias and the
 tangent-space normal; coat, fuzz and anisotropy pass straight to Epic's function, or to the
 one-coat front's slabs, but for the coat's
@@ -23,7 +24,7 @@ own part (6.4; 6.5: Hair, and the mesh's ``cutout_tex`` on Masked and Hair; Phas
 picture ``base_color_map_tex`` on Opaque, Masked, Hair and Subsurface), the Sky (the rig's
 visible dome, unlit, which the runtime's sky light captures) and the makeup probe (#431: the
 Subsurface master's makeup alone, flat in the layout, for the rig's texel check). Phase29: every
-master dissolves an object part-present by its ``object_fade`` (Custom Primitive Data slot 0; ``fade_terms``), and the
+one of the 8 dissolves an object part-present by its ``object_fade`` (Custom Primitive Data slot 0; ``fade_terms``), and the
 four solid masters each get a masked instance, ``MI_Matter_<Token>_Fading`` (``build_fading``).
 29.3: the dissolve's threshold is a blue-noise tile the build generates, ``T_Matter_FadeNoise``
 (``fade_threshold``), shifted every frame on a view that averages over time.
@@ -1259,6 +1260,12 @@ def build_master(token, white, no_wear, flat, white_colour=None, grey=None, blac
     mat.set_editor_property("two_sided", spec["two_sided"])
     if spec.get("thin"):
         mat.set_editor_property("is_thin_surface", True)
+    draw_usages(mat)
+    return mat
+
+
+def draw_usages(mat):
+    """The meshes a second project told the build its masters draw on, besides a static mesh."""
     if SKINNED:
         # A character is a skinned mesh with morph targets. The editor adds a missing usage by
         # itself; a packaged or -game run cannot, and draws Unreal's default material instead.
@@ -1268,6 +1275,71 @@ def build_master(token, white, no_wear, flat, white_colour=None, grey=None, blac
         # The same holds for an instanced static mesh: the editor adds the usage at load and
         # recompiles it every launch; a packaged run draws Unreal's default material.
         mat.set_editor_property("used_with_instanced_static_meshes", True)
+
+
+# Phase32 (D3): what every head of strand hair gets and no article sets. The article's colour is the
+# length's; the roots are darker and warmer, and no two hairs are the same lightness, warmth or gloss. They are
+# parameters so that a strength can be judged without a rebuild; the defaults are the look.
+STRAND_LOOK = {"root_shade": 0.25, "root_length": 0.6, "root_warmth": 0.2, "hair_variation": 0.7,
+               "hair_warmth": 0.2, "roughness_variation": 0.15, "backlit": 1.0}
+
+
+def build_strand():
+    """Phase32 (D1, D2, D5): HairStrand, the ninth master: hair drawn as strands, by Unreal's hair
+    renderer, which takes nothing but a material on its own hair shading (Substrate's Hair BSDF).
+
+    The article's inputs under their own names: ``base_color`` x ``base_color_tint``,
+    ``specular_roughness`` + ``roughness_bias``, ``specular_weight`` (OpenPBR's 1 is Unreal's
+    Specular 0.5). Then ``STRAND_LOOK``. ``U`` runs 0 at the root to 1 at the tip; ``Seed`` is one
+    random number a hair. No map, no place2d, no overlay, no cut-out. Opaque, and with no masked twin
+    and no fade: Unreal 5.8 draws strands whole whatever their opacity mask says (D6)."""
+    M = unreal
+    mat = fresh("M_Matter_HairStrand")
+    g = Graph(mat)
+    hair = g.node(M.MaterialExpressionHairAttributes, 14)
+    look = {k: g.scalar(k, v, col=11) for k, v in STRAND_LOOK.items()}
+
+    def spread(times, strength, col):
+        """A random number a hair in -1..1 (a different one for each ``times``), times ``strength``."""
+        seed = g.one(M.MaterialExpressionFrac, g.op_k(M.MaterialExpressionMultiply, hair, times, 13, a_out="Seed"), 12)
+        signed = g.op_k(M.MaterialExpressionSubtract, g.op_k(M.MaterialExpressionMultiply, seed, 2.0, 11), 1.0, 10)
+        return g.op(M.MaterialExpressionMultiply, signed, look[strength], col)
+
+    base = g.op(M.MaterialExpressionMultiply, g.vector("base_color", (0.8, 0.8, 0.8), col=9),
+                g.vector("base_color_tint", (1.0, 1.0, 1.0), col=9), 8)
+    along = g.one(M.MaterialExpressionSaturate,
+                  g.op(M.MaterialExpressionDivide, hair, look["root_length"], 10, a_out="U"), 9)
+    root = g.node(M.MaterialExpressionLinearInterpolate, 8, const_b=1.0)
+    g.link(look["root_shade"], root, "A")
+    g.link(along, root, "Alpha")
+    light = g.op_k(M.MaterialExpressionAdd, spread(1.0, "hair_variation", 9), 1.0, 8)
+    # red up and blue down, or the reverse
+    warm = g.op(M.MaterialExpressionAdd, spread(17.0, "hair_warmth", 10),
+                g.op(M.MaterialExpressionMultiply, g.one(M.MaterialExpressionOneMinus, along, 8),
+                     look["root_warmth"], 10), 9)
+    hue = g.op(M.MaterialExpressionAppendVector,
+               g.op_k(M.MaterialExpressionAdd, warm, 1.0, 8),
+               g.op(M.MaterialExpressionAppendVector, g.node(M.MaterialExpressionConstant, 8, r=1.0),
+                    g.one(M.MaterialExpressionOneMinus, warm, 8), 7), 6)
+    colour = g.op(M.MaterialExpressionMultiply, g.op(M.MaterialExpressionMultiply, base, hue, 5),
+                  g.op(M.MaterialExpressionMultiply, root, light, 5), 4)
+    rough = g.op(M.MaterialExpressionAdd,
+                 g.op(M.MaterialExpressionAdd, g.scalar("specular_roughness", 0.3, col=7),
+                      g.scalar("roughness_bias", 0.0, col=7), 5),
+                 spread(31.0, "roughness_variation", 9), 4)
+
+    front = g.node(M.MaterialExpressionSubstrateHairBSDF, 1)
+    g.link(g.one(M.MaterialExpressionSaturate, colour, 3), front, "BaseColor")
+    g.link(g.one(M.MaterialExpressionSaturate, rough, 3), front, "Roughness")
+    g.link(g.op_k(M.MaterialExpressionMultiply, g.scalar("specular_weight", 1.0, col=5), 0.5, 4), front, "Specular")
+    g.link(look["backlit"], front, "Backlit")
+    if not MEL.connect_material_property(front, "", M.MaterialProperty.MP_FRONT_MATERIAL):
+        raise RuntimeError("HairStrand: cannot connect the front material")
+    mat.set_editor_property("blend_mode", M.BlendMode.BLEND_OPAQUE)
+    MEL.set_material_usage(mat, M.MaterialUsage.MATUSAGE_HAIR_STRANDS)
+    draw_usages(mat)
+    if not MEL.has_material_usage(mat, M.MaterialUsage.MATUSAGE_HAIR_STRANDS):
+        raise RuntimeError("HairStrand: the strands usage did not take")
     return mat
 
 
@@ -1363,6 +1435,7 @@ def main():
               **{k: (black, S.SAMPLERTYPE_LINEAR_COLOR) for k in ("Params", "RestPosition", "RestNormal")}}
     masters = {t: build_master(t, white, no_wear, flat, white_colour, grey, black, makeup, flat_map, noise)
                for t in MASTERS}
+    masters["HairStrand"] = build_strand()
     rig = [build_sky(), build_makeup_probe(makeup)] if SKY else []
     for mat in list(masters.values()) + rig:
         save(mat)

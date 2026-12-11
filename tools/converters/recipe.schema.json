@@ -20,7 +20,7 @@
     "part": {"type": "string", "enum": ["eyes", "hair", "skin", "nails", "teeth", "mouth"], "description": "Phase15 (RD-P15-1): a Character article's part, one of its species' rows (tools/converters/groups.py). Character only."},
     "contributor": {"type": "string", "minLength": 1, "maxLength": 64, "description": "Phase16 (RD-P16-6, RD-P16-11): who brought the article into the library, as a handle, written into its imrsv_metadata. Required. The library's own articles say \"MatterBot\". A courtesy and for tracking, never a licence condition (RD-RO-2): the licence is CC0-1.0 library-wide, a constant in the assembler and never a recipe field."},
     "fits": {"type": "string", "enum": ["MakeHuman_Body_v01", "MakeHuman_Eyes_v01", "MakeHuman_Teeth_v01", "MakeHuman_Tongue_v01"], "description": "Phase18 (RD-P18-1, RD-P18-2): the part mesh a fitted Character article's picture is drawn for, named <Family>_<Mesh>_vNN, a version being a UV layout (tools/converters/groups.py PART_MESHES; its kit: tools/converters/fit/make_kits.py). Written into imrsv_metadata. Comes with base_color_map_tex."},
-    "master": {"type": "string", "enum": ["Opaque", "Masked", "TranslucentThin", "TranslucentThick", "Subsurface", "TwoLayer", "Emissive", "Hair", "system"]},
+    "master": {"type": "string", "enum": ["Opaque", "Masked", "TranslucentThin", "TranslucentThick", "Subsurface", "TwoLayer", "Emissive", "Hair", "HairStrand", "system"]},
     "domain": {"type": "string", "enum": ["natural", "engineered", "synthetic", "environmental", "utility", "biological"]},
     "class": {"type": "string", "description": "A class of the domain in Taxonomy.md (checked by G3)."},
     "scale_tag": {"type": "string", "enum": ["s0001", "s001", "s01", "s1", "s10", "s100", "sUKN"]},
