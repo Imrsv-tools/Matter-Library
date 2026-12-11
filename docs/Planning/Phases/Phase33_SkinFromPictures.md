@@ -1,6 +1,6 @@
 # Phase 33 — A Skin That Wears Pictures
 
-**Status:** IN EXECUTION since 2026-12-11 (lane: `build`). Opened from Issue #9 and the lead's order the same day, given in Phase32's session.
+**Status:** BUILT AND PASSED 2026-12-11, ready for its close (lane: `build`). Opened from Issue #9 and the lead's order the same day, given in Phase32's session.
 
 ## Outcome
 
@@ -87,9 +87,11 @@ Run 1 (`ML_P33_E1`, 2026-12-11), from `7c409b6`; gate green at the start.
 |---|---|---|
 | **33.1** | ✅ built: five layers carried onto the body, drawn in the Unreal look view beside the plain skin. Pictures: `ML_Gen9Skin/look2/`, with the plain skin in `look1/` (local). | shown with 33.3 |
 | **33.2** | ✅ built: all six tiles, every layer, no seam at neck, shoulder or wrist. Seen: the head, shoulders, a hand and a forearm. Legs and feet not looked at. | — |
-| **33.3** | ▶ SCAFFOLD COMPLETE, sitting owed (click 2). The skin is in Studio's list with its own thumbnail; the pick was made through Studio's service, saved, reopened and drawn in Studio with all five pictures at 8192. `Skin_Neutral` answers Issue #9 (SkinMaps §A skin that wears your pictures); **the reply on the issue goes out with the push**. | the lead picks it |
+| **33.3** | ✅ click 2 passed (below). The skin is in Studio's list with its own thumbnail; the pick was made through Studio's service, saved, reopened and drawn in Studio with all five pictures at 8192. `Skin_Neutral` answers Issue #9 (SkinMaps §A skin that wears your pictures); **the reply on the issue goes out with the push**. | the close |
 
-**Click 2, as prepared:** composition `Skin_Test`, character `Fwhite_Gen9Skin` in the plain skin, lit in the old look-dev scene. Pick *Skin_Genesis9_Clean_Base*.
+**Click 2, the lead in Studio, 2026-12-11:** *"Looks right"*. My reading: it passes click 1 too, the same skin judged on the stronger surface; legs and feet were not part of it.
+
+**What he was shown:** composition `Skin_Test`, character `Fwhite_Gen9Skin` in the plain skin, lit in the old look-dev scene. Pick *Skin_Genesis9_Clean_Base*.
 
 - **F5 — The colour pictures already on the machine do not fit today's character.** They were made for an earlier version of its map: the arms, part of the head and the nails moved since. Everything here was carried again onto the character's own map. The body project should remake theirs.
 - **F6 — Their colour is dark for an albedo;** it is lifted by 1.42, 1.34, 1.27 (linear). Their specular map became the cavity map by its local contrast only. Their scatter colour is not used: our master takes a reach, so the scatter map is the body's measured thinness.
