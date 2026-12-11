@@ -91,19 +91,21 @@ Step 1 removes the ugliness. It does not make skin look real: clean skin reads a
 2. **Strand Hair** (a phase): the master, the light article, the range, and a look in Studio. The platform is waiting on it.
 3. **Skin on Six Tiles** (a phase): one article with `<UDIM>` pictures, proven on the new body with the local reference; an ask to the platform.
 4. **Skins for the New Body** (a phase, here or in the body's own project): waits on Q-SNB-2.
+5. **Eyes for the New Body:** new eye materials, likely from the temporary pictures (RD-SNB-2, Q-SNB-4). Its place in the order is the lead's.
 
 ## Resolved
 
 *The lead, 2026-12-11:* the old skins leave the library and clean files replace them (the ask above). It supersedes R-SMK-4 (*"the skins the platform uses now stay in use"*) and R-PCC-2, and answers Q-PCC-1 and Q-PCC-2 yes.
 
 - **RD-SNB-1 — Every old skin is removed, `Skin_Tone34` included; the base mesh moves to the new body; no legacy to protect.** The lead, 2026-12-11: *"I don;t want to use the old skins... I said I want them gone - removed. yes Tone34 too... we are moving our base mesh to the new one with new UVs. no legacy so we are fine"*. It answers Q-SNB-1.
+- **RD-SNB-2 — Hair runs next; then everything is updated and pushed together; the ten `Eye_Synth*` go; new eye materials will be needed.** The lead, 2026-12-11: *"go ahead and do hair first and then we will update and push all. Yes on eyes, we will need new eye materials also likely from our temp images"*. The ten eyes, their recipes, pictures and provenance were removed the same day (31 files; it answers Q-SNB-3 and Q-PCC-3). `Eye_Natural`, `Eye_Green` and the eye parts stay until new ones replace them. **Nothing is pushed or served to Studio before the hair is done.**
 
 ## Open questions
 
 | Id | Question | Recommendation |
 |---|---|---|
 | **Q-SNB-2** | Is the new mesh complete enough to start making skins, and who makes them: this library or the body's own project? | Start after *Skin on Six Tiles*; the method can live where the body is. |
-| **Q-SNB-3** | The ten `Eye_Synth*` drafts (Q-PCC-3): remove in the same pass? | Yes: never adopted, and one pass is cheaper. |
+| **Q-SNB-4** | Which pictures are the *"temp images"* the new eyes come from? The new character carries one stand-in eye picture of its own; that is the likely meaning, not confirmed. | Ask when the eye work opens. |
 
 ## Status
 
@@ -111,4 +113,4 @@ Step 1 removes the ugliness. It does not make skin look real: clean skin reads a
 - **Direction:** clean skins are in; strand hair next, six-tile skins after.
 - **Ledger:** P37 (the new skins), M16 (strand hair), M17 (the retired skins).
 - **Not run:** any Unreal or Studio look; how Storm draws strands; six articles per skin in the platform.
-- **▶ Next:** `/discovery` for *Strand Hair*.
+- **▶ Next:** `/discovery` for *Strand Hair*; then the push and the Studio update (RD-SNB-2); new eyes after (Q-SNB-4).
