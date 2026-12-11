@@ -88,10 +88,11 @@ Step 1 removes the ugliness. It does not make skin look real: clean skin reads a
 ## Proposed work, in order
 
 1. ~~**Clean skins** (`/quick-fix`)~~ Done: Pass 5.
-2. **Strand Hair** (a phase): the master, the light article, the range, and a look in Studio. The platform is waiting on it.
+2. **Strand Hair**: Phase32, building since 2026-12-11. Its step 3 also makes the library pictures Pass 5 owes.
 3. **Skin on Six Tiles** (a phase): one article with `<UDIM>` pictures, proven on the new body with the local reference; an ask to the platform.
 4. **Skins for the New Body** (a phase, here or in the body's own project): waits on Q-SNB-2.
-5. **Eyes for the New Body:** new eye materials, likely from the temporary pictures (RD-SNB-2, Q-SNB-4). Its place in the order is the lead's.
+5. **Old-body skin makers** (`/quick-fix`, no rush): keep them, since the new skins will want their method, but make them refuse to run for the old body, or a run puts old pictures back. Proposed to the lead 2026-12-11.
+6. **Eyes for the New Body:** new eye materials, likely from the temporary pictures (RD-SNB-2, Q-SNB-4). Its place in the order is the lead's.
 
 ## Resolved
 
@@ -113,4 +114,4 @@ Step 1 removes the ugliness. It does not make skin look real: clean skin reads a
 - **Direction:** clean skins are in; strand hair next, six-tile skins after.
 - **Ledger:** P37 (the new skins), M16 (strand hair), M17 (the retired skins).
 - **Not run:** any Unreal or Studio look; how Storm draws strands; six articles per skin in the platform.
-- **▶ Next:** `/discovery` for *Strand Hair*; then the push and the Studio update (RD-SNB-2); new eyes after (Q-SNB-4).
+- **▶ Next:** Phase32 *Strand Hair* (building); then the push and the Studio update (RD-SNB-2); new eyes after (Q-SNB-4).
