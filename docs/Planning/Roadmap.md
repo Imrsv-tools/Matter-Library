@@ -35,6 +35,10 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 
 > **Re-sequenced 2026-11-09 (lead):** Phase29 runs next, and the skin work is paused, Phase28 included: *"We are paused on all the skin work right now... this will be the next phase we do"* (RD-POA-1, `docs/Planning/Research/261105_R_PlatformObjectOpacityAsks.md`).
 
+### Strand Hair — SEEDED *(2026-12-11, at the head on the lead's "go ahead and do hair first and then we will update and push all", RD-SNB-2; the strand part of *Hair That Reads as Hair*; unnumbered, the number is the lead's)*
+**Outcome:** a character's head hair, drawn as many thousands of real hairs, looks like real hair in a natural range of colours, and takes the Creator's hair colour.
+- `docs/Planning/Phases/Future/PhaseTBD_StrandHair.md`
+
 ### Renamed Articles Name Their Successor — SEEDED *(2026-11-14, on the lead's "seed", after "take (a) for retirement", RD-ATA-2; discovery is the lead's to open)*
 **Outcome:** an asset built against an article the library later renames or re-scales still finds its material: the catalog names its successor, so a builder or an app can rebind instead of refusing the asset.
 - `docs/Planning/Phases/Future/PhaseTBD_RenamedArticlesNameTheirSuccessor.md`
