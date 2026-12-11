@@ -599,6 +599,10 @@ def unreal_job(job: dict, folder: Path, sun_k: float = SUN_K, dome_k: float = DO
 
     ``look`` (Phase22) asks for the look view instead of the matched light: the job's ``look``
     field (JOB_FORMAT.md), written by ``tools/parity/look.py``; the job becomes format 4."""
+    strand = sorted({a["name"] for a in [job["article"], *(b["article"] for b in job.get("bindings", []))]
+                     if a.get("master") == "HairStrand"})
+    if strand:                      # Phase32: Unreal draws a strand material on strands and nothing else
+        raise Unsupported(f"{', '.join(strand)}: strand hair is drawn on a hairstyle, by tools/parity/strands.py")
     meshes_dir = folder / "meshes"
     meshes_dir.mkdir(parents=True, exist_ok=True)
     if job.get("mode") == "character":

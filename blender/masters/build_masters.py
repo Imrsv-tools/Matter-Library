@@ -103,6 +103,7 @@ MASTER_PARTS = {
     "TwoLayer": {"layer2"},
     "Masked": {"opacity"},
     "Hair": {"hair"},               # soft coverage + thin-walled translucency (Phase08 8.1)
+    "HairStrand": set(),            # strand hair (Phase32): plain Principled; its look is Unreal's to judge
     "Emissive": {"emission"},
     "TranslucentThin": {"transmission"},
     "TranslucentThick": {"transmission", "thick"},

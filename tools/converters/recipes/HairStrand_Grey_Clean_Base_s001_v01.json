@@ -1,0 +1,45 @@
+{
+  "summary": "Grey hair drawn as single strands.",
+  "search_words": [
+    "hair",
+    "strand hair",
+    "strands",
+    "groom",
+    "grey hair",
+    "gray hair",
+    "silver",
+    "old",
+    "character",
+    "human"
+  ],
+  "origin": [
+    "agent-drafted"
+  ],
+  "_comment": "Strand hair (Phase32): a ready-made colour beside HairStrand_Natural, which is the one to bind where a tint drives the colour.",
+  "name": "HairStrand_Grey_Clean_Base_s001_v01",
+  "contributor": "MatterBot",
+  "status": "draft",
+  "path": "character/humanoid/hair/HairStrand_Grey_Clean_Base_s001_v01.mtlx",
+  "master": "HairStrand",
+  "domain": "biological",
+  "class": "keratin",
+  "group": "character",
+  "species": "humanoid",
+  "part": "hair",
+  "scale_tag": "s001",
+  "meters_per_tile": 0.01,
+  "metalness_const": 0.0,
+  "base_color_const": "0.4, 0.39, 0.37",
+  "roughness_const": 0.3,
+  "specular_ior": 1.55,
+  "lcd_ports": [
+    "base_color_tint",
+    "roughness_bias"
+  ],
+  "sources": [
+    {
+      "kind": "judgement",
+      "why": "No measured hair in Physically Based. Colour, linear, chosen by eye on strands in Unreal: hair that has lost most of its pigment, near neutral. IOR 1.55: keratin. Roughness 0.3, tried on strands in Unreal: 0.2 reads wet, 0.45 flat."
+    }
+  ]
+}
