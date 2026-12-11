@@ -78,6 +78,40 @@ A **skin map** is a painted picture of a body's skin, drawn on the approved huma
   Then re-assemble the skins and lips (`uv run tools/converters/build_proof_subset.py <their recipe paths>`), see them in the look view (`uv run tools/parity/look.py <skin>`, a runtime that reads job format 4) and on the rig, and run the gate.
 - **Not yet** *(planned)*: the pores faded at grazing angles and masked by region (a master change); wrinkles driven by expressions; a mark's own relief (*Skin Layers*). Each would ride these inputs.
 
+## A skin that wears your pictures: `Skin_Neutral` (Phase33, 2026-12-11)
+
+`Skin_Neutral_Clean_Base_s001_v01` (`materials/character/humanoid/skin/`) is one skin for any body. Its own colour is white, so **your picture is the skin's colour**; the six toned skins multiply a picture by their tone, which makes a real skin picture too dark. Colour alone gives a usable skin.
+
+| Input | Picture | Colour space | Left empty |
+|---|---|---|---|
+| `base_color_map` | the skin's colour | sRGB | white |
+| `normal_map` | tangent-space normal, **+Y up**, in the mesh's own tangents | raw | flat |
+| `roughness_map` | an **offset around 0.5** on the article's 0.5: a map of absolute roughness `r` goes in as it is | raw | 0.5 |
+| `cavity_map` | multiplies the highlight: 1 on open skin, lower in creases | raw | 1 |
+| `scatter_map` | light through thin parts, radius × (1 + 4 × map): 0 on thick skin, up to about 0.5 at an ear | raw | 0 |
+
+`base_color_tint` is 1, 1, 1 and stays a Creator's control. A binding, the form every consumer reads:
+
+```usda
+def Scope "_materials"
+{
+    def Scope "Head"                                  # one scope a picture set, so the name can repeat
+    {
+        def Material "Skin_Neutral_Clean_Base_s001_v01"
+        {
+            asset inputs:base_color_map = @./pictures/head_color.png@ (colorSpace = "srgb_texture")
+            asset inputs:normal_map = @./pictures/head_normal.png@
+        }
+    }
+}
+```
+
+A body with several map tiles takes the same article on each face group, a picture set on each. What a consumer must do for that: `PlatformDependencies.md` P38.
+
+**Pictures from another body.** Carry the *coordinate* across once (each texel's place on the source's map), then sample every layer through it. A normal map cannot be sampled as a colour: turn its slope by the angle between the two maps at that texel, or the light comes from the wrong side.
+
+*Checked in Unreal: two generated chequers, one article, the picture sets the colour and the detail; a full picture set reads as a person's skin in Studio.*
+
 ## One subject's set at 8K — **Built** (Phase24, 2026-11-01)
 
 One person's complete set stands beside the 18 skins: **`Skin_Tone34_Clean_Base_s001_v01`** (a measured tone between III and IV; the Variant names the tone, never a person, RD-P24-8) and **`Nail_Tone34_…`**, judged against a scanned reference skin on the same body in the library's Unreal look view (the reference is research only and never ships, RD-SKM-2, RD-P23-10; the lead at click 2: *"C is fine"*).

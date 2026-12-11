@@ -1,0 +1,65 @@
+{
+  "summary": "Human skin that takes its whole look from pictures: one colour picture is enough, and up to four more add relief, shine and light through thin parts.",
+  "search_words": [
+    "skin",
+    "character",
+    "human",
+    "picture",
+    "texture"
+  ],
+  "origin": [
+    "agent-drafted"
+  ],
+  "_comment": "Phase33, for Issue #9: one article for any body, with a picture a layer supplied where it is bound. Its own colour is white, so the picture IS the skin's colour (the six Skin_Fitzpatrick* multiply a picture by their tone). Every picture is optional and neutral when absent; with none it is white. The same article goes on each face group of a body with several map tiles, a different set of pictures on each. The inputs and their encodings: LCDSchema §Shine maps and SkinMaps.md §A skin that wears your pictures.",
+  "name": "Skin_Neutral_Clean_Base_s001_v01",
+  "contributor": "MatterBot",
+  "status": "draft",
+  "path": "character/humanoid/skin/Skin_Neutral_Clean_Base_s001_v01.mtlx",
+  "master": "Subsurface",
+  "domain": "biological",
+  "class": "tissue",
+  "group": "character",
+  "species": "humanoid",
+  "part": "skin",
+  "scale_tag": "s001",
+  "meters_per_tile": 0.01,
+  "base_color_const": "1.0, 1.0, 1.0",
+  "roughness_const": 0.5,
+  "metalness_const": 0.0,
+  "specular_ior": 1.4,
+  "subsurface_weight": 1.0,
+  "subsurface_radius": 0.00241,
+  "subsurface_radius_scale": "1, 0.351, 0.226",
+  "subsurface_scatter_anisotropy": 0.0,
+  "fuzz_weight": 0.1,
+  "fuzz_color": "0.5, 0.5, 0.5",
+  "fuzz_roughness": 0.5,
+  "base_color_map": true,
+  "shine_maps": true,
+  "makeup": true,
+  "lcd_ports": [
+    "base_color_tint",
+    "roughness_bias"
+  ],
+  "sources": [
+    {
+      "kind": "physicallybased",
+      "entry": "Skin II",
+      "api": "https://api.physicallybased.info/v2/materials",
+      "schema_version": 2.2,
+      "updated": 202609010742,
+      "license": "CC0 1.0 Universal",
+      "used": {
+        "specular_ior": 1.4,
+        "metalness_const": 0,
+        "roughness_const": 0.5,
+        "subsurface_radius_scale": "1, 0.351, 0.226"
+      },
+      "note": "its scatter distance is 4.82 mm; the article carries half (next row)"
+    },
+    {
+      "kind": "judgement",
+      "why": "The base is 1, 1, 1 because the picture carries the colour, and the scatter follows it. subsurface_radius is half the measured distance and the anisotropy 0, as the six toned skins have them (the lead, 2026-11-02). Fuzz 0.1 in a neutral grey: the tone is not known here. No coat (RD-P22-17). No wear overlays: their tiles would draw at the wrong size on a body's map."
+    }
+  ]
+}

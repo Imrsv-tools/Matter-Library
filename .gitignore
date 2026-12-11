@@ -30,6 +30,11 @@ library/thumbnails/
 # as dev-snapshot assets; only each mesh's island picture is committed (library/meshes/).
 library/kits/
 
+# Local test articles (Phase33 D1): licensed pictures and the articles that name them, for this
+# machine's eyes only. serve_to_stage.py serves them to the local Studio; nothing that publishes
+# reads this folder. Never force-add a file from it.
+MatterLibrary/local/
+
 # The Unreal test runtime (Phase06): everything Unreal generates is rebuilt by unreal/build.sh
 # (no .uasset is committed, UR-F5); the package is a GitHub Release the driver downloads into
 # unreal/package/ (Phase06 D2), never committed and never LFS.

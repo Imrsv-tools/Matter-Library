@@ -134,9 +134,11 @@ MAKEUP_PORTS = ("makeup_color_map", "makeup_finish_map", "makeup_amount")
 
 
 def shine_maps(spec) -> dict:
-    """The shine inputs this spec declares -> its own file, in AUTHOR_TIER_PORTS order."""
+    """The shine inputs this spec declares -> its own file (None: empty, the binding supplies it;
+    Phase33), in AUTHOR_TIER_PORTS order."""
     return {p: t for p, t in (("roughness_map", spec.roughness_map_tex), ("normal_map", spec.normal_map_tex),
-                              ("cavity_map", spec.cavity_map_tex), ("scatter_map", spec.scatter_map_tex)) if t}
+                              ("cavity_map", spec.cavity_map_tex), ("scatter_map", spec.scatter_map_tex))
+            if t or spec.shine_maps}
 
 
 SCATTER_GAIN = 4.0   # Phase22 RD-P22-18: a white scatter map gives the radius x5 (LCDSchema §Shine maps)
@@ -250,6 +252,9 @@ class MaterialSpec:
     cavity_map_tex: Optional[str] = None
     # Phase22 22.3: its scatter map, the same way (scatter_map)
     scatter_map_tex: Optional[str] = None
+    # Phase33 (Issue #9): declares all four shine inputs; one with no file of its own is empty, and
+    # the binding supplies it, as base_color_map is (an empty one is its neutral value)
+    shine_maps: bool = False
     # Phase26 26.1 (RD-P26-3): declares the makeup inputs (makeup_color_map, makeup_finish_map,
     # makeup_amount), empty in the article; the binding supplies the merge's pictures
     makeup: bool = False
@@ -407,7 +412,7 @@ def _check_spec(spec: MaterialSpec) -> None:
         if spec.master not in SHINE_MAP_MASTERS:
             raise ValueError(f"{port} is an input of the masters "
                              f"{sorted(SHINE_MAP_MASTERS)} (LCDSchema.md); this article is {spec.master}")
-        if not spec.fits:
+        if tex and not spec.fits:
             raise ValueError("a shine map is drawn for a part mesh: declare `fits` (Phase22, RD-P22-3)")
     if spec.makeup:
         # Phase26 (RD-P26-2): the makeup mixes over the skin's base, and the scatter colour follows
@@ -789,7 +794,7 @@ def assemble(spec: MaterialSpec) -> str:
         _add_input(img, "texcoord", "vector2", nodename="shine_map_uv")
         return f"{port}_tex"
 
-    if spec.roughness_map_tex:
+    if "roughness_map" in shine_maps(spec):
         shine_uv.append(_node("texcoord", "shine_map_uv", "vector2", index=("integer", "value", 0)))
         img = ng.addNode("image", "roughness_map_tex", "float")
         _add_input(img, "file", "filename", interfacename="roughness_map")
@@ -871,8 +876,8 @@ def assemble(spec: MaterialSpec) -> str:
     # already-world output of `normalmap`: overlay bumps were added along world X/Y, and the
     # "flat" (0, 0, 1) fallback became a fixed world +Z normal (Execution Log F10).
     # An article with ONLY a normal map needs no combination and keeps the direct graph.
-    has_normal_out = bool(spec.normal_tex or spec.layer2_normal_tex or ov_effect or spec.normal_map_tex)
-    combine = bool(spec.layer2_normal_tex or ov_effect or spec.normal_map_tex)
+    has_normal_out = bool(spec.normal_tex or spec.layer2_normal_tex or ov_effect or "normal_map" in shine_maps(spec))
+    combine = bool(spec.layer2_normal_tex or ov_effect or "normal_map" in shine_maps(spec))
     if has_normal_out and not combine:
         _image("normal_tex", "vector3", spec.normal_tex)
         nmap = ng.addNode("normalmap", "surface_normal", "vector3")
@@ -905,7 +910,7 @@ def assemble(spec: MaterialSpec) -> str:
             n_src = _node("normalize", "normal_layered_unit", "vector3",
                           **{"in": ("vector3", "nodename", blended)})
 
-        if spec.normal_map_tex:
+        if "normal_map" in shine_maps(spec):
             # Phase22 (RD-P22-5): the mesh's relief, tangent space (+Y up) on texcoord 0: its XY is
             # added to the article's normal, as an overlay's is (M1), and normalised once below.
             _shine_image("normal_map", "vector3", "0.5, 0.5, 1.0")
@@ -939,7 +944,7 @@ def assemble(spec: MaterialSpec) -> str:
                           in1=("vector3", "nodename", n_src),
                           in2=("vector3", "nodename", f"overlay{i}_normal_scaled"))
 
-        if ov_effect or spec.normal_map_tex:
+        if ov_effect or "normal_map" in shine_maps(spec):
             n_src = _node("normalize", "normal_out_unit", "vector3",
                           **{"in": ("vector3", "nodename", n_src)})
         # re-encode (n * 0.5 + 0.5) and convert the tangent-space result to world space ONCE
@@ -955,7 +960,7 @@ def assemble(spec: MaterialSpec) -> str:
 
     # Phase22 (RD-P22-6): the mesh's cavity map dims the specular in creases and furrows:
     # specular_weight = the article's (OpenPBR's 1 when unset) x the map. No colour moves.
-    if spec.cavity_map_tex:
+    if "cavity_map" in shine_maps(spec):
         _shine_image("cavity_map", "float", 1.0)
         sw = _node("multiply", "specular_weight_mapped", "float",
                    in1=("float", "nodename", "cavity_map_tex"),
@@ -964,7 +969,7 @@ def assemble(spec: MaterialSpec) -> str:
 
     # Phase22 22.3 (RD-P22-18): the mesh's scatter map raises the scatter radius at thin parts:
     # subsurface_radius = the article's x (1 + SCATTER_GAIN x the map). Its default (0) leaves it.
-    if spec.scatter_map_tex:
+    if "scatter_map" in shine_maps(spec):
         if spec.subsurface_radius is None:
             raise ValueError("scatter_map needs the article's own subsurface_radius")
         _shine_image("scatter_map", "float", 0.0)
@@ -1057,7 +1062,7 @@ def assemble(spec: MaterialSpec) -> str:
     _add_input(shader, "specular_ior", "float", value=spec.specular_ior)
     if has_normal_out:
         _add_input(shader, "geometry_normal", "vector3", nodegraph=ng_name, output="normal_out")
-    if spec.normal_map_tex and spec.coat_weight:
+    if "normal_map" in shine_maps(spec) and spec.coat_weight:
         # Phase22 22.2: skin's coat is its sebum, a film microns thin that follows the skin's relief,
         # not a clear layer over it; on the mesh's smooth normal (OpenPBR's default, right for car
         # paint) it lays one even gloss over the relief, the plastic look. So an article carrying the
@@ -1084,7 +1089,7 @@ def assemble(spec: MaterialSpec) -> str:
         # Phase09 (F-P09-5): a Subsurface article taking the mesh's picture scatters the PICTURE's
         # colour, or the picture keeps only (1 - subsurface_weight) of its strength (learning M4).
         _add_input(shader, "subsurface_color", "color3", nodegraph=ng_name, output="base_color_out")
-    if spec.subsurface_radius is not None and spec.scatter_map_tex:
+    if spec.subsurface_radius is not None and "scatter_map" in shine_maps(spec):
         _add_input(shader, "subsurface_radius", "float", nodegraph=ng_name, output="subsurface_radius_out")
     elif spec.subsurface_radius is not None:
         _add_input(shader, "subsurface_radius", "float", value=spec.subsurface_radius)
@@ -1098,7 +1103,7 @@ def assemble(spec: MaterialSpec) -> str:
                      ("fuzz_roughness", "float"),
                      ("specular_roughness_anisotropy", "float"),
                      ("specular_weight", "float")):
-        if key == "specular_weight" and spec.cavity_map_tex:
+        if key == "specular_weight" and "cavity_map" in shine_maps(spec):
             _add_input(shader, key, typ, nodegraph=ng_name, output="specular_weight_out")
         elif getattr(spec, key) is not None:
             if key in covered_out:

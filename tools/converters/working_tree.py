@@ -89,13 +89,13 @@ def status_of(stem: str, key: tuple, release: dict) -> str:
     return status
 
 
-def articles() -> list[dict]:
-    """Every .mtlx on disk: id, version, status, master, creator_selectable, domain, class, mtlx,
+def articles(materials: Path = MATERIALS) -> list[dict]:
+    """Every .mtlx on disk (under ``materials``; serve_to_stage.py also reads the local test root): id, version, status, master, creator_selectable, domain, class, mtlx,
     and (Phase16) its contributor and licence as its own file declares them ("" when it does not:
     an absent field means not known yet, never a guess, RD-WS-1)."""
     rows, release = [], released()
-    for mtlx in sorted(MATERIALS.rglob("*.mtlx")):
-        rel = mtlx.relative_to(MATERIALS).with_suffix("").as_posix()
+    for mtlx in sorted(materials.rglob("*.mtlx")):
+        rel = mtlx.relative_to(materials).with_suffix("").as_posix()
         m = VERSION_RE.match(rel)
         mid, ver = (m["leaf"], m["ver"]) if m else (rel, "v01")
         leaf = mid.rsplit("/", 1)[1]

@@ -49,6 +49,13 @@ than its ``.hdr`` (about 7 minutes a sky at the pinned encoder under emulation, 
 alone, so a deploy never waits on the encoder. A sky whose cube fails is served as its ``.hdr``
 alone, and without ``--compressed`` no cube is served.
 
+**Local test articles** (Phase33 D1): an article under ``MatterLibrary/local/materials/`` with its
+pictures under ``MatterLibrary/local/textures/`` (git-ignored, laid out as the tree beside it) is
+served with the rest, so a licensed picture can be judged in Studio on this machine. Only ``main``
+here adds them: ``working_tree_catalog()``, the snapshot, the releases and the Blender library read
+``MatterLibrary/materials`` alone, so none of them can publish one. While there are any,
+``materials`` and ``textures`` are folders of links, one per file, and a NEW article needs a serve.
+
 The served catalog reports ``release: 0.1.0``: Stage treats the installed release as
 ``matterlib-<release>`` and every existing composition is stamped ``matterlib-0.1.0``, so they
 keep working. The release lifecycle (``stage/freeze/promote/activate_release.py``) is untouched.
@@ -102,32 +109,44 @@ PORT = 8081
 STAGE_EXE = "IMRSV_Stage.exe" if os.name == "nt" else "IMRSV_Stage"
 
 
+LOCAL = SOURCE / "local"     # git-ignored: this machine's test articles (Phase33 D1)
+
+
+def local_entries(local: Path = LOCAL) -> list[dict]:
+    """The local test articles as catalog entries ([] on a machine with none)."""
+    if not (local / "materials").is_dir():
+        return []
+    return [article_entry(art, local) for art in working_tree.articles(local / "materials")]
+
+
+def article_entry(art: dict, source: Path = SOURCE) -> dict:
+    row = {"id": art["id"], "version": art["version"], "status": art["status"],
+           "creator_selectable": art["creator_selectable"]}
+    entry = derive_entry(row)
+    entry["master"] = art["master"]
+    # Phase15 (RD-P15-3, RD-P15-5): the group and each group's taxonomy, read from the FILE.
+    # derive_entry reads domain/class off the id's folders, which for a Character article are
+    # character/<species>/<part>/, so the file's own values replace them; its domain and
+    # class stay as what it is made of. Released catalogs are unchanged (RD-P15-6).
+    entry.update(group=art["group"], domain=art["domain"], material_class=art["material_class"],
+                 display_name=art["display_name"])
+    if art["group"] == "character":
+        entry.update(species=art["species"], part=art["part"])
+    # Phase16 (RD-P16-11, RD-DS-2) and Phase18 (RD-P18-2): who gave it, its licence and the
+    # part mesh its own picture fits, read from the FILE (working_tree.declared)
+    entry.update(working_tree.declared(art))
+    # CAUGHT: 2026-10-15 — the first sUKN articles (Phase18's fitted teeth and eye) projected
+    # to a version-less payload path: SCALE_RE read only sNN (fixed in project_runtime_catalog)
+    if not (source / entry["payload_path"]).is_file():
+        raise SystemExit(f"cannot serve {art['mtlx']}: expected payload {entry['payload_path']}")
+    return entry
+
+
 def working_tree_catalog() -> dict:
     """Every article on disk, each with its recipe's status (else draft) and its own master
     token (Phase07 7.2, L4): the master lets a consumer route by the article rather than by a
     class table it has to be taught (PlatformDependencies P4)."""
-    entries = []
-    for art in working_tree.articles():
-        row = {"id": art["id"], "version": art["version"], "status": art["status"],
-               "creator_selectable": art["creator_selectable"]}
-        entry = derive_entry(row)
-        entry["master"] = art["master"]
-        # Phase15 (RD-P15-3, RD-P15-5): the group and each group's taxonomy, read from the FILE.
-        # derive_entry reads domain/class off the id's folders, which for a Character article are
-        # character/<species>/<part>/, so the file's own values replace them; its domain and
-        # class stay as what it is made of. Released catalogs are unchanged (RD-P15-6).
-        entry.update(group=art["group"], domain=art["domain"], material_class=art["material_class"],
-                     display_name=art["display_name"])
-        if art["group"] == "character":
-            entry.update(species=art["species"], part=art["part"])
-        # Phase16 (RD-P16-11, RD-DS-2) and Phase18 (RD-P18-2): who gave it, its licence and the
-        # part mesh its own picture fits, read from the FILE (working_tree.declared)
-        entry.update(working_tree.declared(art))
-        # CAUGHT: 2026-10-15 — the first sUKN articles (Phase18's fitted teeth and eye) projected
-        # to a version-less payload path: SCALE_RE read only sNN (fixed in project_runtime_catalog)
-        if not (SOURCE / entry["payload_path"]).is_file():
-            raise SystemExit(f"cannot serve {art['mtlx']}: expected payload {entry['payload_path']}")
-        entries.append(entry)
+    entries = [article_entry(art) for art in working_tree.articles()]
     # Phase15 (RD-P15-5): the groups, in browse order, with each one's taxonomy and Character's
     # rows: the site file's list, so the engines and the website read one shape. Additive.
     catalog = {"schema_version": SCHEMA_VERSION, "release": SERVED_RELEASE, "materials": entries,
@@ -392,19 +411,23 @@ def discard(path: Path) -> None:
         shutil.rmtree(path)     # unlinks the links; never follows one
 
 
-def farm_textures(dev: Path, src_root: Path, staging: Path, staged: list[Path]) -> None:
-    """``dev/textures`` as a real folder of links: one per file of ``src_root`` and one per
-    ``staged`` .dds (relative to ``staging``) beside its PNG, built aside and swapped in, so a
+def farm_textures(dev: Path, src_root: Path, staging: Path, staged: list[Path], local: Path = None,
+                  name: str = "textures") -> None:
+    """``dev/<name>`` (``textures``; ``materials`` while there are local test articles) as a real folder of links: one per file of ``src_root`` (and of
+    ``local``, the local test files) and one per ``staged`` .dds (relative to ``staging``) beside its PNG, built aside and swapped in, so a
     reader never finds it empty. The plain link or an earlier farm it replaces is removed, never
     what either points at."""
-    out, build, old = dev / "textures", dev / "textures.building", dev / "textures.old"
+    out, build, old = dev / name, dev / f"{name}.building", dev / f"{name}.old"
     for stale in (build, old):
         discard(stale)
-    for src in sorted(src_root.rglob("*")):
-        if src.is_file():
-            dst = build / src.relative_to(src_root)
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            dst.symlink_to(src)
+    for root in filter(None, (src_root, local)):
+        for src in sorted(root.rglob("*")):
+            if src.is_file():
+                dst = build / src.relative_to(root)
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                if dst.is_symlink():
+                    raise SystemExit(f"a local test file has the name of a library file: {src}")
+                dst.symlink_to(src)
     for rel in staged:
         (build / rel).symlink_to(staging / rel)
     build.mkdir(parents=True, exist_ok=True)      # an empty source still serves a folder
@@ -417,8 +440,8 @@ def farm_textures(dev: Path, src_root: Path, staging: Path, staged: list[Path]) 
 
 
 def serve_textures(dev: Path, compressed: bool, src_root: Path = None, staging: Path = None,
-                   compress=compress_png, encoder_ok=None) -> str:
-    """Serve the checkout's textures: the plain link, or with --compressed the folder of links
+                   compress=compress_png, encoder_ok=None, local: Path = None) -> str:
+    """Serve the checkout's textures (and ``local``'s, the local test articles'): the plain link, or with --compressed the folder of links
     with each PNG's .dds. Returns the line the serve prints."""
     import compress_textures as CT
     src_root = src_root or SOURCE / "textures"
@@ -426,9 +449,12 @@ def serve_textures(dev: Path, compressed: bool, src_root: Path = None, staging: 
     if compressed:
         ok = CT._check_encoder() if encoder_ok is None else encoder_ok
         if ok:
-            jobs = [(src, src.relative_to(src_root).with_suffix(CT.OUT_EXT)) for src in CT.discover(src_root)]
-            st = stage_dev(jobs, staging, lambda src, dst: compress(src, dst, src_root), ENCODE_WORKERS)
-            farm_textures(dev, src_root, staging, st["staged"])
+            roots = [r for r in (src_root, local) if r]
+            jobs = [(src, src.relative_to(r).with_suffix(CT.OUT_EXT)) for r in roots for src in CT.discover(r)]
+            st = stage_dev(jobs, staging,
+                           lambda src, dst: compress(src, dst, next(r for r in roots if src.is_relative_to(r))),
+                           ENCODE_WORKERS)
+            farm_textures(dev, src_root, staging, st["staged"], local)
             for m in st["missed"]:
                 print(f"textures  no .dds for {m}", file=sys.stderr)
             return (f"textures  {len(st['staged'])} .dds served beside their PNGs ({st['made']} compressed, "
@@ -436,6 +462,9 @@ def serve_textures(dev: Path, compressed: bool, src_root: Path = None, staging: 
                     f"from {staging}")
         print("textures  WARNING: --compressed without the pinned compressor: serving the PNGs only "
               "(every texture takes the raw path)", file=sys.stderr)
+    if local:
+        farm_textures(dev, src_root, staging, [], local)
+        return f"textures  links to {src_root} and {local} (no .dds)"
     out = dev / "textures"
     if not out.is_symlink():
         discard(out)        # an earlier compressed serve's farm; link() keeps a link to the same place
@@ -544,13 +573,27 @@ def main(argv=None) -> int:
     else:
         dev = lib / "releases" / DEV
         dev.mkdir(parents=True, exist_ok=True)
-        link(dev / "materials", SOURCE / "materials")
-        print(serve_textures(dev, args.compressed))
+        local = local_entries()
+        if local:
+            farm_textures(dev, SOURCE / "materials", LOCAL, [], LOCAL / "materials", name="materials")
+        else:
+            if not (dev / "materials").is_symlink():
+                discard(dev / "materials")        # an earlier serve's folder of links
+            link(dev / "materials", SOURCE / "materials")
+        print(serve_textures(dev, args.compressed, local=LOCAL / "textures" if local else None))
         catalog = working_tree_catalog()
+        catalog["materials"] += local
+        if local:
+            print("local  test articles, this machine only: " + ", ".join(e["display_name"] for e in local))
         if catalog.get("pieces"):
             link(dev / "makeup", PIECES)      # Phase26: the piece records, live like the materials
         import material_thumbnails as MT
         mt = MT.serve(dev, catalog["materials"], SOURCE)
+        for e in local:         # a test article's own picture, made by hand beside it
+            pic = LOCAL / "thumbnails" / f"{Path(e['payload_path']).stem}.jpg"
+            if pic.is_file():
+                shutil.copy2(pic, dev / MT.FOLDER / pic.name)
+                e["thumbnail_path"] = f"{MT.FOLDER}/{pic.name}"
         print(f"thumbnails  {mt['local'] + mt['published']} materials pictured ({mt['local']} from this "
               f"machine's masters, {mt['published']} from {mt['tag'] or 'no published snapshot'}), "
               f"{mt['none']} without; {mt['made']} made in {dev / MT.FOLDER}")

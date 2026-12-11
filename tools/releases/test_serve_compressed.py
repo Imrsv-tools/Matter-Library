@@ -55,6 +55,30 @@ with tempfile.TemporaryDirectory() as tmp:
     dev.mkdir()
     before = listing(src)
 
+    print("== local test articles (Phase33) ==")
+    # served beside the library's, and never in the catalog the publishers and the mirror project
+    sys.path.insert(0, str(HERE.parent / "converters"))
+    skins = S.SOURCE / "materials/character/humanoid/skin"
+    loc, ldev = tmp / "local", tmp / "ldev"
+    name = "character/humanoid/skin/Skin_LocalTest_Clean_Base_s001_v01.mtlx"
+    tree(loc, {f"materials/{name}": (skins / "Skin_FitzpatrickII_Clean_Base_s001_v01.mtlx").read_text(),
+               "textures/fit/x_basecolor.png": "png"})
+    ldev.mkdir()
+    ent = S.local_entries(loc)
+    check([e["payload_path"] for e in ent] == [f"materials/{name}"], "a local article becomes a catalog entry")
+    check(S.local_entries(tmp / "none") == [], "a machine with no local folder serves none")
+    S.farm_textures(ldev, S.SOURCE / "materials", loc, [], loc / "materials", name="materials")
+    check((ldev / "materials" / name).is_file() and (ldev / "materials" / name).parent.joinpath(
+        "Skin_FitzpatrickII_Clean_Base_s001_v01.mtlx").is_file(), "it is served beside the library's")
+    S.serve_textures(ldev, True, src, tmp / "lstaging", fake_compress, encoder_ok=True, local=loc / "textures")
+    check((ldev / "textures/fit/x_basecolor.dds").is_file() and (ldev / "textures/base/Wood/Oak_basecolor.dds").is_file(),
+          "its picture is compressed and served with the library's")
+    local_ids = {e["id"] for e in S.local_entries()}
+    check(not local_ids & {e["id"] for e in S.working_tree_catalog()["materials"]}
+          and not local_ids & {a["id"] for a in S.working_tree.articles()},
+          f"no publisher's list holds a local article ({len(local_ids)} on this machine)")
+    calls.clear()
+
     print("== first compressed serve ==")
     line = S.serve_textures(dev, True, src, staging, fake_compress, encoder_ok=True)
     out = dev / "textures"
