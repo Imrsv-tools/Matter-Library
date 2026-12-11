@@ -113,6 +113,10 @@ SUBJECTS = {
     "leaf": {"keep": [], "build": "leaf",
              "views": {"card": {"pos": (0.0, 0.20, 0.42), "aim": (0.005, 0.025, 0.0), "focal": 50.0},
                        "close": {"pos": (0.05, 0.12, 0.17), "aim": (0.02, 0.03, 0.0), "focal": 50.0}}},
+    # HairStrand (Phase32): a hanging lock of real hairs
+    "lock": {"keep": [], "build": "lock",
+             "views": {"card": {"pos": (0.0, 0.24, 0.49), "aim": (-0.003, 0.190, 0.02), "focal": 50.0},
+                       "close": {"pos": (0.06, 0.26, 0.24), "aim": (0.012, 0.215, 0.045), "focal": 50.0}}},
 }
 VIEW_ORDER = ("card", "close", "dark")
 
@@ -127,6 +131,8 @@ def subject_for(master: str, path: Path) -> str:
     rel = path.resolve().relative_to(REPO / "MatterLibrary" / "materials").parts
     domain, klass = rel[0], rel[1]
     name = "_".join(path.stem.split("_")[:2])
+    if master == "HairStrand":
+        return "lock"               # the character wears cards; strand hair needs strands (Phase32)
     if domain == "character":
         return "character"          # on the clothed character, in a human context (17.3)
     if master == "Emissive":

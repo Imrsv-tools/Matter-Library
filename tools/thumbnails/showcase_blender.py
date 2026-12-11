@@ -156,7 +156,7 @@ def setup(job: dict) -> tuple[dict, dict]:
         raise SystemExit(f"subject {job.get('subject')!r} has nothing to put the article on")
     bpy.context.view_layer.update()
     for o in subjects:
-        if "st" not in o.data.uv_layers:
+        if o.type == "MESH" and "st" not in o.data.uv_layers:      # a lock of hair is curves
             raise SystemExit(f"{o.name} has no 'st' UV map")
         lo = min((o.matrix_world @ Vector(c)).z for c in o.bound_box)
         print(f"thumbnails: subject {o.name} rests at z = {lo:.4f}")

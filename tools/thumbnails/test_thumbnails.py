@@ -106,6 +106,8 @@ for rel, master, want_subject in [
     check(got == want_subject, f"{Path(rel).stem.split('_Clean')[0]}: {got}")
 check(S.subject_for("Subsurface", M / "character/humanoid/Skin_FitzpatrickIII_Clean_Base_s001_v01.mtlx")
       == "character", "a Character article goes on the character")
+check(S.subject_for("HairStrand", M / "character/humanoid/hair/HairStrand_Black_Clean_Base_s001_v01.mtlx")
+      == "lock", "strand hair goes on a lock of hair, not on the character's cards")
 
 print("== Character: the views a part is pictured from (17.3, F-MP-17) ==")
 for v in ("wide", "waist", "feet", "body"):

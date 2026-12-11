@@ -4,7 +4,7 @@ Each builder returns ``(subjects, props)``: the meshes the article goes on, and 
 shows it off (a patterned card behind glass, a dark ball under lace). Sizes are metres in the rig's
 space (Y up), turned into Blender's by ``v``. Every subject mesh carries ONE UV map, ``st``, in
 metres divided by the article's ``meters_per_tile``, as the rig's subjects do, so an article shows
-at its recorded real size. See-through subjects are closed meshes (Learnings B4).
+at its recorded real size (a lock of hair is curves, and has none). See-through subjects are closed meshes (Learnings B4).
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ import math
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 
 Y_UP = Matrix.Rotation(math.radians(90.0), 4, "X")      # the rig's space -> Blender's
@@ -92,6 +93,7 @@ def box(name, size, mpt, origin=(0, 0, 0), yaw=0.0, pitch=0.0, bevel=0.0):
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)      # weld the faces' corners
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)             # before the bevel, or it flares outwards
     if bevel:
         bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=3, affect="EDGES",
                         profile=0.5)
@@ -297,5 +299,33 @@ def leaf(mpt, props):
     return [lying, leaning], []
 
 
+def lock(mpt, props):
+    """Strand hair (Phase32): a lock of 14,000 real hairs, 70 to 30 microns thick, hanging from a dark
+    band in a loose wave, 0.27 m long. Made here, so the picture owes nothing to anyone's hairstyle."""
+    n, k = 14000, 32
+    rng = np.random.default_rng(32)
+    t = np.linspace(0.0, 1.0, k)[None, :] * rng.uniform(0.80, 1.0, (n, 1))          # uneven ends
+    ang, rad = rng.uniform(0, 2 * np.pi, (n, 1)), np.sqrt(rng.uniform(0, 1, (n, 1)))
+    a, b = rad * np.cos(ang), rad * np.sin(ang)                                     # its place in the lock
+    spread = 0.45 + 1.25 * t ** 0.7                                                 # fans out to the ends
+    stray = rng.normal(0, 1, (n, 1)) * 0.0035 * t ** 2
+    wave = 0.0016 * t * np.sin(2 * np.pi * (2.2 * t + 0.12 * a + rng.normal(0, 0.05, (n, 1))))
+    x = 0.022 * np.sin(2 * np.pi * 0.85 * t) + 0.036 * a * spread + wave + stray
+    z = 0.055 * np.sin(np.pi * t) ** 1.2 + 0.011 * b * spread        # bows out, to catch a band of light
+    z = z + wave * 0.6
+    y = 0.32 - 0.27 * t
+    pts = np.stack([x, -z, y], axis=-1).reshape(-1, 3)                              # v(): Y up -> Z up
+    curves = bpy.data.hair_curves.new("ML_Lock")
+    curves.add_curves([k] * n)
+    curves.points.foreach_set("position", pts.astype(np.float32).ravel())
+    radius = np.tile(np.linspace(35e-6, 15e-6, k), n)
+    curves.points.foreach_set("radius", radius.astype(np.float32))
+    hair = bpy.data.objects.new("ML_Lock", curves)
+    bpy.context.scene.collection.objects.link(hair)
+    band = box("ML_LockBand", (0.046, 0.024, 0.026), 1.0, origin=(0.0, 0.312, 0.0), bevel=0.004)
+    give(band, flat_material("ML_LockBand", (0.02, 0.02, 0.022), 0.45))
+    return [hair], [band]
+
+
 BUILDERS = {"wall": wall, "pane": pane, "gem": gem, "drape": drape, "lace": lace, "tube": tube,
-            "card": card, "leaf": leaf}
+            "card": card, "leaf": leaf, "lock": lock}
