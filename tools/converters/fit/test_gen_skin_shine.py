@@ -27,6 +27,11 @@ import gen_skin_shine as shine  # noqa: E402
 
 
 def main() -> int:
+    if not any((shine.OUT / shine.name(k)).exists() for k in ("roughness", "normal", "cavity", "scatter")):
+        # 2026-12-11: every skin picture drawn for the old body was removed (the lead), these four with
+        # them. Any one of them back in the tree arms every check below.
+        print(f"NOTHING TO CHECK: no skin shine map in {shine.OUT}")
+        return 0
     fails = []
     reg = gsm.regions()
     p = shine.OUT / shine.name("roughness")
