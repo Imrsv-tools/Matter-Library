@@ -18,7 +18,7 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 - `docs/Planning/Phases/Phase32_StrandHair.md`
 
 ### Phase33 — A Skin That Wears Pictures — ACTIVE *(opened 2026-12-11 on the lead's order, from Issue #9; the one push waits for it)*
-**Outcome:** The new body wears a real skin in Studio: its colour, pores, gloss and softness come from pictures, and it looks like skin.
+**Outcome:** The lead picks the test skin in Studio's own material list, it loads on the new body with all its pictures, and it looks like skin.
 - `docs/Planning/Phases/Phase33_SkinFromPictures.md`
 
 *Material-making runs as a standing process outside the phase line: `/matter-batch` over the wish list.*

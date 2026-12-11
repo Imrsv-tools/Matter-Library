@@ -4,18 +4,19 @@
 
 ## Outcome
 
-The new body wears a real skin in Studio: its colour, pores, gloss and softness come from pictures, and it looks like skin.
+The lead picks the test skin in Studio's own material list, it loads on the new body with all its pictures, and it looks like skin.
 
 **The lead's order, 2026-12-11, as a note:** add the Genesis 9 test skin, with every layer it takes to look as good as possible; we are still testing, and this has held us back; the point is proof that we can make a good skin material look correct in Studio.
 
 ## First human test
 
 1. **In the library's Unreal view** (agent renders, the lead looks): the new body's face at three quarters, the face close, and a hand, wearing the test skin with every layer. Beside it, today's plain skin. Right: pores, uneven colour, soft light at the ears and nose, gloss that breaks up. Wrong: plastic, wax, a mannequin.
-2. **In Studio, on the same character.** This is the proof the lead asked for. Serving needs his word (Phase32's *"Do not … serve to Studio without his word"*).
+2. **In Studio, the lead picks the skin and it loads.** *"I need to be able to select and load that skin in Studio please"* (the lead, 2026-12-11). He opens the new character, picks the test skin in the list, and the whole body takes it, every layer, with nothing bound by hand. My reading: this is his word to serve **this skin** to Studio, so it lifts RD-SNB-2's hold for it; the strand hairs in the same working tree go along. It is not his word to push.
 
 ## In now
 
-- One skin article, neutral in tone, whose look comes from the pictures bound to it: the same article on all six face groups (tiles 1001 to 1006), a different set of pictures on each.
+- **A skin the lead can pick and load in Studio by name** (D4), on the whole new body in one act.
+- Under it, one skin article, neutral in tone, whose look comes from the pictures bound to it: the same article on all six face groups (tiles 1001 to 1006), a different set of pictures on each.
 - Five pictures a tile: colour, normal, roughness, cavity or specular, scatter. Each optional and neutral when absent; colour alone must give a usable skin.
 - The Genesis 9 set carried onto the new body's tiles, on this machine only.
 - Tuned until it looks right in Unreal, then in Studio.
@@ -23,7 +24,7 @@ The new body wears a real skin in Studio: its colour, pores, gloss and softness 
 
 ## Not now
 
-- Our own skin pictures for the new body (waits on Q-SNB-2). One article that names six tiles itself (`<UDIM>`, F-SNB-17): six bindings do the job today.
+- Our own skin pictures for the new body (waits on Q-SNB-2). One article that names six tiles itself (`<UDIM>`, F-SNB-17), unless the first risk below shows Studio needs it.
 
 ## Decisions that bind
 
@@ -31,6 +32,7 @@ The new body wears a real skin in Studio: its colour, pores, gloss and softness 
 |---|---|---|
 | D1 | **The Genesis 9 pictures, anything baked from them and any preview stay on the machine and out of git.** They sit in a git-ignored folder in the working tree, so the library, the Unreal view and Studio all use them. | They are licensed to us, not ours to publish, and this repo is public. Issue #9 asks for the same. Nothing the lead wants to see needs them on GitHub. |
 | D2 | The article's own base colour is 1, 1, 1 with a neutral tint. | The six plain skins already take a picture, but multiply it by their tone, so a real skin picture comes out far too dark. |
+| D4 | **The skin is an entry a person picks, with its pictures already on it**, not only an article waiting for pictures. | The lead's order above. An article with empty inputs would load as a plain white body. |
 | D3 | The look is judged in Unreal and Studio, never Blender (RD-CMT-4). | |
 
 ## Reuse check
@@ -44,6 +46,8 @@ The new body wears a real skin in Studio: its colour, pores, gloss and softness 
 - **The roughness input is an offset around 0.5, not an absolute value** (LCDSchema §Shine maps), and the cavity input only multiplies the highlight down. The Genesis 9 files are absolute: convert them, or the gloss is wrong.
 - **The normal map must be re-based** into the new body's tangents. It cannot be copied across as a colour.
 - **The scatter picture** is a colour in the source and a single reach in our master: decide what carries over by looking.
+- **How does one pick reach six tiles? Settle this FIRST; it decides the article's shape.** Read, at origin, how Studio applies a picked material to a body with six face groups, and whether its loader can take a picture per tile (`<UDIM>`) or only one. The ways, to try in this order: one article naming six tiles (F-SNB-17's recommendation, then *not now* below is in scope); six articles picked as one; six bindings the character file already carries, with the pick swapping them.
+- **Are the pictures served?** `serve_to_stage.py` must carry git-ignored pictures to Studio, and the snapshot and release builders must refuse them, so the entry can never be published by accident. Test both.
 - **Does Studio bind the four other inputs per face group?** Read the platform's code at origin before promising it; what is missing is an ask on the ledger, with the article ready.
 - A colour picture on the Subsurface master scatters its own colour only when `subsurface_color` follows the base (F-P09-5).
 
@@ -53,7 +57,7 @@ The new body wears a real skin in Studio: its colour, pores, gloss and softness 
 |---|---|
 | **33.1 — The face in Unreal** | See the new body's head wearing the real colour picture on the new article, then with each layer added, beside the plain skin (click 1) |
 | **33.2 — The whole body** | See all six tiles with every layer, tuned |
-| **33.3 — In Studio** | See the same character in Studio (click 2); Issue #9 answered |
+| **33.3 — In Studio** | Pick the test skin in Studio and see the whole body wear it (click 2); Issue #9 answered |
 
 ## Rides on
 
