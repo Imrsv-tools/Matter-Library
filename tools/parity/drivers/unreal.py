@@ -65,6 +65,7 @@ REPO = HERE.parents[2]
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE.parent / "scene"))
 sys.path.insert(0, str(REPO / "blender" / "masters"))
+sys.path.insert(0, str(REPO / "tools" / "converters" / "fit"))
 import article  # noqa: E402  (the shared reader: plain XML, no bpy)
 import build_scene  # noqa: E402
 import compare  # noqa: E402  (tools/parity: the rig's sRGB transfer and region reader)
@@ -96,13 +97,14 @@ JOB_FORMAT = 3
 # 4, so a runtime built before it refuses the job rather than light it as matched. Every other job
 # stays format 3, which runtimes from unreal-runtime-v3 on read.
 LOOK_JOB_FORMAT = 4
-# Phase26 26.1: a job whose bindings carry the makeup layer (LCDSchema §Makeup layer) is format 5, so
-# a runtime whose Subsurface master predates the makeup slots (unreal-runtime-v7 and before) refuses
-# it rather than draw a bare skin as matched. A format-5 job may also carry a look.
-MAKEUP_JOB_FORMAT = 5
-MAKEUP_PORTS = {"makeup_color_map": [0.0, 0.0, 0.0, 0.0],     # -> the master's <port>_tex; an article
-                "makeup_finish_map": [0.0, 0.0, 0.0, 1.0]}    # without one gets coverage 0 exactly
-MAKEUP_MASTERS = {"Subsurface"}
+# Phase26 26.1, #431: a job whose character wears makeup (the rig job's ``makeup``, LCDSchema §Makeup
+# layer) is format 8: the Subsurface master draws the pieces itself, from texture arrays and float32
+# textures, which a runtime built before #431 cannot load; it refuses the job rather than draw a bare
+# skin as matched. A format-8 job may also carry a look.
+MAKEUP_JOB_FORMAT = 8
+# The article's makeup inputs, the reference merge's two pictures: Storm and Blender read them; the
+# Unreal master draws the list itself (``makeup_inputs``) and takes neither.
+MAKEUP_PORTS = ("makeup_color_map", "makeup_finish_map")
 # Phase29 (RD-P29-3): a job whose settings fade a mesh (``settings[].fade``: mesh name -> object_fade)
 # is format 6, so a runtime whose masters cannot dissolve (built before Phase29) refuses it rather than
 # draw the object fully there. A format-6 job may also carry a look and the makeup layer.
@@ -289,7 +291,7 @@ def _vec(v) -> list[float]:
 
 def article_material(path: Path, sliders: dict | None = None, cutout_map: Path | None = None,
                      base_color_map: Path | None = None, shine_maps: dict | None = None,
-                     makeup_maps: dict | None = None) -> dict:
+                     makeup: dict | None = None) -> dict:
     """The article on its master, by the article's names; raises Unsupported if not yet built.
 
     ``cutout_map`` is a binding's cut-out (a character's hair, brows, lashes: JOB_FORMAT.md
@@ -306,10 +308,9 @@ def article_material(path: Path, sliders: dict | None = None, cutout_map: Path |
     master's ``<port>_tex``, linear, on the mesh's st. A Subsurface article without one gets the
     port's neutral value as a constant.
 
-    ``makeup_maps`` (Phase26) maps a makeup port (``makeup_color_map``, ``makeup_finish_map``) to the
-    binding's file, the reference merge's pictures: the master's ``<port>_tex``, the colour sRGB (its
-    A, coverage, stays linear: the runtime decodes RGB only), the finish linear. A declaring article
-    without them gets coverage 0 exactly.
+    ``makeup`` (Phase26, #431) is the character's makeup as the master draws it (``makeup_inputs``):
+    its textures and ``makeup_count``, on an article that declares the makeup inputs. Without it the
+    count stays 0, the bare skin.
     """
     art = article.read(Path(path))
     if art.master not in BUILT_MASTERS:
@@ -345,12 +346,7 @@ def article_material(path: Path, sliders: dict | None = None, cutout_map: Path |
         if not runtime_has_shine():
             raise Unsupported(f"{art.name}: its {port}, and the pinned runtime's masters predate it "
                               "(built before Phase22 22.1.3; set MATTER_UNREAL_RUNTIME to a local build)")
-    makeup_maps = dict(makeup_maps or {})
-    for port in makeup_maps:
-        if port not in art.ports:
-            raise KeyError(f"{art.name} does not declare the makeup input ({port})")
-        if art.master not in MAKEUP_MASTERS:
-            raise Unsupported(f"{art.name}: the {art.master} master has no {port} input")
+    makeup = makeup if makeup is not None and "makeup_color_map" in art.ports else None
     ports = {k: v for k, v in art.ports.items()
              if k not in (CUTOUT_PORT, BASE_MAP_PORT) and k not in SHINE_PORTS and k not in MAKEUP_PORTS}
     for k, v in (sliders or {}).items():
@@ -378,10 +374,9 @@ def article_material(path: Path, sliders: dict | None = None, cutout_map: Path |
         for port, neutral in SHINE_PORTS.items():
             textures[f"{port}_tex"] = ({"file": str(shine_maps[port]), "srgb": False} if port in shine_maps
                                        else {"constant": [*neutral, 1.0]})
-    if art.master in MAKEUP_MASTERS and "makeup_color_map" in art.ports:
-        for port, neutral in MAKEUP_PORTS.items():
-            textures[f"{port}_tex"] = ({"file": str(makeup_maps[port]), "srgb": port == "makeup_color_map"}
-                                       if port in makeup_maps else {"constant": list(neutral)})
+    if makeup is not None:
+        textures |= makeup["textures"]
+        scalars["makeup_count"] = float(makeup["count"])
     for role, param in LAYER_CONSTANTS:
         if role in art.textures:
             value = [1.0]                 # the texture carries it; the constant stays neutral
@@ -417,6 +412,41 @@ def article_material(path: Path, sliders: dict | None = None, cutout_map: Path |
         else:
             scalars[k] = float(v[0])
     return {"master": art.master, "scalars": scalars, "vectors": vectors, "textures": textures}
+
+
+def float32(path: Path, rgba: np.ndarray) -> dict:
+    """A raw float32 RGBA texture for the runtime (top row first; job format 8)."""
+    path.write_bytes(np.ascontiguousarray(rgba, "<f4").tobytes())
+    return {"float32": str(path), "width": rgba.shape[1], "height": rgba.shape[0]}
+
+
+def master_makeup(inp: dict, P: np.ndarray, Nrm: np.ndarray, folder: Path) -> dict:
+    """#431: ``merge_makeup.master_inputs`` as the runtime binds it: the slices as texture arrays (a
+    stamp's colour sRGB), the table and the body at rest as float32 files written into ``folder``
+    (the normal rounded to half floats, the precision LCDSchema gives it), and the count. An array
+    with no slice is left to the master's default."""
+    folder.mkdir(parents=True, exist_ok=True)
+    rgba = np.zeros(P.shape[:2] + (4,), np.float32)
+
+    def rest(name: str, v: np.ndarray) -> dict:
+        rgba[..., :3] = v
+        return float32(folder / f"{name}.bin", rgba)
+    textures = {"makeup_params_tex": float32(folder / "table.bin", inp["table"]),
+                "makeup_rest_position_tex": rest("rest_position", P),
+                "makeup_rest_normal_tex": rest("rest_normal", Nrm.astype(np.float16))}
+    for param, pics, srgb in (("makeup_fitted_tex", inp["fitted"], False), ("makeup_stamps_tex", inp["stamps"], True)):
+        if pics:
+            textures[param] = {"files": [str(p) for p in pics], "srgb": srgb}
+    return {"textures": textures, "count": inp["count"]}
+
+
+def makeup_inputs(composition: Path, folder: Path) -> dict:
+    """#431: a makeup list (the rig job's ``makeup``) as the Subsurface master draws it, from the
+    pieces' own pictures."""
+    import merge_makeup as mm  # noqa: PLC0415 (heavy: rasterises the body)
+    comp = json.loads(Path(composition).read_text(encoding="utf-8"))
+    P, Nrm, cover = mm.body_fields()
+    return master_makeup(mm.master_inputs(comp["pieces"], P, Nrm, cover), P, Nrm, folder)
 
 
 def preview_surface(colour: float | None = None, texture: Path | None = None, roughness: float = 0.9) -> dict:
@@ -504,6 +534,7 @@ def character_scene(job: dict, meshes_dir: Path, settings: list) -> tuple[list, 
     unknown = sorted(set(bound) - set(parts))
     if unknown:
         raise SystemExit(f"the job binds parts the scene does not have: {unknown}")
+    makeup = makeup_inputs(Path(job["makeup"]), meshes_dir.parent / "makeup") if job.get("makeup") else None
     meshes, unbound = [], {}
     for name, part in parts.items():
         b = bound.get(name)
@@ -524,7 +555,7 @@ def character_scene(job: dict, meshes_dir: Path, settings: list) -> tuple[list, 
                                                     Path(cut) if cut else None,
                                                     Path(pic) if pic else None,
                                                     {p: Path(b[p]) for p in SHINE_PORTS if b.get(p)},
-                                                    {p: Path(b[p]) for p in MAKEUP_PORTS if b.get(p)})
+                                                    makeup)
     # the cameras as build_character writes them: translate to 4 places, rotateXYZ to 3
     cams = {}
     # the rig's own cameras frame the garments; a bare cast's views are the caller's (look.py)
@@ -602,8 +633,8 @@ def _write_ujob(job: dict, folder: Path, meshes: list, names: list, furniture: d
             "settings": settings, "views": views}
     if look:
         ujob |= {"format": LOOK_JOB_FORMAT, "look": look}
-    if any(b.get(p) for b in job.get("bindings", []) for p in MAKEUP_PORTS):
-        ujob["format"] = MAKEUP_JOB_FORMAT          # Phase26: a runtime without the makeup slots refuses it
+    if job.get("makeup"):
+        ujob["format"] = MAKEUP_JOB_FORMAT          # #431: a runtime that cannot load the makeup refuses it
     p = folder / "unreal_job.json"
     p.write_text(json.dumps(ujob, indent=1) + "\n", encoding="utf-8")
     return p
@@ -728,6 +759,8 @@ def run_runtime(cmd: list[str], ujob: Path, log: Path, expect: list[Path] = ()) 
         full = ["nice", "-n", "19", *full]
     record = ujob.parent / "raw" / "matter_runtime.log"     # the app's own record (Shipping has no log)
     record.unlink(missing_ok=True)
+    for p in expect:                # a run that writes nothing must not pass on the last run's pictures
+        p.unlink(missing_ok=True)
     with log.open("w", encoding="utf-8") as fh:
         rc = subprocess.run(full, stdout=fh, stderr=subprocess.STDOUT, env=env, timeout=TIMEOUT_S,
                             **low).returncode

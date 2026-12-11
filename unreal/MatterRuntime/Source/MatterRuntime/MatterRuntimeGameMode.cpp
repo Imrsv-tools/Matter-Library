@@ -13,11 +13,13 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/Texture2D.h"
+#include "Engine/Texture2DArray.h"
 #include "Engine/TextureLODSettings.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "HAL/FileManager.h"
 #include "ImageCore.h"
 #include "ImageUtils.h"
+#include "Kismet/KismetRenderingLibrary.h"
 #include "Math/Float16Color.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "MaterialShared.h"
@@ -61,6 +63,77 @@ namespace
 	{
 		return V <= 0.04045f ? V / 12.92f : FMath::Pow((V + 0.055f) / 1.055f, 2.4f);
 	}
+
+	// A picture file as linear float: the stored values as they are (an 8-bit file loads tagged
+	// sRGB), and a colour picture's sRGB encoding decoded here, on the CPU
+	bool LoadLinear(const FString& File, bool bSRGB, FImage& Lin)
+	{
+		FImage Raw;
+		if (!FImageUtils::LoadImage(*File, Raw))
+		{
+			return false;
+		}
+		if (ERawImageFormat::GetFormatNeedsGammaSpace(Raw.Format))
+		{
+			Raw.GammaSpace = EGammaSpace::Linear;
+		}
+		Raw.CopyTo(Lin, ERawImageFormat::RGBA32F, EGammaSpace::Linear);
+		if (bSRGB)
+		{
+			for (FLinearColor& P : Lin.AsRGBA32F())
+			{
+				P.R = SrgbToLinear(P.R);
+				P.G = SrgbToLinear(P.G);
+				P.B = SrgbToLinear(P.B);
+			}
+		}
+		return true;
+	}
+
+	// The mip chain as half floats: 2x2 box averages IN LINEAR (a 1 cm grain at a distance must
+	// average, not alias), down to 1x1; an odd edge repeats its last texel.
+	TArray<TArray<FFloat16Color>> MipChain(const FImage& Lin)
+	{
+		int32 W = Lin.SizeX, H = Lin.SizeY;
+		TArray<FLinearColor> Level(Lin.AsRGBA32F().GetData(), W * H);
+		TArray<TArray<FFloat16Color>> Chain;
+		for (;;)
+		{
+			TArray<FFloat16Color>& Out = Chain.AddDefaulted_GetRef();
+			Out.SetNumUninitialized(W * H);
+			for (int32 k = 0; k < W * H; ++k)
+			{
+				Out[k] = FFloat16Color(Level[k]);
+			}
+			if (W == 1 && H == 1)
+			{
+				return Chain;
+			}
+			const int32 NW = FMath::Max(1, W / 2), NH = FMath::Max(1, H / 2);
+			TArray<FLinearColor> Next;
+			Next.SetNumUninitialized(NW * NH);
+			for (int32 y = 0; y < NH; ++y)
+			{
+				const int32 Y0 = FMath::Min(2 * y, H - 1), Y1 = FMath::Min(2 * y + 1, H - 1);
+				for (int32 x = 0; x < NW; ++x)
+				{
+					const int32 X0 = FMath::Min(2 * x, W - 1), X1 = FMath::Min(2 * x + 1, W - 1);
+					Next[y * NW + x] = (Level[Y0 * W + X0] + Level[Y0 * W + X1] + Level[Y1 * W + X0] + Level[Y1 * W + X1]) * 0.25f;
+				}
+			}
+			Level = MoveTemp(Next);
+			W = NW;
+			H = NH;
+		}
+	}
+
+	// One mip of a transient texture: its bulk data replaced by Bytes
+	void FillMip(FTexture2DMipMap& Mip, const void* Bytes, int64 Size)
+	{
+		Mip.BulkData.Lock(LOCK_READ_WRITE);
+		FMemory::Memcpy(Mip.BulkData.Realloc(Size), Bytes, Size);
+		Mip.BulkData.Unlock();
+	}
 }
 
 void AMatterRuntimeGameMode::Note(const FString& Line, bool bError)
@@ -101,7 +174,15 @@ void AMatterRuntimeGameMode::StartPlay()
 		Finish(2);
 		return;
 	}
-	if (!LoadJob(JobPath) || !BuildWorld() || !ApplySetting(0))
+	if (!LoadJob(JobPath))
+	{
+		Finish(2);
+	}
+	else if (Job->HasField(TEXT("probe")))
+	{
+		Finish(RunProbe() ? 0 : 1);
+	}
+	else if (!BuildWorld() || !ApplySetting(0))
 	{
 		Finish(2);
 	}
@@ -122,13 +203,17 @@ bool AMatterRuntimeGameMode::LoadJob(const FString& Path)
 		return false;
 	}
 	OutDir = Job->GetStringField(TEXT("out_dir"));
-	int32 Format = 0;
 	Job->TryGetNumberField(TEXT("format"), Format);
 	if (Format < OldestJobFormat || Format > JobFormat)
 	{
 		// a pinned package older or newer than the driver: say so rather than misread the buffers
 		Note(FString::Printf(TEXT("MATTER job format %d, this runtime reads formats %d to %d (rebuild or re-pin it)"),
 			Format, OldestJobFormat, JobFormat), true);
+		return false;
+	}
+	if (Format < 8 && Job->HasField(TEXT("probe")))
+	{
+		Note(TEXT("MATTER a \"probe\" job must be format 8"), true);
 		return false;
 	}
 	if (Format < 4 && Job->HasField(TEXT("look")))
@@ -226,10 +311,7 @@ bool AMatterRuntimeGameMode::BuildWorld()
 
 	// The capture: linear scene colour into a float target, exposure fixed, every effect that
 	// would add light the rig's other tools do not have turned off.
-	Target = NewObject<UTextureRenderTarget2D>(this);
-	Target->ClearColor = FLinearColor::Black;
-	Target->InitCustomFormat(Width, Width, PF_A32B32G32R32F, true);
-	Target->UpdateResourceImmediate(true);
+	MakeTarget();
 
 	ASceneCapture2D* Cam = World->SpawnActor<ASceneCapture2D>(FVector::ZeroVector, FRotator::ZeroRotator);
 	CaptureComp = Cam->GetCaptureComponent2D();
@@ -293,6 +375,42 @@ bool AMatterRuntimeGameMode::BuildWorld()
 	if (Job->TryGetObjectField(TEXT("look"), Look))
 	{
 		BuildLook(*Look);
+	}
+	return true;
+}
+
+void AMatterRuntimeGameMode::MakeTarget()
+{
+	Target = NewObject<UTextureRenderTarget2D>(this);
+	Target->ClearColor = FLinearColor::Black;
+	Target->InitCustomFormat(Width, Width, PF_A32B32G32R32F, true);
+	Target->UpdateResourceImmediate(true);
+}
+
+bool AMatterRuntimeGameMode::RunProbe()
+{
+	// #431: the probe's material drawn flat into the target, once per output in "outputs" (its
+	// scalar probe_output set to the output's index), each written as <out_dir>/<output>.pfm
+	const TSharedPtr<FJsonObject> Probe = Job->GetObjectField(TEXT("probe"));
+	UMaterialInstanceDynamic* Mid = BuildMaterial(Probe->GetObjectField(TEXT("material")), false);
+	if (!Mid)
+	{
+		Note(TEXT("MATTER the probe's material did not build"), true);
+		return false;
+	}
+	MakeTarget();
+	const TArray<TSharedPtr<FJsonValue>>& Outputs = Probe->GetArrayField(TEXT("outputs"));
+	for (int32 k = 0; k < Outputs.Num(); ++k)
+	{
+		Mid->SetScalarParameterValue(TEXT("probe_output"), float(k));
+		UKismetRenderingLibrary::DrawMaterialToRenderTarget(this, Target, Mid);
+		FlushRenderingCommands();
+		const FString OutPath = OutDir / (Outputs[k]->AsString() + TEXT(".pfm"));
+		TArray<FLinearColor> Px;
+		if (!ReadTarget(Px, OutPath) || !WritePfm(Px, OutPath))
+		{
+			return false;
+		}
 	}
 	return true;
 }
@@ -534,13 +652,28 @@ UMaterialInterface* AMatterRuntimeGameMode::LoadFading(const FString& Token)
 	return Instance;
 }
 
-UTexture2D* AMatterRuntimeGameMode::LoadTexture(const TSharedPtr<FJsonObject>& Spec)
+UTexture* AMatterRuntimeGameMode::LoadTexture(const TSharedPtr<FJsonObject>& Spec)
 {
-	// Every texture reaches its master as LINEAR FLOAT with its own mip chain (Phase06 6.3), so
+	// Every picture reaches its master as LINEAR FLOAT with its own mip chain (Phase06 6.3), so
 	// every master sampler is LinearColor and no colour flag can mismatch the sampler type (a
 	// mismatch draws Unreal's default material with every check green, platform learning).
-	// A colour texture's sRGB encoding is decoded here, on the CPU; a data texture is taken
-	// as stored. A {"constant": [r, g, b, a]} is a 1x1 texture of that exact value.
+	// {"file", "srgb"}: one picture; {"constant": [r, g, b, a]}: a 1x1 texture of that exact value;
+	// #431: {"files": [...], "srgb"}: a texture array, one slice per picture; {"float32", "width",
+	// "height"}: raw float32 RGBA data at full precision (the body at rest, the makeup table).
+	if (Format < 8 && (Spec->HasField(TEXT("files")) || Spec->HasField(TEXT("float32"))))
+	{
+		Note(TEXT("MATTER a \"files\" or \"float32\" texture must be in a format-8 job"), true);
+		return nullptr;
+	}
+	const TArray<TSharedPtr<FJsonValue>>* Files = nullptr;
+	if (Spec->TryGetArrayField(TEXT("files"), Files))
+	{
+		return LoadArray(*Files, Spec->GetBoolField(TEXT("srgb")));
+	}
+	if (Spec->HasField(TEXT("float32")))
+	{
+		return LoadFloat32(Spec);
+	}
 	FImage Lin;
 	FString Key, What;
 	const TArray<TSharedPtr<FJsonValue>>* Const = nullptr;
@@ -548,7 +681,7 @@ UTexture2D* AMatterRuntimeGameMode::LoadTexture(const TSharedPtr<FJsonObject>& S
 	{
 		const FLinearColor C = Colour(*Const);
 		Key = What = TEXT("constant ") + C.ToString();
-		if (TObjectPtr<UTexture2D>* Hit = Textures.Find(Key))
+		if (TObjectPtr<UTexture>* Hit = Textures.Find(Key))
 		{
 			return *Hit;
 		}
@@ -561,67 +694,18 @@ UTexture2D* AMatterRuntimeGameMode::LoadTexture(const TSharedPtr<FJsonObject>& S
 		const bool bSRGB = Spec->GetBoolField(TEXT("srgb"));
 		Key = File + (bSRGB ? TEXT("|srgb") : TEXT("|linear"));
 		What = File;
-		if (TObjectPtr<UTexture2D>* Hit = Textures.Find(Key))
+		if (TObjectPtr<UTexture>* Hit = Textures.Find(Key))
 		{
 			return *Hit;
 		}
-		FImage Raw;
-		if (!FImageUtils::LoadImage(*File, Raw))
+		if (!LoadLinear(File, bSRGB, Lin))
 		{
 			Note(FString::Printf(TEXT("MATTER cannot load texture %s"), *File), true);
 			return nullptr;
 		}
-		// the stored values as they are (an 8-bit file loads tagged sRGB); decoded below
-		if (ERawImageFormat::GetFormatNeedsGammaSpace(Raw.Format))
-		{
-			Raw.GammaSpace = EGammaSpace::Linear;
-		}
-		Raw.CopyTo(Lin, ERawImageFormat::RGBA32F, EGammaSpace::Linear);
-		if (bSRGB)
-		{
-			for (FLinearColor& P : Lin.AsRGBA32F())
-			{
-				P.R = SrgbToLinear(P.R);
-				P.G = SrgbToLinear(P.G);
-				P.B = SrgbToLinear(P.B);
-			}
-		}
 	}
 
-	// The mip chain: 2x2 box averages IN LINEAR (a 1 cm grain at a distance must average, not
-	// alias), down to 1x1; an odd edge repeats its last texel.
-	int32 W = Lin.SizeX, H = Lin.SizeY;
-	TArray<FLinearColor> Level(Lin.AsRGBA32F().GetData(), W * H);
-	TArray<TArray<FFloat16Color>> Chain;
-	for (;;)
-	{
-		TArray<FFloat16Color>& Out = Chain.AddDefaulted_GetRef();
-		Out.SetNumUninitialized(W * H);
-		for (int32 k = 0; k < W * H; ++k)
-		{
-			Out[k] = FFloat16Color(Level[k]);
-		}
-		if (W == 1 && H == 1)
-		{
-			break;
-		}
-		const int32 NW = FMath::Max(1, W / 2), NH = FMath::Max(1, H / 2);
-		TArray<FLinearColor> Next;
-		Next.SetNumUninitialized(NW * NH);
-		for (int32 y = 0; y < NH; ++y)
-		{
-			const int32 Y0 = FMath::Min(2 * y, H - 1), Y1 = FMath::Min(2 * y + 1, H - 1);
-			for (int32 x = 0; x < NW; ++x)
-			{
-				const int32 X0 = FMath::Min(2 * x, W - 1), X1 = FMath::Min(2 * x + 1, W - 1);
-				Next[y * NW + x] = (Level[Y0 * W + X0] + Level[Y0 * W + X1] + Level[Y1 * W + X0] + Level[Y1 * W + X1]) * 0.25f;
-			}
-		}
-		Level = MoveTemp(Next);
-		W = NW;
-		H = NH;
-	}
-
+	const TArray<TArray<FFloat16Color>> Chain = MipChain(Lin);
 	UTexture2D* Tex = UTexture2D::CreateTransient(Lin.SizeX, Lin.SizeY, PF_FloatRGBA);
 	if (!Tex)
 	{
@@ -629,19 +713,14 @@ UTexture2D* AMatterRuntimeGameMode::LoadTexture(const TSharedPtr<FJsonObject>& S
 		return nullptr;
 	}
 	FTexturePlatformData* PD = Tex->GetPlatformData();
-	W = Lin.SizeX;
-	H = Lin.SizeY;
+	int32 W = Lin.SizeX, H = Lin.SizeY;
 	for (int32 L = 0; L < Chain.Num(); ++L)
 	{
-		FTexture2DMipMap* Mip = L == 0 ? &PD->Mips[0] : new FTexture2DMipMap(W, H, 1);
 		if (L > 0)
 		{
-			PD->Mips.Add(Mip);
+			PD->Mips.Add(new FTexture2DMipMap(W, H, 1));
 		}
-		const int64 Size = int64(Chain[L].Num()) * sizeof(FFloat16Color);
-		Mip->BulkData.Lock(LOCK_READ_WRITE);
-		FMemory::Memcpy(Mip->BulkData.Realloc(Size), Chain[L].GetData(), Size);
-		Mip->BulkData.Unlock();
+		FillMip(PD->Mips[L], Chain[L].GetData(), int64(Chain[L].Num()) * sizeof(FFloat16Color));
 		W = FMath::Max(1, W / 2);
 		H = FMath::Max(1, H / 2);
 	}
@@ -660,6 +739,155 @@ UTexture2D* AMatterRuntimeGameMode::LoadTexture(const TSharedPtr<FJsonObject>& S
 	Note(FString::Printf(TEXT("MATTER texture %s %dx%d mips=%d filter=%d aniso=%d"), *What, Lin.SizeX, Lin.SizeY,
 		Chain.Num(), int32(LOD->GetSamplerFilter(Tex)), Aniso ? Aniso->GetInt() : -1), false);
 	return Tex;
+}
+
+UTexture* AMatterRuntimeGameMode::LoadArray(const TArray<TSharedPtr<FJsonValue>>& Files, bool bSRGB)
+{
+	// #431: the makeup pieces' pictures, one slice each, all one size; each slice's mips as a single
+	// picture's, clamped at the edges (a stamp is not repeated, and the reference merge clamps)
+	FString Key = bSRGB ? TEXT("array|srgb") : TEXT("array|linear");
+	for (const TSharedPtr<FJsonValue>& F : Files)
+	{
+		Key += TEXT("|") + F->AsString();
+	}
+	if (TObjectPtr<UTexture>* Hit = Textures.Find(Key))
+	{
+		return *Hit;
+	}
+	TArray<TArray<TArray<FFloat16Color>>> Slices;
+	int32 W = 0, H = 0;
+	for (const TSharedPtr<FJsonValue>& F : Files)
+	{
+		FImage Lin;
+		if (!LoadLinear(F->AsString(), bSRGB, Lin))
+		{
+			Note(FString::Printf(TEXT("MATTER cannot load texture %s"), *F->AsString()), true);
+			return nullptr;
+		}
+		if (Slices.Num() > 0 && (Lin.SizeX != W || Lin.SizeY != H))
+		{
+			Note(FString::Printf(TEXT("MATTER array slice %s is %dx%d, the first is %dx%d"), *F->AsString(),
+				Lin.SizeX, Lin.SizeY, W, H), true);
+			return nullptr;
+		}
+		W = Lin.SizeX;
+		H = Lin.SizeY;
+		Slices.Add(MipChain(Lin));
+	}
+	const int32 N = Slices.Num();
+	UTexture2DArray* Tex = N > 0 ? UTexture2DArray::CreateTransient(W, H, N, PF_FloatRGBA) : nullptr;
+	if (!Tex)
+	{
+		Note(FString::Printf(TEXT("MATTER cannot create a %dx%dx%d texture array"), W, H, N), true);
+		return nullptr;
+	}
+	FTexturePlatformData* PD = Tex->GetPlatformData();
+	const int32 Levels = Slices[0].Num();
+	for (int32 L = 0; L < Levels; ++L)
+	{
+		if (L > 0)
+		{
+			PD->Mips.Add(new FTexture2DMipMap(FMath::Max(1, W >> L), FMath::Max(1, H >> L), N));
+		}
+		TArray<FFloat16Color> Level;
+		for (const TArray<TArray<FFloat16Color>>& Slice : Slices)
+		{
+			Level.Append(Slice[L]);
+		}
+		FillMip(PD->Mips[L], Level.GetData(), int64(Level.Num()) * sizeof(FFloat16Color));
+	}
+	Tex->SRGB = false;
+	Tex->CompressionSettings = TC_HDR;
+	Tex->AddressX = TA_Clamp;
+	Tex->AddressY = TA_Clamp;
+	Tex->LODGroup = TEXTUREGROUP_Project01;
+	Tex->Filter = TF_Default;
+	Tex->UpdateResource();
+	Textures.Add(Key, Tex);
+	Note(FString::Printf(TEXT("MATTER texture array %dx%dx%d mips=%d %s"), W, H, N, Levels, *Key), false);
+	return Tex;
+}
+
+UTexture* AMatterRuntimeGameMode::LoadFloat32(const TSharedPtr<FJsonObject>& Spec)
+{
+	// #431: little-endian float32 RGBA rows, top row first, as given: one mip, bilinear, clamped
+	const FString File = Spec->GetStringField(TEXT("float32"));
+	const int32 W = Spec->GetIntegerField(TEXT("width"));
+	const int32 H = Spec->GetIntegerField(TEXT("height"));
+	if (TObjectPtr<UTexture>* Hit = Textures.Find(File))
+	{
+		return *Hit;
+	}
+	TArray<uint8> Bytes;
+	if (!FFileHelper::LoadFileToArray(Bytes, *File) || Bytes.Num() != int64(W) * H * 16)
+	{
+		Note(FString::Printf(TEXT("MATTER float32 texture %s: %d bytes, want %dx%d RGBA"), *File, Bytes.Num(), W, H), true);
+		return nullptr;
+	}
+	UTexture2D* Tex = UTexture2D::CreateTransient(W, H, PF_A32B32G32R32F);
+	if (!Tex)
+	{
+		Note(FString::Printf(TEXT("MATTER cannot create a %dx%d float32 texture for %s"), W, H, *File), true);
+		return nullptr;
+	}
+	FillMip(Tex->GetPlatformData()->Mips[0], Bytes.GetData(), Bytes.Num());
+	Tex->SRGB = false;
+	Tex->CompressionSettings = TC_HDR_F32;
+	Tex->AddressX = TA_Clamp;
+	Tex->AddressY = TA_Clamp;
+	Tex->Filter = TF_Bilinear;
+	Tex->UpdateResource();
+	Textures.Add(File, Tex);
+	Note(FString::Printf(TEXT("MATTER texture %s %dx%d float32"), *File, W, H), false);
+	return Tex;
+}
+
+UMaterialInstanceDynamic* AMatterRuntimeGameMode::BuildMaterial(const TSharedPtr<FJsonObject>& Spec, bool bFading)
+{
+	const FString Token = Spec->GetStringField(TEXT("master"));
+	UMaterialInterface* Master = bFading ? LoadFading(Token) : LoadMaster(Token);
+	if (!Master)
+	{
+		return nullptr;
+	}
+	UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Master, this);
+	const TSharedPtr<FJsonObject>* Obj = nullptr;
+	if (Spec->TryGetObjectField(TEXT("scalars"), Obj))
+	{
+		for (const auto& V : (*Obj)->Values)
+		{
+			Mid->SetScalarParameterValue(*V.Key, V.Value->AsNumber());
+		}
+	}
+	if (Spec->TryGetObjectField(TEXT("vectors"), Obj))
+	{
+		for (const auto& V : (*Obj)->Values)
+		{
+			Mid->SetVectorParameterValue(*V.Key, Colour(V.Value->AsArray()));
+		}
+	}
+	if (Spec->TryGetObjectField(TEXT("textures"), Obj))
+	{
+		for (const auto& V : (*Obj)->Values)
+		{
+			// #431: an older job's merged makeup pictures; the master draws the pieces now and has no
+			// such inputs, so the job would draw bare skin with every check green
+			if (V.Key == TEXT("makeup_color_map_tex") || V.Key == TEXT("makeup_finish_map_tex"))
+			{
+				Note(FString::Printf(TEXT("MATTER %s: the masters draw the makeup list now (a format-8 job's "
+					"makeup inputs), not merged pictures"), *V.Key), true);
+				return nullptr;
+			}
+			UTexture* Tex = LoadTexture(V.Value->AsObject());
+			if (!Tex)
+			{
+				return nullptr;
+			}
+			Mid->SetTextureParameterValue(*V.Key, Tex);
+		}
+	}
+	Mids.Add(Mid);
+	return Mid;
 }
 
 bool AMatterRuntimeGameMode::ApplySetting(int32 Index)
@@ -717,47 +945,7 @@ bool AMatterRuntimeGameMode::ApplySetting(int32 Index)
 	auto Build = [this, &Mats](const FString& Slot, bool bFading) -> UMaterialInstanceDynamic*
 	{
 		const TSharedPtr<FJsonObject>* SpecObj = nullptr;
-		if (!Mats->TryGetObjectField(Slot, SpecObj))
-		{
-			return nullptr;
-		}
-		const TSharedPtr<FJsonObject> Spec = *SpecObj;
-		const FString Token = Spec->GetStringField(TEXT("master"));
-		UMaterialInterface* Master = bFading ? LoadFading(Token) : LoadMaster(Token);
-		if (!Master)
-		{
-			return nullptr;
-		}
-		UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Master, this);
-		const TSharedPtr<FJsonObject>* Obj = nullptr;
-		if (Spec->TryGetObjectField(TEXT("scalars"), Obj))
-		{
-			for (const auto& V : (*Obj)->Values)
-			{
-				Mid->SetScalarParameterValue(*V.Key, V.Value->AsNumber());
-			}
-		}
-		if (Spec->TryGetObjectField(TEXT("vectors"), Obj))
-		{
-			for (const auto& V : (*Obj)->Values)
-			{
-				Mid->SetVectorParameterValue(*V.Key, Colour(V.Value->AsArray()));
-			}
-		}
-		if (Spec->TryGetObjectField(TEXT("textures"), Obj))
-		{
-			for (const auto& V : (*Obj)->Values)
-			{
-				UTexture2D* Tex = LoadTexture(V.Value->AsObject());
-				if (!Tex)
-				{
-					return nullptr;
-				}
-				Mid->SetTextureParameterValue(*V.Key, Tex);
-			}
-		}
-		Mids.Add(Mid);
-		return Mid;
+		return Mats->TryGetObjectField(Slot, SpecObj) ? BuildMaterial(*SpecObj, bFading) : nullptr;
 	};
 	for (const auto& Pair : Meshes)
 	{
@@ -928,15 +1116,28 @@ bool AMatterRuntimeGameMode::CaptureView(const TSharedPtr<FJsonObject>& View, co
 		CaptureComp->bCameraCutThisFrame = (TemporalFrames > 0 && Shot == 0);
 		CaptureComp->CaptureScene();
 		FlushRenderingCommands();
-		FTextureRenderTargetResource* Res = Target->GameThread_GetRenderTargetResource();
-		TArray<FLinearColor> One;
-		if (!Res || !Res->ReadLinearColorPixels(One, FReadSurfaceDataFlags(RCM_MinMax)) || One.Num() != Width * Width)
+		if (!ReadTarget(Px, OutPath))
 		{
-			Note(FString::Printf(TEXT("MATTER readback failed for %s"), *OutPath), true);
 			return false;
 		}
-		Px = MoveTemp(One);
 	}
+	return WritePfm(Px, OutPath);
+}
+
+bool AMatterRuntimeGameMode::ReadTarget(TArray<FLinearColor>& Px, const FString& OutPath)
+{
+	FTextureRenderTargetResource* Res = Target->GameThread_GetRenderTargetResource();
+	Px.Reset();
+	if (!Res || !Res->ReadLinearColorPixels(Px, FReadSurfaceDataFlags(RCM_MinMax)) || Px.Num() != Width * Width)
+	{
+		Note(FString::Printf(TEXT("MATTER readback failed for %s"), *OutPath), true);
+		return false;
+	}
+	return true;
+}
+
+bool AMatterRuntimeGameMode::WritePfm(const TArray<FLinearColor>& Px, const FString& OutPath)
+{
 	// Portable float map (PFM): a text header, then bottom-to-top rows of little-endian float RGB.
 	TArray<uint8> Bytes;
 	const FString Header = FString::Printf(TEXT("PF\n%d %d\n-1.0\n"), Width, Width);

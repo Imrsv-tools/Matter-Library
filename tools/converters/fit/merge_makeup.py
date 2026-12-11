@@ -37,6 +37,7 @@ to the body's left, y up, z forward).
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import math
 import sys
@@ -61,11 +62,13 @@ def srgb_decode(c: np.ndarray) -> np.ndarray:
 
 
 def read_piece(name: str, root: Path = PIECES) -> dict:
-    """The piece record, its pictures resolved from the record's own folder."""
+    """The piece record, its pictures resolved from the record's own folder; its kind is fitted or placed."""
     p = root / f"{name}.json"
     if not p.is_file():
         raise SystemExit(f"no piece record {p}")
     rec = json.loads(p.read_text(encoding="utf-8"))
+    if rec["kind"] not in ("fitted", "placed"):
+        raise SystemExit(f"{p}: unknown kind {rec['kind']!r}")
     for k in ("coverage", "stamp"):
         if k in rec:
             rec[k] = (p.parent / rec[k]).resolve()
@@ -109,24 +112,41 @@ def bilinear(img: np.ndarray, s: np.ndarray, t: np.ndarray) -> np.ndarray:
     return top * (1 - fy) + bot * fy
 
 
-def stamp_coverage(rec: dict, piece: dict, P, Nrm, cover) -> tuple[np.ndarray, np.ndarray]:
-    """A placed piece on the atlas: (coverage (N, N), colour multiplier (N, N, 3), linear)."""
+def values(rec: dict, piece: dict) -> tuple[float, np.ndarray | None, float | None]:
+    """A piece's strength, colour (linear rec709) and finish: the list's, else its record's. Colour
+    and finish are None where the piece does not carry them."""
+    d, carries = rec["defaults"], rec["carries"]
+    strength = float(piece.get("strength", d.get("strength", 1.0)))
+    colour = np.asarray(piece.get("colour", d["colour"]), float) if "colour" in carries else None
+    finish = float(piece.get("finish", d["finish"])) if "finish" in carries else None
+    return strength, colour, finish
+
+
+def stamp_frame(rec: dict, piece: dict, P, Nrm, cover) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:
+    """A placed piece's stamp on the rest pose: (centre, right, up, normal, size)."""
     size = float(piece.get("size", rec.get("size")))
     centre, n = nearest_surface(piece["point"], P, Nrm, cover)
     n = n / np.linalg.norm(n)
     right, up = tangent_frame(n, float(piece.get("turn", 0.0)))
+    return centre, right, up, n, size
+
+
+def stamp_coverage(rec: dict, piece: dict, P, Nrm, cover) -> tuple[np.ndarray, np.ndarray]:
+    """A placed piece on the atlas: (coverage (N, N), colour multiplier (N, N, 3), linear)."""
+    centre, right, up, n, size = stamp_frame(rec, piece, P, Nrm, cover)
     d = P - centre
     s = d @ right / size + 0.5
     t = d @ up / size + 0.5
     h = d @ n
     inside = (cover & (s >= 0) & (s <= 1) & (t >= 0) & (t <= 1) & ((Nrm @ n) > 0) & (np.abs(h) < size / 2))
     rgba = np.asarray(Image.open(rec["stamp"]).convert("RGBA"), dtype=np.float64) / 255.0
+    rgba[..., :3] = srgb_decode(rgba[..., :3])     # decoded, then filtered: as a GPU samples an sRGB texture
     cov = np.zeros(P.shape[:2])
     mult = np.ones(P.shape[:2] + (3,))
     if inside.any():
         smp = bilinear(rgba, s[inside], t[inside])
         cov[inside] = smp[:, 3]
-        mult[inside] = srgb_decode(smp[:, :3])
+        mult[inside] = smp[:, :3]
     return cov, mult
 
 
@@ -147,26 +167,60 @@ def merge(pieces: list[dict], P: np.ndarray, Nrm: np.ndarray, cover: np.ndarray,
         rec = read_piece(piece["piece"], root)
         if rec["kind"] == "fitted":
             c, mult = fitted_coverage(rec, shape), np.ones(shape + (3,))
-        elif rec["kind"] == "placed":
-            c, mult = stamp_coverage(rec, piece, P, Nrm, cover)
         else:
-            raise SystemExit(f"{rec['name']}: unknown kind {rec['kind']!r}")
-        c = np.clip(c * float(piece.get("strength", rec["defaults"].get("strength", 1.0))), 0.0, 1.0)
-        carries = rec["carries"]
-        if "colour" in carries:
-            rgb = np.asarray(piece.get("colour", rec["defaults"]["colour"]), float) * mult
+            c, mult = stamp_coverage(rec, piece, P, Nrm, cover)
+        strength, colour, r = values(rec, piece)
+        c = np.clip(c * strength, 0.0, 1.0)
+        if colour is not None:
+            rgb = colour * mult
             a_new = c + a_col * (1 - c)
             safe = np.maximum(a_new, 1e-12)[..., None]
             col = (rgb * c[..., None] + col * (a_col * (1 - c))[..., None]) / safe
             a_col = a_new
-        if "finish" in carries:
-            r = float(piece.get("finish", rec["defaults"]["finish"]))
+        if r is not None:
             a_new = c + a_fin * (1 - c)
             rough = (r * c + rough * a_fin * (1 - c)) / np.maximum(a_new, 1e-12)
             a_fin = a_new
     col = _fill(col, a_col)
     rough = _fill(rough[..., None], a_fin)[..., 0]
     return np.concatenate([col, a_col[..., None]], -1), np.stack([rough, a_fin], -1)
+
+
+MAX_PIECES = 16     # a character's makeup list (the table's rows)
+ROW_TEXELS = 6      # RGBA float texels per row
+
+
+def master_inputs(pieces: list[dict], P: np.ndarray, Nrm: np.ndarray, cover: np.ndarray,
+                  root: Path = PIECES) -> dict:
+    """What the Subsurface master draws the list from (LCDSchema §Makeup layer), the same pieces
+    ``merge`` lays down:
+
+    * ``fitted``, ``stamps``: the pictures of the fitted pieces' coverage and of the stamps, one per
+      distinct picture (a slice of the master's ``makeup_fitted_tex`` / ``makeup_stamps_tex``);
+    * ``table``: ``makeup_params_tex``, (MAX_PIECES, ROW_TEXELS, 4) float32, one row per piece in
+      list order: texel 0 (slice, placed 0/1, strength, carries: 1 colour + 2 finish), 1 (colour
+      linear rec709, finish), and for a placed piece 2 (centre, size), 3 right, 4 up, 5 normal (rest
+      metres, the stamp's frame);
+    * ``count``: the rows in use (``makeup_count``).
+    """
+    if len(pieces) > MAX_PIECES:
+        raise SystemExit(f"{len(pieces)} pieces: the master draws at most {MAX_PIECES}")
+    fitted, stamps = [], []
+    table = np.zeros((MAX_PIECES, ROW_TEXELS, 4), np.float32)
+    for i, piece in enumerate(pieces):
+        rec = read_piece(piece["piece"], root)
+        placed = rec["kind"] == "placed"
+        pics, pic = (stamps, rec["stamp"]) if placed else (fitted, rec["coverage"])
+        if pic not in pics:
+            pics.append(pic)
+        strength, colour, finish = values(rec, piece)
+        table[i, 0] = (pics.index(pic), placed, strength, (colour is not None) + 2 * (finish is not None))
+        table[i, 1] = (*(colour if colour is not None else (0.0, 0.0, 0.0)), finish or 0.0)
+        if placed:
+            centre, right, up, n, size = stamp_frame(rec, piece, P, Nrm, cover)
+            table[i, 2:6, :3] = centre, right, up, n
+            table[i, 2, 3] = size
+    return {"fitted": fitted, "stamps": stamps, "table": table, "count": len(pieces)}
 
 
 def _box(x: np.ndarray, r: int) -> np.ndarray:
@@ -199,8 +253,10 @@ def write(colour: np.ndarray, finish: np.ndarray, out: Path) -> tuple[Path, Path
     return pc, pf
 
 
+@functools.cache
 def body_fields():
-    """The mesh's per-texel rest-pose position, normal and coverage (gen_synth_skin.fields' own)."""
+    """The mesh's per-texel rest-pose position, normal and coverage (gen_synth_skin.fields' own), once
+    a process: the rig's merge and the Unreal master's inputs share them. Read only."""
     sys.path.insert(0, str(HERE))
     import gen_synth_skin as gss  # noqa: PLC0415 (heavy: rasterises the mesh)
     F = gss.fields(parts=False)

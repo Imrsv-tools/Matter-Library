@@ -214,7 +214,7 @@ A character's makeup and the marks a Creator adds are **merged into one layer pe
   - **`makeup_color_map`** (`filename`, a `color4` image). RGB the makeup's colour, read `srgb_texture`; A the colour's **coverage**, straight (not premultiplied), read linear.
   - **`makeup_finish_map`** (`filename`, linear data). R a **target roughness**; G the finish's **coverage**; B unused (0).
   - **`makeup_amount`** (`float`, default 1). Multiplies both coverages, so a character can fade its whole layer without a new merge.
-- **Declared by** a recipe's `makeup: true`: the 18 `Skin_Fitzpatrick*` and `Skin_Tone34` (19 articles). The assembler refuses it on another master, or on a skin whose scatter does not follow its base. In Blender and Unreal the Subsurface master carries the slots for every Subsurface article, at neutral.
+- **Declared by** a recipe's `makeup: true`: the 18 `Skin_Fitzpatrick*` and `Skin_Tone34` (19 articles). The assembler refuses it on another master, or on a skin whose scatter does not follow its base. In Blender the Subsurface master carries the slots for every Subsurface article, at neutral; the Unreal master draws the list itself (below).
 - **Carried and sampled as `base_color_map` is:** the [Carrier rule](#carrier-rule-no-imrsv-attrs), one Material instance per binding; texcoord 0 directly, **not through `place2d`**. A USD writer authors `colorSpace = "srgb_texture"` on the colour picture's asset value (Storm S10), and leaves the finish picture raw.
 - **Neutral = no picture = coverage 0**, so every skin draws as today. (The colour image's default is clear, (0, 0, 0, 0); the finish image's is black.)
 - **The order:**
@@ -222,9 +222,21 @@ A character's makeup and the marks a Creator adds are **merged into one layer pe
   - `roughness = mix(clamp(pores + (roughness_map − 0.5) + roughness_bias, 0, 1), target roughness, finish coverage × makeup_amount)`: after the shine map, the bias and the clamp, so matte powder over a wet skin reads matte.
   - The normal, the cavity's shine and the scatter radius are untouched. There is **no relief** in the layer *(planned: a third picture with the first piece that needs it, a raised scar; RD-P26-1)*.
   - **Why finish has its own coverage:** a clear gloss changes finish with no colour.
-- **Render-role nodes:** `makeup_color_map_tex` (`color4`) and `makeup_finish_map_tex` (`vector3`), each file through `interfacename`, on texcoord node `makeup_map_uv`; the mixes are `base_color_makeup` and `roughness_makeup`. Like `base_color_map_tex`, neither has a `file` value in the article. The Unreal master's slots carry the same names.
+- **Render-role nodes:** `makeup_color_map_tex` (`color4`) and `makeup_finish_map_tex` (`vector3`), each file through `interfacename`, on texcoord node `makeup_map_uv`; the mixes are `base_color_makeup` and `roughness_makeup`. Like `base_color_map_tex`, neither has a `file` value in the article.
 - **The known answer:** the library's reference merge, `tools/converters/fit/merge_makeup.py`, writes both pictures at the mesh's map size (2048²) from a piece list; a consumer's own merge must produce the same pictures for the same list (RD-P26-4).
-- **Shipped (Phase26):** the assembled articles, the Blender masters (Subsurface group v13), the library's Unreal Subsurface master (a runtime reading job format 5, [JOB_FORMAT](../../../tools/parity/JOB_FORMAT.md)), and the rig and look view (`--makeup`). **Consumers:** `PlatformDependencies.md` M14 (1).
+- **The Unreal master draws the list itself** *(2026-11-17, #431)*, per pixel, so a change to one piece's Strength, Colour or Finish writes a few numbers and no picture. It takes no merged picture. Its inputs, written from a list by `merge_makeup.master_inputs` (the rig's binding: `drivers/unreal.py` `master_makeup`):
+  - `makeup_fitted_tex`: a texture array, one fitted piece's coverage picture per slice (R; 2048², the release's BC4 `.dds`);
+  - `makeup_stamps_tex`: a texture array, one stamp per slice (RGB its colour multiplier, sRGB; A its coverage; 512², BC7);
+  - `makeup_params_tex`: a float32 table, 6 RGBA texels a row, one row per piece in list order (at most 16): (slice, placed 0/1, strength, carries: 1 colour + 2 finish), (colour linear rec709, finish), and for a placed piece (centre, size), right, up, normal, the stamp's frame in the body's rest metres;
+  - `makeup_rest_position_tex`: the body's rest position on its layout, float32 (a 16-bit position would move a stamp by up to ~1 mm);
+  - `makeup_rest_normal_tex`: the body's rest normal on its layout, 16-bit float or finer (it decides which way a texel faces; at 8 bits, texels nearly edge-on to a stamp flip: 15 of 21 302 on `stamp_second_surface.json`, against 0 at 16);
+  - `makeup_count`: the rows in use; 0, the default, draws the bare skin.
+
+  Each piece lays down OVER the ones before with the reference merge's straight-alpha "over", its coverage × strength clamped to 0..1. A placed piece prints only where the rest point lies in its stamp's square, faces its way (`dot > 0`) and lies within half its size of its tangent plane, as the merge's. `makeup_amount` and the two mixes above are unchanged.
+- **How close the Unreal master must come to the known answer** *(#431)*, in two levels, each catching one kind of fault:
+  - **Level 1, the logic** (`tools/parity/makeup_texels.py`): the master's makeup alone (`M_Matter_MakeupProbe`) drawn at the reference's 2048² texel centres from the slices' top mip, against `merge_makeup.py` run on the same decoded `.dds` pictures. Filtering, the renderer and the compression drop out; on the body's texels every channel is within **2/255** (colour as 8-bit sRGB where there is colour coverage, roughness where there is finish coverage, both coverages everywhere), and no texel has coverage where the reference has none beyond a 1-texel edge.
+  - **Level 2, the look** (`rig.py --makeup`): the Unreal render beside Storm and Blender for the same list, colour within 6/255 per channel and a placed piece's centre within 1 px (Phase26 26.1's bar). The filtering differences at sub-texel edges are judged here.
+- **Shipped (Phase26):** the assembled articles, the Blender masters (Subsurface group v13), the library's Unreal Subsurface master (a runtime reading job format 5, [JOB_FORMAT](../../../tools/parity/JOB_FORMAT.md); since #431, format 8 and the per-piece inputs), and the rig and look view (`--makeup`). **Consumers:** `PlatformDependencies.md` M14 (1).
 
 ## Render-role texture nodes — assembler-owned node-name contract
 

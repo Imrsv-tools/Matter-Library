@@ -54,6 +54,10 @@ def write_pieces(root: Path):
     full = st.copy()
     full[..., 3] = 255
     Image.fromarray(full, "RGBA").save(root / "full.png")
+    # black | white, fully covered: a lookup between the two columns shows the filtering order
+    split = np.full((2, 2, 4), 255, np.uint8)
+    split[:, 0, :3] = 0
+    Image.fromarray(split, "RGBA").save(root / "split.png")
     fit = np.zeros((N, N), np.uint8)
     fit[10:20, 40:50] = 200
     Image.fromarray(fit, "L").save(root / "fit.png")
@@ -61,6 +65,8 @@ def write_pieces(root: Path):
                      "defaults": {"colour": [1.0, 0.0, 0.0], "strength": 1.0}},
             "Full": {"kind": "placed", "stamp": "full.png", "carries": ["colour"],
                      "defaults": {"colour": [0.0, 0.0, 1.0], "strength": 1.0}},
+            "Split": {"kind": "placed", "stamp": "split.png", "carries": ["colour"],
+                      "defaults": {"colour": [1.0, 1.0, 1.0], "strength": 1.0}},
             "Fit": {"kind": "fitted", "coverage": "fit.png", "carries": ["colour", "finish"],
                     "defaults": {"colour": [0.0, 1.0, 0.0], "strength": 1.0, "finish": 0.2}},
             "Gloss": {"kind": "fitted", "coverage": "fit.png", "carries": ["finish"],
@@ -101,6 +107,11 @@ def main() -> int:
         check(up90[0] > 0.003 and abs(up90[1]) < 0.001,
               f"turn 90: clockwise seen from outside, its top points to the viewer's right, +X here {up90[:2]}")
 
+        col, _ = mm.merge([{"piece": "Split", "point": [0.0, 0.0, 0.0], "size": 0.02}], P, Nr, cover, root)
+        mid = col[r0, c0, 0]
+        check(0.4 < mid < 0.6, f"a stamp's colour is decoded, then filtered, as the GPU samples it ({mid:.3f}, "
+                               "not ~0.2 from filtering the sRGB values)")
+
         col, fin = mm.merge([{"piece": "Fit"}], P, Nr, cover, root)
         pic = np.asarray(Image.open(root / "fit.png"), dtype=np.float64) / 255.0
         check(np.allclose(col[..., 3], pic) and np.allclose(fin[..., 1], pic),
@@ -119,6 +130,23 @@ def main() -> int:
         want_r = a2 / want_a
         check(abs(c[3] - want_a) < 1e-6 and abs(c[0] - want_r) < 1e-6,
               f"the second piece lays OVER the first (straight 'over': A {c[3]:.4f}, R {c[0]:.4f})")
+
+        inp = mm.master_inputs([{"piece": "Fit"}, {"piece": "Gloss", "strength": 0.4},
+                                {"piece": "Full", "point": [0.0, 0.0, 0.0], "size": 0.01, "turn": 90}],
+                               P, Nr, cover, root)
+        t = inp["table"]
+        check(inp["count"] == 3 and len(inp["fitted"]) == 1 and len(inp["stamps"]) == 1,
+              "the master's inputs: a row per piece, a slice per distinct picture (Fit and Gloss share one)")
+        check(t[0, 0].tolist() == [0, 0, 1, 3] and np.allclose(t[0, 1], [0, 1, 0, 0.2]),
+              "a fitted row: slice, not placed, strength, carries colour and finish; its colour and finish")
+        check(np.allclose(t[1, 0], [0, 0, 0.4, 2]) and np.allclose(t[1, 1], [0, 0, 0, 0.1]),
+              "a finish-only row: carries 2, no colour, the list's strength")
+        centre, right, up, n, size = mm.stamp_frame(mm.read_piece("Full", root),
+                                                     {"point": [0.0, 0.0, 0.0], "size": 0.01, "turn": 90},
+                                                     P, Nr, cover)
+        check(t[2, 0, 1] == 1 and np.allclose(t[2, 2], [*centre, size]) and np.allclose(t[2, 3, :3], right)
+              and np.allclose(t[2, 4, :3], up) and np.allclose(t[2, 5, :3], n),
+              "a placed row carries the merge's own stamp frame (centre, size, right, up, normal)")
 
         out = root / "out"
         mm.write(*mm.merge([{"piece": "Fit"}], P, Nr, cover, root), out)

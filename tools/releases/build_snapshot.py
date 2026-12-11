@@ -30,9 +30,9 @@ credit and tagging (``hdris``, ``default_hdri``).
 Real fields only: a field the library does not hold yet (a thumbnail, a summary) is left out,
 never filled in (SiteFile.md §Absent means not known yet).
 
-``--publish`` runs ``gh release create --prerelease --target <sha>``, the shape unreal/publish.sh
-uses, and refuses unless the target commit is on origin/main. Publishing is public and
-irreversible: the agent runs it only on the lead's word.
+``--publish`` runs ``gh release create --draft --prerelease --target <sha>``, uploads the assets
+twenty at a time, then publishes the draft; it refuses unless the target commit is on
+origin/main. Publishing is public and irreversible: the agent runs it only on the lead's word.
 """
 
 from __future__ import annotations
@@ -42,7 +42,6 @@ import datetime as dt
 import hashlib
 import io
 import json
-import os
 import re
 import subprocess
 import sys
@@ -63,6 +62,7 @@ from lcd_ports import LCD_MIN_EXCLUSIVE, LCD_PORTS, LCD_RANGES  # noqa: E402
 from project_runtime_catalog import derive_entry, derive_hdri_entry  # noqa: E402
 sys.path.insert(0, str(HERE))
 import hdris as H  # noqa: E402  (the HDRI list, default and thumbnail recipe: Phase14)
+import atomic_write as AW  # noqa: E402  (a zip written whole)
 sys.path.insert(0, str(REPO / "tools" / "thumbnails"))
 import showcase as T  # noqa: E402  (Phase17: the thumbnails' record and its hashes)
 import job as jobmod  # noqa: E402  (the rig's article reader: the textures an article names)
@@ -328,14 +328,12 @@ def sha256(path: Path) -> str:
 
 
 def write_zip(dest: Path, identity: str, mtlx_text: str, files: dict[str, Path]) -> None:
-    tmp = dest.with_name(dest.name + ".tmp")
-    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+    with AW.replacing(dest) as tmp, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr(zipfile.ZipInfo(f"{identity}.mtlx", ZIP_TIME), mtlx_text)
         for base in sorted(files):
             info = zipfile.ZipInfo(f"textures/{base}", ZIP_TIME)
             info.compress_type = zipfile.ZIP_DEFLATED
             z.writestr(info, files[base].read_bytes())
-    os.replace(tmp, dest)
 
 
 KIT_FILES = (".usda", ".obj", "_layout.png", "_islands.png")
@@ -360,13 +358,11 @@ def write_kit_zip(dest: Path, mesh_id: str) -> None:
     sys.path.insert(0, str(REPO / "tools" / "converters" / "fit"))
     import make_kits  # noqa: PLC0415 (heavy: parses the pinned CC0 pack)
     kit = make_kits.make(mesh_id)
-    tmp = dest.with_name(dest.name + ".tmp")
-    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+    with AW.replacing(dest) as tmp, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
         for name in [f"{mesh_id}{s}" for s in KIT_FILES] + ["README.md"]:
             info = zipfile.ZipInfo(f"{mesh_id}/{name}", ZIP_TIME)
             info.compress_type = zipfile.ZIP_DEFLATED
             z.writestr(info, (kit / name).read_bytes())
-    os.replace(tmp, dest)
 
 
 def write_jpeg(src: Path, dest: Path, size: int | None = None) -> None:
@@ -577,20 +573,23 @@ def publish(tag: str, out: Path, target: str) -> None:
         raise SystemExit(f"{len(files)} assets: over {MAX_ASSETS}")
     draft = existing_draft(tag)
     if draft is None:
-        # gh keeps the release a draft until every asset is up, then publishes it
-        subprocess.run(["gh", "release", "create", tag, *map(str, files), "--repo", REPO_SLUG,
-                        "--prerelease", "--target", sha, "--title", f"Matter Library dev snapshot {tag}",
+        # An empty draft first, then the batched upload below. One `gh release create` naming
+        # every asset (~480) overruns Windows' command-line limit (WinError 206, dev.15,
+        # 2026-11-15); the batches keep every call short, and a fresh publish and a resumed one
+        # take the same path. `sha` is the full SHA: the API refuses an abbreviated --target.
+        subprocess.run(["gh", "release", "create", tag, "--repo", REPO_SLUG, "--draft", "--prerelease",
+                        "--target", sha, "--title", f"Matter Library dev snapshot {tag}",
                         "--notes-file", str(out / "NOTES.md")], check=True)
-        return
-    # An interrupted upload (Phase13 13.1: a slow network, a battery) left a draft: upload only
-    # what it lacks, then publish it. A file whose upload never finished is not "uploaded" and
-    # is sent again.
+        draft = {"id": "new", "assets": []}
+    # Upload only what the draft lacks (all of it, fresh; the rest after an interrupted upload,
+    # Phase13 13.1: a slow network, a battery), then publish it. A file whose upload never
+    # finished is not "uploaded" and is sent again.
     have = {a["name"] for a in draft["assets"] if a["state"] == "uploaded"}
     for a in draft["assets"]:
         if a["state"] != "uploaded":
             subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{REPO_SLUG}/releases/assets/{a['id']}"], check=True)
     missing = [str(p) for p in files if p.name not in have]
-    print(f"resuming draft {draft['id']}: {len(have)} uploaded, {len(missing)} to send")
+    print(f"draft {draft['id']}: {len(have)} uploaded, {len(missing)} to send")
     for i in range(0, len(missing), 20):
         subprocess.run(["gh", "release", "upload", tag, *missing[i:i + 20], "--repo", REPO_SLUG], check=True)
     subprocess.run(["gh", "release", "edit", tag, "--repo", REPO_SLUG, "--draft=false", "--prerelease",

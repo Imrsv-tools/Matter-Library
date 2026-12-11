@@ -20,9 +20,10 @@ tangent-space normal; coat, fuzz and anisotropy pass straight to Epic's function
 one-coat front's slabs, but for the coat's
 darkening of the base, which is MaterialX's own), each with its
 own part (6.4; 6.5: Hair, and the mesh's ``cutout_tex`` on Masked and Hair; Phase09: the mesh's
-picture ``base_color_map_tex`` on Opaque, Masked, Hair and Subsurface), and the Sky (the rig's
-visible dome, unlit, which the runtime's sky light captures). Phase29: every master dissolves an
-object part-present by its ``object_fade`` (Custom Primitive Data slot 0; ``fade_terms``), and the
+picture ``base_color_map_tex`` on Opaque, Masked, Hair and Subsurface), the Sky (the rig's
+visible dome, unlit, which the runtime's sky light captures) and the makeup probe (#431: the
+Subsurface master's makeup alone, flat in the layout, for the rig's texel check). Phase29: every
+master dissolves an object part-present by its ``object_fade`` (Custom Primitive Data slot 0; ``fade_terms``), and the
 four solid masters each get a masked instance, ``MI_Matter_<Token>_Fading`` (``build_fading``).
 29.3: the dissolve's threshold is a blue-noise tile the build generates, ``T_Matter_FadeNoise``
 (``fade_threshold``), shifted every frame on a view that averages over time.
@@ -49,7 +50,8 @@ environment variable. Unset, every one leaves the build exactly the library's ow
                                         leave them), not USD's st (default st)
   MATTER_MASTERS_MESH_BINORMAL=unreal   the meshes' binormal runs along +v, as Unreal builds it
                                         from such UVs, not along +t (default st)
-  MATTER_MASTERS_SKY=0                  leave out M_Matter_Sky, which is the rig's dome, not a master
+  MATTER_MASTERS_SKY=0                  leave out the rig's own materials, which are not masters:
+                                        M_Matter_Sky (its dome) and M_Matter_MakeupProbe
 
 Those five were run in a second project on Unreal 5.8 and looked at there (2026-10-05): all eight
 masters compile with them, on a skinned mesh too, and a bump reads as a bump. With nothing set the
@@ -154,11 +156,11 @@ SCATTER_GAIN = 4.0   # Phase22 RD-P22-18: radius x (1 + 4 x scatter_map), as the
 #            22.2: normal_map_tex (tangent space, its XY added before the overlays; flat default)
 #            and cavity_map_tex (x specular_weight; white default). 22.3: scatter_map_tex
 #            (subsurface_radius x (1 + SCATTER_GAIN x map); black default)
-#   makeup   the mesh's makeup (LCDSchema §Makeup layer, Phase26 RD-P26-2): makeup_color_map_tex
-#            (RGB the colour, A its coverage; clear default) mixed over the tinted base, and the
-#            scatter colour with it; makeup_finish_map_tex (R a target roughness, G its coverage;
-#            black default) mixed in after the roughness clamp; both coverages x makeup_amount.
-#            Coverage 0 at the defaults, so the master draws as before (no runtime owed)
+#   makeup   the character's makeup (LCDSchema §Makeup layer, Phase26 RD-P26-2; #431: drawn per
+#            pixel, ``makeup_node``, from the pieces' slices, their table and the body at rest): its
+#            colour mixed over the tinted base, and the scatter colour with it; its finish (a target
+#            roughness) mixed in after the roughness clamp; both coverages x makeup_amount. Nothing
+#            at the default makeup_count of 0, so the master draws as before
 MASTERS = {
     "Opaque":           dict(fn=FN_OPAQUE, calls=0, blend="opaque", two_sided=False, base_map=True),
     "TwoLayer":         dict(fn=FN_OPAQUE, calls=0, blend="opaque", two_sided=False, layer2=True),
@@ -312,6 +314,22 @@ def default_texture(name, rgba, srgb=False, normal_map=False, pixels=None, size=
                             else unreal.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP)
     EAL.save_loaded_asset(tex)
     return tex
+
+
+def default_array(name, slice_tex):
+    """#431: a one-slice texture array of ``slice_tex``, the default of a makeup array slot (an
+    array parameter needs an array as its default). Setting its source textures builds it. One that
+    exists is rebuilt in place: deleted, a texture array stays loaded and blocks its own re-creation."""
+    path = f"{ROOT}/{name}"
+    arr = (unreal.load_asset(path) if EAL.does_asset_exist(path)
+           else TOOLS.create_asset(name, ROOT, unreal.Texture2DArray, unreal.Texture2DArrayFactory()))
+    if arr is None:
+        raise RuntimeError(f"cannot create {name} (is r.AllowTexture2DArrayCreation 0?)")
+    arr.set_editor_property("source_textures", [slice_tex])
+    for prop in ("srgb", "compression_settings"):
+        arr.set_editor_property(prop, slice_tex.get_editor_property(prop))
+    EAL.save_loaded_asset(arr)
+    return arr
 
 
 FADE_NOISE = 64     # Phase29 29.3: the fade's blue-noise tile, FADE_NOISE x FADE_NOISE screen pixels
@@ -553,6 +571,98 @@ def fade_mask(g, presence, threshold, col, coverage=None):
     return g.op_k(M.MaterialExpressionAdd, g.op(M.MaterialExpressionSubtract, keep, threshold, col), 0.5, col - 1)
 
 
+# #431 (LCDSchema §Makeup layer): the character's makeup pieces, drawn per pixel in list order with
+# the reference merge's straight-alpha "over" (tools/converters/fit/merge_makeup.py, ``merge``), from
+# the table ``master_inputs`` writes: per row, texel 0 (slice, placed, strength, carries: 1 colour +
+# 2 finish), 1 (colour, finish), and for a placed piece 2 (centre, size), 3 right, 4 up, 5 normal,
+# in the body's rest metres. A placed piece prints only where the rest point lies in its stamp's
+# square, faces its way and lies within half its size of its tangent plane (the merge's three
+# tests), and its stamp is read only there. Returns (colour, colour coverage); ``Finish`` is
+# (roughness, finish coverage). The slices are read with the pixel's own gradients times ``Grad``:
+# 1, filtered with mips, in the master; 0, the top mip, in the probe.
+MAKEUP_HLSL = """
+float3 col = 0; float acol = 0; float rough = 0; float afin = 0;
+[loop] for (int i = 0; i < (int)Count; ++i)
+{
+    float4 head = Params.Load(int3(0, i, 0));
+    float4 look = Params.Load(int3(1, i, 0));
+    float c;
+    float3 mult = 1;
+    if (head.y < 0.5)
+    {
+        c = Fitted.SampleGrad(FittedSampler, float3(UV, head.x), ddx(UV) * Grad, ddy(UV) * Grad).r;
+    }
+    else
+    {
+        float4 cs = Params.Load(int3(2, i, 0));
+        float3 n = Params.Load(int3(5, i, 0)).xyz;
+        float3 d = RestPosition.SampleLevel(RestPositionSampler, UV, 0).xyz - cs.xyz;
+        float3 N = RestNormal.SampleLevel(RestNormalSampler, UV, 0).xyz;
+        float s = dot(d, Params.Load(int3(3, i, 0)).xyz) / cs.w + 0.5;
+        float t = dot(d, Params.Load(int3(4, i, 0)).xyz) / cs.w + 0.5;
+        float2 st = float2(s, 1.0 - t);
+        float2 dx = ddx(st) * Grad, dy = ddy(st) * Grad;
+        c = 0;
+        if (s >= 0 && s <= 1 && t >= 0 && t <= 1 && dot(N, n) > 0 && abs(dot(d, n)) < 0.5 * cs.w)
+        {
+            float4 stamp = Stamps.SampleGrad(StampsSampler, float3(st, head.x), dx, dy);
+            c = stamp.a;
+            mult = stamp.rgb;
+        }
+    }
+    c = saturate(c * head.z);
+    uint carries = (uint)head.w;
+    if (carries & 1u)
+    {
+        float a = c + acol * (1 - c);
+        col = (look.rgb * mult * c + col * acol * (1 - c)) / max(a, 1e-12);
+        acol = a;
+    }
+    if (carries & 2u)
+    {
+        float a = c + afin * (1 - c);
+        rough = (look.a * c + rough * afin * (1 - c)) / max(a, 1e-12);
+        afin = a;
+    }
+}
+Finish = float2(rough, afin);
+return float4(col, acol);
+"""
+
+
+def struct(cls, **props):
+    """An Unreal struct with these properties (its constructor takes none)."""
+    v = cls()
+    for k, x in props.items():
+        v.set_editor_property(k, x)
+    return v
+
+
+# the Custom node's texture inputs -> the master's parameters
+MAKEUP_TEXTURES = {"Fitted": "makeup_fitted_tex", "Stamps": "makeup_stamps_tex", "Params": "makeup_params_tex",
+                   "RestPosition": "makeup_rest_position_tex", "RestNormal": "makeup_rest_normal_tex"}
+
+
+def makeup_node(g, uv, defaults, col, top_mip=False):
+    """#431: the makeup Custom node (``MAKEUP_HLSL``) on its parameters (``MAKEUP_TEXTURES``,
+    ``makeup_count``). ``defaults`` maps each texture input to (its default, its sampler type);
+    ``top_mip`` reads the slices' top mip, as the probe does."""
+    M = unreal
+    node = g.node(M.MaterialExpressionCustom, col, code=MAKEUP_HLSL, description="Makeup",
+                  output_type=M.CustomMaterialOutputType.CMOT_FLOAT4,
+                  inputs=[struct(M.CustomInput, input_name=n) for n in ("UV", *MAKEUP_TEXTURES, "Count", "Grad")],
+                  additional_outputs=[struct(M.CustomOutput, output_name="Finish",
+                                             output_type=M.CustomMaterialOutputType.CMOT_FLOAT2)])
+    g.link(uv, node, "UV")
+    for name, param in MAKEUP_TEXTURES.items():
+        tex, kind = defaults[name]
+        g.link(g.node(M.MaterialExpressionTextureObjectParameter, col + 1, parameter_name=param,
+                      texture=tex, sampler_type=kind), node, name)
+    g.link(g.scalar("makeup_count", 0.0, col=col + 1), node, "Count")
+    g.link(g.node(M.MaterialExpressionConstant, col + 1, r=0.0 if top_mip else 1.0), node, "Grad")
+    return node
+
+
 def texture(g, name, default, uv, col, colour=None, normal_map=None):
     """A texture slot: linear unless told otherwise. ``colour`` is given for a colour slot only, and only
     under MATTER_MASTERS_COLOUR_SAMPLER=srgb: the slot's sRGB default, which makes the slot sample
@@ -618,8 +728,10 @@ def one_coat_front(g, pins, metal):
       no edge tint (Drift 2026-11-12: the 5.8 slab has no F82 pin, and an F90 edge tint costs a uint
       80 B does not have; the library carries none, F-LC-6);
     * fuzz on the dielectric slab only, one fuzz a pixel (Drift 2026-11-12: a fuzzy metal loses it);
-    * base_diffuse_roughness on the dielectric slab's Roughness, its specular roughness on Second
-      Roughness at weight 1, as Epic's function does (the 5.8 slab has no diffuse-roughness pin);
+    * the specular roughness on the dielectric slab's Roughness, no Second Roughness (issue #8,
+      2026-11-14); the diffuse is Lambert by r.Substrate.RoughDiffuse=0 (DefaultEngine.ini), so
+      base_diffuse_roughness is not drawn (Drift: the 5.8 slab has no diffuse-roughness pin; no
+      article sets it);
     * the coat's colour, square-rooted, through TransmittanceToMFP; anisotropy passed as it is;
     * the light (the Emissive master, 30.2), emission_luminance x emission_color, on both base slabs;
     * the Masked master's coverage (geometry_opacity) on a Weight over the whole stack (30.2)."""
@@ -643,13 +755,16 @@ def one_coat_front(g, pins, metal):
     base_c = (g.op(M.MaterialExpressionMultiply, bc[0], bw[0], -2, a_out=bc[1], b_out=bw[1]), "")
     spec_w = pins["specular_weight"]
     common = dict(anisotropy=pins["specular_roughness_anisotropy"], normal=pins["geometry_normal"])
-    # The dielectric's diffuse roughness, as Epic's function feeds it (read from its compiled shader,
-    # 2026-11-12): a slab's Roughness pin also sets its diffuse (Chan) lobe, so the dielectric slab takes
-    # base_diffuse_roughness there and its specular roughness as Second Roughness at weight 1. With the
-    # specular roughness on Roughness the grey card drew x1.06 (sphere) to x1.12 (floor) of Storm.
+    # The dielectric's roughness (issue #8, 2026-11-14; platform #404). Phase30 first fed it as Epic's
+    # function does: base_diffuse_roughness on Roughness, the specular roughness on Second Roughness at
+    # weight 1, because a slab's Roughness also roughens its diffuse (EON, direct light, when
+    # r.Substrate.RoughDiffuse=1, the engine's PC default): with the specular roughness on Roughness the
+    # grey card drew x1.06 (sphere) to x1.12 (floor) of Storm. But a slab with a second roughness is
+    # hazy, and Lumen traces a hazy slab's smoother lobe (LumenMaterial.ush), here the 0.0 one: every
+    # rough dielectric traced a mirror. Now the specular roughness is on Roughness alone and the project
+    # sets r.Substrate.RoughDiffuse=0, so the diffuse is Lambert (EON at 0 is Lambert: as before).
     one = (g.node(M.MaterialExpressionConstant, -5, r=1.0), "")
-    diffuse_rough = dict(roughness=pins["base_diffuse_roughness"], secondroughness=pins["specular_roughness"],
-                         secondroughnessweight=one)
+    diffuse_rough = dict(roughness=pins["specular_roughness"])
     # Fuzz on the dielectric slab only (one fuzz a pixel, not two): a byte test for 80 B. A fuzzy metal loses its fuzz.
     fuzz = dict(fuzzamount=pins["fuzz_weight"], fuzzcolor=pins["fuzz_color"], fuzzroughness=pins["fuzz_roughness"])
     # Phase30 30.2: the Emissive master's light on both base slabs, so under the coat (and the dielectric's
@@ -723,7 +838,7 @@ def one_coat_front(g, pins, metal):
     return covered
 
 
-def build_master(token, white, no_wear, flat, white_colour=None, grey=None, black=None, clear=None,
+def build_master(token, white, no_wear, flat, white_colour=None, grey=None, black=None, makeup_defaults=None,
                  flat_map=None, noise=None):
     """One master: Epic's function plus the core network (``MASTERS`` says what each adds —
     TwoLayer's second layer mixed in by the maskset's R before the tint, Masked's alpha test,
@@ -832,14 +947,16 @@ def build_master(token, white, no_wear, flat, white_colour=None, grey=None, blac
     base = g.op(M.MaterialExpressionMultiply, base, g.vector("base_color_tint", (1.0, 1.0, 1.0)), 10)
     makeup = None
     if spec.get("makeup"):
-        # Phase26 (RD-P26-2, LCDSchema §Makeup layer): the merge's colour picture on the mesh's own
-        # st, mixed over the tinted base by its A x makeup_amount, before any deposit (the assembler's
-        # base_color_makeup). The clear default (0, 0, 0, 0) covers nothing.
-        mk = texture(g, "makeup_color_map_tex", clear, own_st, 12)
+        # Phase26 (RD-P26-2, LCDSchema §Makeup layer): the makeup's colour on the mesh's own st, mixed
+        # over the tinted base by its coverage x makeup_amount, before any deposit (the assembler's
+        # base_color_makeup). #431: the pieces drawn here, per pixel (``makeup_node``); at the
+        # default makeup_count of 0 it covers nothing.
+        node = makeup_node(g, own_st, makeup_defaults, 13)
+        mk = g.mask(node, "rgb", 12)
         amount = g.scalar("makeup_amount", 1.0, col=11)
-        mcov = g.op(M.MaterialExpressionMultiply, mk, amount, 10, a_out="A")
-        base = lerp(g, base, mk, mcov, 9, b_out="RGB")
-        makeup = (mk, mcov, amount)
+        mcov = g.op(M.MaterialExpressionMultiply, g.mask(node, "a", 12), amount, 10)
+        base = lerp(g, base, mk, mcov, 9)
+        makeup = (mk, mcov, amount, node)
     cavity = None
     scatter = None
     if spec.get("shine"):
@@ -914,11 +1031,11 @@ def build_master(token, white, no_wear, flat, white_colour=None, grey=None, blac
     rough = g.op(M.MaterialExpressionAdd, rough, g.scalar("roughness_bias", 0.0, col=4), 3)
     rough = g.one(M.MaterialExpressionSaturate, rough, 2)
     if makeup is not None:
-        # Phase26 (RD-P26-2): the finish after the bias and clamp (roughness_makeup): mix(that, R,
-        # G x makeup_amount); the black default covers nothing
-        fin = texture(g, "makeup_finish_map_tex", black, own_st, 4)
-        fcov = g.op(M.MaterialExpressionMultiply, fin, makeup[2], 3, a_out="G")
-        rough = lerp(g, rough, fin, fcov, 2, b_out="R")
+        # Phase26 (RD-P26-2): the finish after the bias and clamp (roughness_makeup): mix(that, its
+        # roughness, its coverage x makeup_amount)
+        fin = makeup[3]
+        fcov = g.op(M.MaterialExpressionMultiply, g.mask(fin, "g", 4, "Finish"), makeup[2], 3)
+        rough = lerp(g, rough, g.mask(fin, "r", 4, "Finish"), fcov, 2)
     feed(rough, "specular_roughness")
     if MESH_BINORMAL == "unreal":
         # The library's normal maps are +Y up (MaterialX): green follows dP/dt, which is where the
@@ -983,7 +1100,7 @@ def build_master(token, white, no_wear, flat, white_colour=None, grey=None, blac
                      g.lerp_from_one(g.vector("base_color_tint", (1.0, 1.0, 1.0)), follow, 5), 5)
             if makeup is not None:
                 # Phase26: the scatter follows the made-up base (the makeup over it, as over the base)
-                p = lerp(g, p, makeup[0], makeup[1], 4, b_out="RGB")
+                p = lerp(g, p, makeup[0], makeup[1], 4)
             # A black texel (the eye picture's pupil) would scatter a colour of exactly 0, which
             # HANGS THE GPU (learning U11: Xid 109 in SubsurfaceScattering, 9.3; the floor alone
             # cleared it, the job otherwise identical)
@@ -1197,6 +1314,24 @@ def build_sky():
     return mat
 
 
+def build_makeup_probe(defaults):
+    """#431: the master's makeup alone, flat in the layout (the parity rig's texel check,
+    tools/parity/makeup_texels.py): the same Custom node and parameters as the master, reading the
+    slices' top mip, on the drawn quad's own UV (v = 0 the top row, as the reference merge's
+    pictures). Unlit: probe_output 0 gives the colour, 1 (colour coverage, roughness, finish
+    coverage)."""
+    M = unreal
+    mat = fresh("M_Matter_MakeupProbe")
+    g = Graph(mat)
+    mat.set_editor_property("shading_model", M.MaterialShadingModel.MSM_UNLIT)
+    node = makeup_node(g, g.node(M.MaterialExpressionTextureCoordinate, 4), defaults, 3, top_mip=True)
+    rest = g.op(M.MaterialExpressionAppendVector, g.mask(node, "a", 2), node, 1, b_out="Finish")
+    out = lerp(g, g.mask(node, "rgb", 2), rest, g.scalar("probe_output", 0.0, col=1), 0)
+    if not MEL.connect_material_property(out, "", M.MaterialProperty.MP_EMISSIVE_COLOR):
+        raise RuntimeError("MakeupProbe: cannot connect its output to emissive")
+    return mat
+
+
 def save(mat):
     MEL.recompile_material(mat)
     if not EAL.save_loaded_asset(mat):
@@ -1214,15 +1349,22 @@ def main():
     flat = default_texture("T_Matter_FlatNormal", (128, 128, 255, 255))
     grey = default_texture("T_Matter_Grey", (128, 128, 128, 255))     # a shine map's neutral
     black = default_texture("T_Matter_Black", (0, 0, 0, 255))         # the scatter map's neutral
-    clear = default_texture("T_Matter_Clear", (0, 0, 0, 0))           # Phase26: makeup, coverage 0
+    clear = default_texture("T_Matter_Clear", (0, 0, 0, 0))           # #431: a makeup slice, coverage 0
     white_colour = (default_texture("T_Matter_WhiteColour", (255, 255, 255, 255), srgb=True)
                     if COLOUR_SAMPLER == "srgb" else None)
     flat_map = (default_texture("T_Matter_FlatNormalMap", (128, 128, 255, 255), normal_map=True)
                 if NORMAL_SAMPLER == "normal" else None)
     noise = fade_noise_texture()                                       # Phase29 29.3: the fade's threshold
-    masters = {t: build_master(t, white, no_wear, flat, white_colour, grey, black, clear, flat_map, noise)
+    S = unreal.MaterialSamplerType
+    clear_slices = default_array("T_Matter_ClearSlices", clear)
+    stamps = ((default_array("T_Matter_ClearStamps", default_texture("T_Matter_ClearColour", (0, 0, 0, 0), srgb=True)),
+               S.SAMPLERTYPE_COLOR) if COLOUR_SAMPLER == "srgb" else (clear_slices, S.SAMPLERTYPE_LINEAR_COLOR))
+    makeup = {"Fitted": (clear_slices, S.SAMPLERTYPE_LINEAR_COLOR), "Stamps": stamps,
+              **{k: (black, S.SAMPLERTYPE_LINEAR_COLOR) for k in ("Params", "RestPosition", "RestNormal")}}
+    masters = {t: build_master(t, white, no_wear, flat, white_colour, grey, black, makeup, flat_map, noise)
                for t in MASTERS}
-    for mat in list(masters.values()) + ([build_sky()] if SKY else []):
+    rig = [build_sky(), build_makeup_probe(makeup)] if SKY else []
+    for mat in list(masters.values()) + rig:
         save(mat)
     for t in FADING:
         build_fading(masters[t])
