@@ -132,4 +132,11 @@ Carried: RD-SNB-2 (hair first, then one push; nothing pushed or served to Studio
 
 ## Execution Log
 
-_(populated during execution)_
+| Step | Result | Next |
+|---|---|---|
+| 32.1 | ▶ SCAFFOLD COMPLETE, sitting owed (clicks 1 and 3's first picture). `dc0f67a`. Pictures: `~/Documents/Unreal/Probes/ML_StrandHair_Phase32/click1/show/` on the machine with Unreal (private head, never tracked). The tint is exact: the pale article tinted to dark brown against the dark brown article, mean difference 0.01 of 255. | The lead looks; then 32.2 |
+
+- **Deviation:** the strand view is its own tool, `tools/parity/strands.py`, not a mode of `look.py`: it shares the light and nothing of the cast.
+- **Found:** strand hair needs every light to cast shadows. Unreal works out how deep a light reaches into hair only for a light that does; the probe's grey haze was the fill and the rim. It goes to the platform in the answer, and to Learnings Unreal at the close.
+- **Gate, 2026-12-11:** 17 of 19 lanes pass. `asset_library_current` is red for the two new articles until 32.2 adds them to Blender's library. `tool_tests` could not run `test_gen_skin_shine.py`: the working drive is not mounted.
+- **Not run:** the other eight masters' pictures against before this step (the rig writes to the working drive). Owed before the close.
