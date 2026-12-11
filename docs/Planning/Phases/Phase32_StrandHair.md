@@ -134,8 +134,10 @@ Carried: RD-SNB-2 (hair first, then one push; nothing pushed or served to Studio
 
 | Step | Result | Next |
 |---|---|---|
-| 32.1 | ▶ SCAFFOLD COMPLETE, sitting owed (clicks 1 and 3's first picture). `dc0f67a`. Pictures: `~/Documents/Unreal/Probes/ML_StrandHair_Phase32/click1/show/` on the machine with Unreal (private head, never tracked). The tint is exact: the pale article tinted to dark brown against the dark brown article, mean difference 0.01 of 255. | The lead looks; then 32.2 |
+| 32.1 | ✅ Click 1 passed (below). `dc0f67a`. Pictures: `~/Documents/Unreal/Probes/ML_StrandHair_Phase32/click1/show/` on the machine with Unreal (private head, never tracked). The tint is exact: the pale article tinted to dark brown against the dark brown article, mean difference 0.01 of 255. | 32.2 |
 
+- **Click 1, the lead, 2026-12-11:** *"It might be the strand controls, but it looks thin especially at certain angles, otherwise it looks like hair"*. My reading: the material passes.
+- **F4 settled: the thinness is the number of hairs.** The test hairstyle has 32,000 hairs, 90 µm at the root to 26 µm at the tip. Same material, same two angles: at 1.5 times the width skin still shows at the crown and the fringe's end; at 96,000 hairs (about a real head's) it is gone but for a trace at the crown and the thinnest ends. **For the hair's maker: about three times as many hairs, not thicker ones.** The cost of 96,000 in the headset is unmeasured; it goes in the platform's answer. Picture: `…/ML_StrandHair_Phase32/thin/show_thin.png`.
 - **Deviation:** the strand view is its own tool, `tools/parity/strands.py`, not a mode of `look.py`: it shares the light and nothing of the cast.
 - **Found:** strand hair needs every light to cast shadows. Unreal works out how deep a light reaches into hair only for a light that does; the probe's grey haze was the fill and the rim. It goes to the platform in the answer, and to Learnings Unreal at the close.
 - **Gate, 2026-12-11:** 17 of 19 lanes pass. `asset_library_current` is red for the two new articles until 32.2 adds them to Blender's library. `tool_tests` could not run `test_gen_skin_shine.py`: the working drive is not mounted.
