@@ -28,4 +28,8 @@ every run, up front. **Every row is a problem this project has already solved.**
 
 | 6 | **Building an Unreal master that fits Substrate's default 80 bytes a pixel** (a coat kept a real layer, metal and dielectric mixed linearly, nothing parameter-blended) and proving it does | `docs/Learnings/Unreal/Unreal.md` U2–U3 (revised 2026-11-13) · Phase30 D-P30-1 | `build_masters.py` `one_coat_front` (the slabs, one coat, F90 left unwired where it is 1, the coverage Weight) · `Config/DefaultEngine.ini` `r.Substrate.BytesPerPixel=80` and `r.Substrate.RoughDiffuse=0` (one roughness a slab, so Lumen traces it: Learnings Unreal U24, 2026-11-14) · the check: Learnings Unreal T1 (a cold-cache dump at 80, the operator calls read) |
 
-*Row 1 added at Phase24's close (2026-11-01); row 2 at Phase26's (2026-11-02); row 3 at Phase25's (2026-11-02); row 4 at Phase27's (2026-11-03); row 5 at Phase29's (2026-11-09); row 6 at Phase30's (2026-11-13).*
+| 7 | **Judging strand hair in Unreal** (hairs handed to the engine at run time, on a head named by path, in the look view's light) | Phase32 · Learnings Unreal U25–U27 | `tools/parity/strands.py` · `drivers/unreal.write_strands` · `MatterRuntimeGameMode` (the strands loader; editor mode only) · `build_masters.build_strand` |
+
+| 8 | **Judging a licensed or private picture in Studio without publishing it** (a test article served beside the library's, which no publisher can see) | `docs/ToolingConventions.md` §Entry points · Phase33 D1 | `MatterLibrary/local/` laid out as the library · `serve_to_stage.local_entries` / `farm_textures(local=…)` · `test_serve_compressed.py` §local test articles |
+
+*Row 1 added at Phase24's close (2026-11-01); row 2 at Phase26's (2026-11-02); row 3 at Phase25's (2026-11-02); row 4 at Phase27's (2026-11-03); row 5 at Phase29's (2026-11-09); row 6 at Phase30's (2026-11-13); rows 7 and 8 at Phase32's and Phase33's (2026-12-11).*

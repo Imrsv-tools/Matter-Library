@@ -1,6 +1,6 @@
 # Phase 32 — Strand Hair
 
-**Status:** READY FOR CLOSE 2026-12-11: every click passed, the gate green. The close and the push wait for Phase33 (the lead). Lane: `build`. Numbered 2026-12-11 on the lead's *"Number it next and we can start it"*.
+**Status:** 🎉 COMPLETE (closed 2026-12-11). Lane: `build`. Numbered 2026-12-11 on the lead's *"Number it next and we can start it"*.
 
 ## Outcome
 
@@ -150,3 +150,5 @@ Carried: RD-SNB-2 (hair first, then one push; nothing pushed or served to Studio
 - **Gate, 2026-12-11, after 32.3, the drive mounted:** 19 of 19 lanes pass. `tool_tests` had been red for a second reason the missing drive hid: `test_gen_skin_shine.py` read four skin pictures removed with the old skins (`63a0fe7`). It now says there is nothing to check while all four are gone.
 - **The other eight masters draw as before.** The same scenes on a build of the sources from before this phase and on today's: 12 of 14 articles are the same bit for bit, card hair among them. Marble and Skin III, both on Subsurface, differ by what two runs of the old build differ by (0.27 and 0.07 of 255). The comparison was at 512 px in editor mode.
 - **Seen in the remade pictures, not this phase's:** `Hair_DarkBrown`, the card article from Phase07, reads as a plastic cap, as in the last published snapshot. Skin III is greyer than II in its measured tone, so it reads paler beside it, though it is darker.
+
+- **CLOSE — DONE 2026-12-11** (with Phase33, the lead: *"close both"*). Specs, Glossary, Learnings U25–U27, CoreMechanisms row 7, M16 and the platform's answer written. `MaterialXTemplate`, `Catalog` and `_Architecture` name no list of masters, so nothing changed there. **Owed:** a new pinned test runtime carrying `HairStrand`, on the lead's word.

@@ -1,6 +1,6 @@
 # Phase 33 — A Skin That Wears Pictures
 
-**Status:** BUILT AND PASSED 2026-12-11, ready for its close (lane: `build`). Opened from Issue #9 and the lead's order the same day, given in Phase32's session.
+**Status:** 🎉 COMPLETE (closed 2026-12-11). Opened from Issue #9 and the lead's order the same day, given in Phase32's session.
 
 ## Outcome
 
@@ -77,7 +77,7 @@ The lead picks the test skin in Studio's own material list, it loads on the new 
 
 ## Order with Phase32
 
-Phase32 is built and passed; its close and the one push (RD-SNB-2) wait for this skin, at the lead's order. The old card `Hair_DarkBrown` question stands open there.
+Phase32's close and the one push (RD-SNB-2) waited for this skin, at the lead's order; both closed together. The old card `Hair_DarkBrown` question stands open there.
 
 ## Execution Log
 
@@ -98,3 +98,12 @@ Run 1 (`ML_P33_E1`, 2026-12-11), from `7c409b6`; gate green at the start.
 - **F7 — The test character has no hair.** Studio draws strand hair in its missing-material magenta until it has the library's strand master (Phase32's, a platform step).
 - **Deviation from the Brief:** D5, one packed square in place of one article on six face groups. The skin fits only the test character, not the body's normal map.
 - **Left on the machine:** `MatterLibrary/local/` (git-ignored), the character and the composition above, the makers and pictures in the probe folder. No Studio or Stage left running.
+
+- **CLOSE — DONE 2026-12-11** (with Phase32, the lead: *"close both"*).
+
+| Open thread | Disposition |
+|---|---|
+| Six face groups on one body; a skin whose pictures are named per tile | an addition, the platform's first: P38 |
+| The source's scatter colour | ruled out: the master takes a reach (F6) |
+| The test skin's legs and feet | not looked at; told to the lead before the close |
+| Hair on the test character (F7) | the platform adopts `HairStrand` (M16) |

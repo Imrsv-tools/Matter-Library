@@ -13,13 +13,7 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 
 *The skin work, Phase28 included, is paused (the lead, 2026-11-09).*
 
-### Phase32 — Strand Hair — ACTIVE *(numbered and started 2026-12-11, the lead: "Number it next and we can start it"; hair first, then one push, RD-SNB-2; the strand part of *Hair That Reads as Hair*)*
-**Outcome:** a character's head hair, drawn as many thousands of real hairs, looks like real hair in a natural range of colours, and takes the Creator's hair colour.
-- `docs/Planning/Phases/Phase32_StrandHair.md`
-
-### Phase33 — A Skin That Wears Pictures — ACTIVE *(opened 2026-12-11 on the lead's order, from Issue #9; the one push waits for it)*
-**Outcome:** The lead picks the test skin in Studio's own material list, it loads on the new body with all its pictures, and it looks like skin.
-- `docs/Planning/Phases/Phase33_SkinFromPictures.md`
+*No active phase (2026-12-11).*
 
 *Material-making runs as a standing process outside the phase line: `/matter-batch` over the wish list.*
 *(**Held 2026-10-14 until Phase15 – 19 are done** — done 2026-10-15, when Phase19 closed — Phase15 – 18 since RD-DS-8 took The Library Service out of the line; the lead: "get the entire chain established recategorized, documented and working correctly before we add more materials", RD-DS-7.)*
@@ -288,3 +282,11 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 **Outcome:** opaque articles in Unreal draw with one clear coat over their base, match the reference at least as well as today, and cost less to draw.
 - `docs/Planning/Phases/Complete/Phase30_OneCoatOpaqueMaster.md`
 *Closed 2026-11-13: Opaque, TwoLayer, Masked and Emissive under one coat, the runtime at 80 B; the lead: "i dont see a difference between the unreal versions", then "ok".*
+
+### Phase32 — Strand Hair — COMPLETE *(2026-12-11)*
+**Outcome:** a character's head hair, drawn as many thousands of real hairs, looks like real hair in a natural range of colours, and takes the Creator's hair colour.
+- `docs/Planning/Phases/Complete/Phase32_StrandHair.md`
+
+### Phase33 — A Skin That Wears Pictures — COMPLETE *(2026-12-11)*
+**Outcome:** The lead picks the test skin in Studio's own material list, it loads on the new body with all its pictures, and it looks like skin.
+- `docs/Planning/Phases/Complete/Phase33_SkinFromPictures.md`

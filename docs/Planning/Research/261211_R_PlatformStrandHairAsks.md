@@ -54,3 +54,24 @@
 **Not asked:** any change to the card `Hair` master, its articles or the dither. No strand geometry is asked: the hair itself comes from the project that makes the body.
 
 **Suggested ledger row (the library's to write):** *M16 — strand hair master and articles (Q-STR-1 … 4) — OPEN.*
+
+---
+
+## The library's answer (2026-12-11, Phase32, closed)
+
+| Ask | Answer |
+|---|---|
+| Q-STR-1 master | **Yes: `HairStrand`**, the ninth token, built by the library's builder with the others. Hair shading, flagged for strands, opaque, with the skinned and instanced switches. |
+| Q-STR-2 articles | **Seven:** `HairStrand_{Natural,Black,DarkBrown,Brown,Auburn,Blonde,Grey}_Clean_Base_s001_v01`. |
+| Q-STR-3 colour | **`base_color_tint` colours strands**, a multiply as on cards. Bind the pale `HairStrand_Natural` where a Creator's colour row drives the hair; the tinted pale article and the ready-made colour draw the same. |
+| Q-STR-4 USD viewers | Plain `open_pbr_surface`; Storm and Blender draw strands in the right colours. |
+
+**To take it:**
+1. Rebuild the masters with the library's builder; add `HairStrand` to the known masters and to the build script's list.
+2. The master has no tiling, overlay or picture inputs, so a missing-input warning will fire for those. It is right to ignore it.
+3. **It does not fade.** Unreal draws strands whole whatever their mask says; show or hide the hair ([MasterSet](../../specs/Ontology/MasterSet.md) §Object fade).
+4. Every light on the hair must cast shadows, or the hair greys (Learnings Unreal U26).
+
+**For the hair's maker:** the scalp shows because the test hairstyle has 32,000 hairs. At 96,000, about a real head's, it is gone but for a trace at the crown and the thinnest ends; thicker hairs do not fix it. What 96,000 cost in the headset is not measured.
+
+**The lead on the look:** *"it looks like hair"* · *"All look good to me"* (2026-12-11).
