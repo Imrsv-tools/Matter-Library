@@ -13,6 +13,10 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 
 *The skin work, Phase28 included, is paused (the lead, 2026-11-09).*
 
+### Phase32 — Strand Hair — ACTIVE *(numbered and started 2026-12-11, the lead: "Number it next and we can start it"; hair first, then one push, RD-SNB-2; the strand part of *Hair That Reads as Hair*)*
+**Outcome:** a character's head hair, drawn as many thousands of real hairs, looks like real hair in a natural range of colours, and takes the Creator's hair colour.
+- `docs/Planning/Phases/Phase32_StrandHair.md`
+
 *Material-making runs as a standing process outside the phase line: `/matter-batch` over the wish list.*
 *(**Held 2026-10-14 until Phase15 – 19 are done** — done 2026-10-15, when Phase19 closed — Phase15 – 18 since RD-DS-8 took The Library Service out of the line; the lead: "get the entire chain established recategorized, documented and working correctly before we add more materials", RD-DS-7.)*
 
@@ -34,10 +38,6 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 > **Re-sequenced 2026-10-27 (lead):** the character materials go to the head of `## Future` (*"I suspect next?"*, then *"Ok."*), and run *Skin Maps Beyond Colour* → *Synthetic Skin Sets* → *Eyes in the Shader* → *Skin Layers* → *Hair Colour by Region*, and the *Character Materials Guide* last, after the pipeline has been used (RD-CMT-3, `docs/Planning/Research/261027_R_CharacterMaterials.md`).
 
 > **Re-sequenced 2026-11-09 (lead):** Phase29 runs next, and the skin work is paused, Phase28 included: *"We are paused on all the skin work right now... this will be the next phase we do"* (RD-POA-1, `docs/Planning/Research/261105_R_PlatformObjectOpacityAsks.md`).
-
-### Strand Hair — SEEDED *(2026-12-11, at the head on the lead's "go ahead and do hair first and then we will update and push all", RD-SNB-2; the strand part of *Hair That Reads as Hair*; unnumbered, the number is the lead's)*
-**Outcome:** a character's head hair, drawn as many thousands of real hairs, looks like real hair in a natural range of colours, and takes the Creator's hair colour.
-- `docs/Planning/Phases/Future/PhaseTBD_StrandHair.md`
 
 ### Renamed Articles Name Their Successor — SEEDED *(2026-11-14, on the lead's "seed", after "take (a) for retirement", RD-ATA-2; discovery is the lead's to open)*
 **Outcome:** an asset built against an article the library later renames or re-scales still finds its material: the catalog names its successor, so a builder or an app can rebind instead of refusing the asset.

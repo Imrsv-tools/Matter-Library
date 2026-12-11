@@ -1,6 +1,6 @@
-# Phase TBD — Strand Hair
+# Phase 32 — Strand Hair
 
-**Status:** BRIEF READY 2026-12-11 (lane: `build`). Not numbered: the number is the lead's.
+**Status:** BRIEF READY 2026-12-11 (lane: `build`). Numbered 2026-12-11 on the lead's *"Number it next and we can start it"*.
 
 ## Outcome
 
