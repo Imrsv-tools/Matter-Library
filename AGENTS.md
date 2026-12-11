@@ -1,6 +1,8 @@
 # Matter Library — Agents Entry Point
 
-Pointer-first onboarding for AI agents (Claude, Codex, others). The Matter Library is **a community, single-source MaterialX material library and its toolset: materials are authored once and published as versioned releases that Blender, Unreal-based apps (such as IMRSV), USD viewers and others consume.** **⛔ Root the session at the repo root before anything else.** `.claude/commands/` only loads from there, so a session started one level up sees a perfectly normal repo, reads these docs correctly, and **has no verbs at all**: `/research`, `/quick-fix`, `/discovery` and `/howdy` simply do not exist. The failure is silent. The likely outcome is an agent hand-emulating each command by reading its file as a document, never learning that the real thing was sitting right there. If you cannot invoke `/howdy`, check this first.
+The Matter Library is a community, single-source MaterialX material library and toolset. Blender, Unreal-based apps such as IMRSV, and USD viewers consume its versioned releases.
+
+**Start the session at the Matter Library repo root.** Run `git rev-parse --show-toplevel` if the project verbs are missing. In Codex, select `$howdy` from the skills menu or type it in the prompt. In Claude Code, use `/howdy`. Both run the same procedure in `.ai/commands/howdy.md`.
 
 Read in this order:
 
@@ -11,9 +13,9 @@ Read in this order:
 4. `Methodology/AgenticEngineering_Workflow.md` §How we work — how work runs here.
 5. `.ai/commands/howdy.md` — onboarding command behavior.
 
-## Howdy Shortcut
+## Running the workflow
 
-When the user types `howdy` or `/howdy` in this repo, follow `.ai/commands/howdy.md`.
+Plain `howdy` also starts onboarding. Where the workflow names a slash verb, Codex uses the corresponding repo skill, for example `$research material previews` or `$discovery 17`. The words after the verb are its arguments. Read [.ai/agents/AgentMechanics.md](.ai/agents/AgentMechanics.md) when running a workflow verb in Codex.
 
 ## Structural model (the one fact to internalize)
 
@@ -23,7 +25,7 @@ When the user types `howdy` or `/howdy` in this repo, follow `.ai/commands/howdy
 
 ## Codebase search (zero permission prompts)
 
-Prefer the session's own **Grep / Glob / Read** tools; they never prompt. For big sweeps, fan out **in parallel** with Bash-less search agents (prompt them "use ONLY Read/Grep/Glob/LS"). **Never use a search agent that has the Bash tool**: it shells out and prompts on every call. The full rule is in `.claude/CLAUDE.md`.
+In Codex, use `rg` and `rg --files` on named paths. In Claude Code, use Grep, Glob and Read. For parallel searches in Claude Code, use agents limited to Read/Grep/Glob/LS. The full Claude rule is in `.claude/CLAUDE.md`.
 
 ## Heritage
 

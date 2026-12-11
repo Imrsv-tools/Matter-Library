@@ -12,6 +12,7 @@ The other files in `.ai/commands/` were **carried from [`PeteSmalls/agentic-engi
 
 | The command says… | In the Matter Library it means… |
 |---|---|
+| A Claude Code tool, command invocation or session handoff | In Codex, use [AgentMechanics.md](../agents/AgentMechanics.md) for the corresponding action. |
 | `docs/Planning/…` | Resolves literally. |
 | `--repo <owner>/<repo>` in `issue-create` | `Imrsv-tools/Matter-Library` (public; Issues enabled, checked 2026-09-23). **Pre-existing Matter issues filed in the IMRSV platform's tracker stay there** (lead, 2026-09-23): they may reach into the platform's plugin or Studio. New Matter-Library-only work files here. |
 | the glossary | `docs/Glossary.md`. It ships seeded with the method vocabulary; the Matter terms land in Phase01 step 1.2. |

@@ -2,7 +2,7 @@
 
 > **Job:** session-start orientation: what this is, where everything lives, how to work in it. This `.ai/` is the **agent-operational entrypoint** (thin); durable planning lives in `docs/Planning/`. For *which doc owns what*, see `Methodology/AgenticEngineering_DocumentationMap.md`.
 >
-> **⛔ Prerequisite: the session must be rooted at the repo root.** `.claude/commands/` only loads from there. Rooted one level up, none of the verbs exist and the failure is silent (see `AGENTS.md`).
+> **Start the session at the repo root.** The Codex skills in `.agents/skills/` and the Claude Code commands in `.claude/commands/` both point to `.ai/commands/`. See `AGENTS.md` for invocation.
 
 ## Identity
 
@@ -14,7 +14,7 @@ The Matter Library is **a community-driven, single-source material library and t
 
 **What the project is**, meaning its invariants, contract and boundaries, is in **`docs/specs/_Architecture.md`**. `Readme.md` is a front door that points there and deliberately does not restate it. **Where the project stands** is in neither: read `docs/Planning/Roadmap.md`. *(This file deliberately carries no summary of the active phase or of what exists vs what is planned. A copy here would go stale on its own schedule; the Roadmap is the registry.)*
 
-- Local root: `/home/peter/Documents/_GIT_IMRSV/Matter-Library`.
+- Local root is the checkout reported by `git rev-parse --show-toplevel`.
 - Remote: **`Imrsv-tools/Matter-Library` — public**, default branch `main`, Issues enabled (checked 2026-09-23 with `gh repo view`).
 
 ### Relationship to other projects
