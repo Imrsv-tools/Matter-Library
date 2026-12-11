@@ -1,6 +1,6 @@
 # Phase 33 — A Skin That Wears Pictures
 
-**Status:** BRIEF READY 2026-12-11 (lane: `build`). Opened from Issue #9 and the lead's order the same day, given in Phase32's session.
+**Status:** IN EXECUTION since 2026-12-11 (lane: `build`). Opened from Issue #9 and the lead's order the same day, given in Phase32's session.
 
 ## Outcome
 
@@ -33,6 +33,8 @@ The lead picks the test skin in Studio's own material list, it loads on the new 
 | D1 | **The Genesis 9 pictures, anything baked from them and any preview stay on the machine and out of git.** They sit in a git-ignored folder in the working tree, so the library, the Unreal view and Studio all use them. | They are licensed to us, not ours to publish, and this repo is public. Issue #9 asks for the same. Nothing the lead wants to see needs them on GitHub. |
 | D2 | The article's own base colour is 1, 1, 1 with a neutral tint. | The six plain skins already take a picture, but multiply it by their tone, so a real skin picture comes out far too dark. |
 | D4 | **The skin is an entry a person picks, with its pictures already on it**, not only an article waiting for pictures. | The lead's order above. An article with empty inputs would load as a plain white body. |
+| D5 | **The pickable skin is one article with one picture a layer: the six tiles packed into one 8192 square, worn by a copy of the character whose `st` is packed the same way.** (execute, 2026-12-11; replaces *"the same article on all six face groups"* for this entry) | It is the only one of the Brief's ways that works in Studio today (F3). The head keeps 4096 px, the source pictures' own size. It is a bridge for the test, not a layout to author for. |
+| D6 | **A second, tracked article with the same inputs empty answers Issue #9:** one article, a picture a layer supplied at each binding. | It is what six face groups will take once the platform imports them. |
 | D3 | The look is judged in Unreal and Studio, never Blender (RD-CMT-4). | |
 
 ## Reuse check
@@ -69,6 +71,9 @@ The lead picks the test skin in Studio's own material list, it loads on the new 
 
 - **F1 — Every layer exists locally:** colour, normal, roughness, specular and scatter for head, body, legs and arms; nails have no normal. Only the colour is on the new body's tiles.
 - **F2 — Local inputs and paths:** `~/Documents/Unreal/Probes/ML_Gen9Skin/README.md` on the machine with Unreal.
+
+- **F3 — How one pick reaches six tiles (read in the platform's code, 2026-12-11).** Studio's skin pick binds the body and each of its face groups in one act, all five pictures have a slot, and a picture named in the article itself is used. But an imported character's face groups are not turned into library materials (the platform has this open), no loader reads `<UDIM>`, and a name per tile has no group pick. So six of anything fails today; one article on one square works.
+- **F4 — The source encodings, measured:** the normal map is +Y up (its curl is 2 to 3 times smaller read that way), as ours is; roughness and specular are single-channel and absolute.
 
 ## Order with Phase32
 
