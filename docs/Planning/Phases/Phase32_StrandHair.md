@@ -1,6 +1,6 @@
 # Phase 32 — Strand Hair
 
-**Status:** IN EXECUTION 2026-12-11 (lane: `build`). Numbered 2026-12-11 on the lead's *"Number it next and we can start it"*.
+**Status:** READY FOR CLOSE 2026-12-11: every click passed, the gate green. The close and the push wait for Phase33 (the lead). Lane: `build`. Numbered 2026-12-11 on the lead's *"Number it next and we can start it"*.
 
 ## Outcome
 

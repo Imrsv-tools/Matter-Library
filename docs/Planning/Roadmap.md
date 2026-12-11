@@ -17,6 +17,10 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 **Outcome:** a character's head hair, drawn as many thousands of real hairs, looks like real hair in a natural range of colours, and takes the Creator's hair colour.
 - `docs/Planning/Phases/Phase32_StrandHair.md`
 
+### Phase33 — A Skin That Wears Pictures — ACTIVE *(opened 2026-12-11 on the lead's order, from Issue #9; the one push waits for it)*
+**Outcome:** The new body wears a real skin in Studio: its colour, pores, gloss and softness come from pictures, and it looks like skin.
+- `docs/Planning/Phases/Phase33_SkinFromPictures.md`
+
 *Material-making runs as a standing process outside the phase line: `/matter-batch` over the wish list.*
 *(**Held 2026-10-14 until Phase15 – 19 are done** — done 2026-10-15, when Phase19 closed — Phase15 – 18 since RD-DS-8 took The Library Service out of the line; the lead: "get the entire chain established recategorized, documented and working correctly before we add more materials", RD-DS-7.)*
 
