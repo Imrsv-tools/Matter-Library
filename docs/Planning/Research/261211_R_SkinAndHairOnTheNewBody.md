@@ -8,7 +8,7 @@
 
 ## Short answer
 
-1. **Old skin out, clean skin in: one sitting.** Delete 25 of the 31 skins. Remake the other six (the tones I to VI) under the same names, with no pictures.
+1. **Old skin out, clean skin in: done 2026-12-11** (Pass 5). All 31 old skins are deleted; six new ones carry the tones I to VI, with no pictures.
 2. **Hair: one new strand master and its first articles.** The platform draws strands already and waits on us for the look.
 3. **Skin that looks real needs six pictures per map,** one per map tile of the new body. The library cannot name those today, and nobody has made shippable ones.
 
@@ -75,9 +75,19 @@ Step 1 removes the ugliness. It does not make skin look real: clean skin reads a
 - **F-SNB-18 — The pictures are the long pole.** Nobody has a shippable skin for the new layout. The lead parked skin making on 2026-11-17: *"we cannot make progress on skins until we are sure we have a fully complete, high fidelity mesh"*. The carrier can be built and proven now with the local reference skin, without making one.
 - **F-SNB-19 — The maker can probably be carried over.** The pigment generator paints melanin and blood on the body's surface in 3D, not in the flat picture. Its region masks belong to the old body and need moving. Not tried.
 
+## Pass 5 — The old skins removed (2026-12-11, lead-directed, `/quick-fix`)
+
+- **The lead, on Pass 2's plan to keep six names:** RD-SNB-1 below. Pass 2's table is overtaken: all 31 are old, so all 31 went.
+- **Gone, 118 files:** 31 skins and the six `Lips_Fitzpatrick*` (the new body wears its lips in its skin) with their 37 recipes, 39 pictures, and five provenance files.
+- **New, written from the measured tones:** `Skin_FitzpatrickI` … `VI`, status `draft`. The names are the library's ordinary grammar for a toned skin, and the new character already asks for one of them. `base_color_map` is declared and empty, ready for the new body's pictures.
+- **Kept:** `Lips_Natural`, every `Nail_*` (`Nail_Tone34` included), the makeup pieces, the eyes, the pore tile (no article uses it now), and the maker scripts. A maker for the old body no longer finds its old pictures; git holds them.
+- **Seen:** all six on the new body in Blender, from the library's own asset file; Storm and Blender agree on `Skin_FitzpatrickII` (mean ΔE2000 1.49). **Not seen:** Unreal, Studio.
+- **Checked:** the gate, less its hour-long compression lane: the same 17 lanes pass as before the change. `tool_tests` is red before and after for one test that needs a drive that was not mounted.
+- **Owed before the next snapshot:** thumbnails for the six skins and for every character picture that wears one.
+
 ## Proposed work, in order
 
-1. **Clean skins** (`/quick-fix`): Pass 2. The gate is run before and after; the new catalog goes to the platform in the same hand-over (Q-PCC-4).
+1. ~~**Clean skins** (`/quick-fix`)~~ Done: Pass 5.
 2. **Strand Hair** (a phase): the master, the light article, the range, and a look in Studio. The platform is waiting on it.
 3. **Skin on Six Tiles** (a phase): one article with `<UDIM>` pictures, proven on the new body with the local reference; an ask to the platform.
 4. **Skins for the New Body** (a phase, here or in the body's own project): waits on Q-SNB-2.
@@ -86,18 +96,19 @@ Step 1 removes the ugliness. It does not make skin look real: clean skin reads a
 
 *The lead, 2026-12-11:* the old skins leave the library and clean files replace them (the ask above). It supersedes R-SMK-4 (*"the skins the platform uses now stay in use"*) and R-PCC-2, and answers Q-PCC-1 and Q-PCC-2 yes.
 
+- **RD-SNB-1 — Every old skin is removed, `Skin_Tone34` included; the base mesh moves to the new body; no legacy to protect.** The lead, 2026-12-11: *"I don;t want to use the old skins... I said I want them gone - removed. yes Tone34 too... we are moving our base mesh to the new one with new UVs. no legacy so we are fine"*. It answers Q-SNB-1.
+
 ## Open questions
 
 | Id | Question | Recommendation |
 |---|---|---|
-| **Q-SNB-1** | Does `Skin_Tone34` go too? The old character wears it. | Yes: it is the same old layout. |
 | **Q-SNB-2** | Is the new mesh complete enough to start making skins, and who makes them: this library or the body's own project? | Start after *Skin on Six Tiles*; the method can live where the body is. |
 | **Q-SNB-3** | The ten `Eye_Synth*` drafts (Q-PCC-3): remove in the same pass? | Yes: never adopted, and one pass is cheaper. |
 
 ## Status
 
-- **Passes:** 4, all 2026-12-11.
-- **Direction:** clean skins now, strand hair next, six-tile skins after.
-- **Not run:** any build, gate or Unreal look; how Storm draws strands; six articles per skin in the platform.
-- **Owed on the lead's go:** ledger rows for `STR`, `PCC` and `SMK` under the next free ids; pointers to this doc from those three.
-- **▶ Next:** the lead's go on *Clean skins*, then `/discovery` for *Strand Hair*.
+- **Passes:** 5, all 2026-12-11.
+- **Direction:** clean skins are in; strand hair next, six-tile skins after.
+- **Ledger:** P37 (the new skins), M16 (strand hair), M17 (the retired skins).
+- **Not run:** any Unreal or Studio look; how Storm draws strands; six articles per skin in the platform.
+- **▶ Next:** `/discovery` for *Strand Hair*.

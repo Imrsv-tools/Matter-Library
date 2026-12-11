@@ -16,8 +16,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import validate_recipe as vr  # noqa: E402
 
-MESH = "MakeHuman_Body_v01"
-MAP = HERE.parents[1] / "MatterLibrary" / "textures" / "fit" / "makehuman" / "skin" / "FitzpatrickIII_basecolor_sUKN.png"
+MESH = "MakeHuman_Teeth_v01"
+MAP = HERE.parents[1] / "MatterLibrary" / "textures" / "fit" / "makehuman" / "teeth" / "Teeth_Natural_basecolor_sUKN.png"
 fails = []
 
 
