@@ -8,7 +8,10 @@ P8). It stays here as a standalone tool: run it with an explicit --fixture-root.
 The Stage runtime reads a *copy* of the projected runtime catalog (+ its material
 payloads) from its fixture tree:
 
-  IMRSV_Stage/_testing/test_assets/shared/MatterLibrary/
+  IMRSV_Stage/_testing/test_assets/shared/MatterLibrary/releases/<release>/<release>.catalog.json
+
+with one payload tree, in its active dev release (releases/matterlib-dev/), which Stage's deploy
+stages under every release.
 
 That copy is maintained by hand (Phase 56 left the fixture transitional), so it can
 drift from the Matter-Library projected catalog. Phase 56's `run_catalog_freshness`
@@ -77,7 +80,9 @@ def _projected_catalogs(repo_root: Path) -> list[Path]:
 def check_release(projected: Path, fixture_root: Path, source_root: Path) -> list[str]:
     """Return a list of error strings ([] == in sync) for one release catalog."""
     errs: list[str] = []
-    fixture_catalog = fixture_root / projected.name
+    release = projected.name.removesuffix(".catalog.json")
+    fixture_catalog = fixture_root / "releases" / release / projected.name
+    payload_root = fixture_root / "releases" / "matterlib-dev"
     if not fixture_catalog.exists():
         return [f"fixture copy missing: {fixture_catalog}"]
 
@@ -89,8 +94,8 @@ def check_release(projected: Path, fixture_root: Path, source_root: Path) -> lis
             f"(re-copy {projected} -> {fixture_catalog})"
         )
 
-    # Payload presence: every entry's payload_path resolves under the fixture root.
-    # (payload_path is catalog-relative — same as Stage's runtime read.)
+    # Payload presence: every entry's payload_path resolves under the fixture's payload tree.
+    # (payload_path is catalog-relative — same as Stage's runtime read of a deployed release.)
     try:
         entries = json.loads(fixture_text).get("materials", [])
     except json.JSONDecodeError as exc:
@@ -100,7 +105,7 @@ def check_release(projected: Path, fixture_root: Path, source_root: Path) -> lis
         if not rel:
             errs.append(f"{projected.name}: entry {entry.get('id', '?')} has empty payload_path")
             continue
-        fixture_payload = fixture_root / rel
+        fixture_payload = payload_root / rel
         if not fixture_payload.exists():
             errs.append(
                 f"{projected.name}: payload missing in fixture tree for "
