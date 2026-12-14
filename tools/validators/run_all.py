@@ -472,6 +472,9 @@ def run_freeze_lock(root: Path) -> bool:
     return ok
 
 
+STAGED_SETS = ("dds_set", "hdris_set")  # the parts of a freeze that live only in the staging tree
+
+
 def run_approval_binds_freeze(root: Path) -> bool:
     """Phase 60sq2.11 regression wall (RD-1/RD-4): a REAL (promoted) approval artifact must
     reference the ACTUAL frozen payload — not merely a well-formed hash set.
@@ -504,8 +507,12 @@ def run_approval_binds_freeze(root: Path) -> bool:
                         and data.get("payload_digest") == rec.get("payload_digest"))
         staging_dir = root / "library" / "staging" / f"matterlib-{version}"
         if staging_dir.exists():
-            drift = fr.verify_freeze(root, rec, staging_dir)
-            ondisk = "freeze matches on-disk payload (incl .dds)" if not drift else "; ".join(drift[:2])
+            # only a record that claims staged files is held to them: the folder is git-ignored, and
+            # an old one beside a release frozen without its .dds is not a drift (Issue #4)
+            staged = any(k in rec.get("payload_sha256", {}) for k in STAGED_SETS)
+            drift = fr.verify_freeze(root, rec, staging_dir if staged else None)
+            ondisk = (f"freeze matches on-disk payload ({'incl .dds' if staged else 'it claims no staged files'})"
+                      if not drift else "; ".join(drift[:2]))
         else:
             drift = []  # no staging/encoder: the approval<->freeze hash-binding still pins the
                         # reference; the on-disk .dds re-verify is covered by the staging/freeze_lock lanes.
@@ -554,7 +561,7 @@ def run_release_verify(root: Path):
         created = None
         staging_root = sr.default_staging_root(root)
         staging = staging_root / f"matterlib-{version}"
-        staged_sets = [k for k in ("dds_set", "hdris_set") if k in rec.get("payload_sha256", {})]
+        staged_sets = [k for k in STAGED_SETS if k in rec.get("payload_sha256", {})]
         if not staging.is_dir() and staged_sets and "hdris_set" not in staged_sets and encoder:
             created = staging
             built, _ = sr.build(root, version, staging_root)
@@ -564,7 +571,9 @@ def run_release_verify(root: Path):
                 _sh.rmtree(created, ignore_errors=True)
                 continue
         fresh = None
-        full = staging.is_dir()  # fixed now: a staging dir this lane built is removed below
+        # fixed now: a staging dir this lane built is removed below. A leftover folder beside a
+        # record that claims no staged files is not part of that release (Issue #4).
+        full = bool(staged_sets) and staging.is_dir()
         try:
             if full:  # the complete payload, .dds included
                 errs = fr.verify_freeze(root, rec, staging)
