@@ -180,4 +180,14 @@ No new layer is proposed.
 
 ## Execution Log
 
-_(populated during execution)_
+Run 1 (`ML_P34_E1`, 2026-12-14), on the machine with Unreal, from `d98896d`. The working drive was not mounted; the agent mounted it at its usual path. Gate at the start: 19 of 19 lanes PASS. Row 8's test passes with the local eye article present.
+
+| Step | Result | Next |
+|---|---|---|
+| **34.1** | ▶ SCAFFOLD COMPLETE, sitting owed (click 1). The local article `Eye_Genesis9_Clean_Base_s001_v01` exists (Genesis 9 eye 01, `Eye_Natural`'s values, no normal map: F-P34-11). The eye is drawn close in the library's Unreal view, on the character wearing the Genesis 9 skin, beside today's plain eye and the source picture, with the pale eye 12 under it. Picture and makers, local: `~/Documents/Unreal/Probes/ML_P34/click1/Phase34_click1_eye.png`, `README.md` beside it. | the lead's look; then 34.2 |
+
+- **F-P34-10 — In the library's own Unreal view the eye is not dark.** Same article values, same master, same picture as the character binds today. Measured in the render (linear): the lit white of the eye 0.17, 0.16, 0.15 beside skin at 0.27, 0.12, 0.10; the brown iris 0.04, 0.03, 0.02; the pale iris 0.04, 0.05, 0.06. The iris fibres and the veins read. So the hypothesis going into 34.2 is that the dark eye is made on the consumer's side, and the Subsurface article with a clear coat is not dark by itself.
+- **F-P34-11 — An eye's normal map breaks its highlight, here and in the consumer.** The library's driver and the consumer's translation (read at origin, 2026-12-14) both put the coat on the article's normal map whenever the article has a normal map and a coat. That is right for skin (Phase22). On the eye the coat is the tear film over a smooth cornea, so the iris relief turns one small highlight into scattered sparks (seen: `look1`, `look2` in the probe folder). With the coat kept on the smooth surface the highlight is clean and the relief adds little at this size. **Deviation from the build map:** the test eye carries no normal map. Its encoding was still read: +Y up, as ours (the curl is three times smaller read that way).
+- **DEFER-1 — An article that can say its coat stays on the smooth surface** while its base takes a normal map. Needed before any eye with relief; it is a new article fact both sides read. Ruled on at 34.4 (a ledger row or dropped).
+- **F-P34-12 — The white of the eye shows a stepped shadow edge.** The eye meshes are coarse and the shadow's edge follows their faces. It is in every panel, plain colours included, so it is the mesh in this light and not the article. Owner named at 34.4.
+- **Tried and not kept:** the coat at full weight and roughness 0.03 gives a sharper highlight and a darker iris.
