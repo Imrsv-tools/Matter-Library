@@ -171,7 +171,7 @@ A rule is cut when the flags say it is dead weight *across runs* — not on one 
 18. *(Closed 2026-12-14 by the re-sync: `research.md` §Hard rule — a thread that makes, shows and fixes one result is building, and is offered as a phase.)*
 19. *(Closed 2026-12-14: the `.gitignore` line is committed, `f5b0314`.)* Still wanted: `tool_tests` naming the unmounted drive instead of raising `FileExistsError`.
 20. **Does *"4k is plenty right now"* (Phase27's body) bind Phase28's hands and feet and `SkinMaps.md`'s 8K set?** If yes, it belongs in a research `## Resolved`, since it reaches past one phase. The lead's.
-21. **Strike the Roadmap's *"The skin work, Phase28 included, is paused"*?** It still opens `## Active`, and Phases 32 to 35, all skin and hair, have run and closed since. Three runs left it as the lead's ruling. **Recommendation:** yes, keeping Phase28's own pause.
+21. *(Closed 2026-12-14, the lead: "strike the paused skin work line from the Roadmap". Phase28's own entry keeps its pause.)*
 22. **`PlatformDependencies.md` is about 110 KB, past one read**, and every research on an ask opens it. **Recommendation:** a `/quick-fix` that moves the prose of `DONE` and `DROPPED` rows to an archive file, leaving the id, one line and the status.
 23. **Is a new master token (`HairStrand`, `Skin`) discovery's call?** Both were minted that way, marked *unless the lead says otherwise*. **Recommendation:** yes, as now.
 24. **Research findings with no Roadmap entry:** *Skins for the New Body*, *Eyes for the New Body* (`261211_R_SkinAndHairOnTheNewBody.md`), a second glow colour for darker skins (`SkinMaps.md`'s dated Todo). Is Phase28, on the old body, withdrawn? The lead's cut.
@@ -187,7 +187,7 @@ the recorded SHA in `AGENTS.md` §Heritage — **and treat an unpushed upstream 
 landed: check `git merge-base --is-ancestor <sha> origin/main` in the upstream clone at the
 start of each drain.**
 
-- **Drains 5 and 6 are committed in the upstream clone as `effbbf9` and `070a64b`, unpushed (2026-12-14).** Until they are pushed, `AGENTS.md` §Heritage names a commit only this machine has.
+- *(2026-12-14: drains 5 and 6 pushed, `effbbf9` and `070a64b`.)*
 - **For the upstream namer** (`workstation/claude/hooks/session_name.py`), not checked against its rewrite since: `--next "/research <Topic>"` from a phase session named the phase's next session, not `R_<Topic>` (P25); optionally teach it `/matter-batch`.
 - **A cross-repo session's retro** (MatterSitePipeline's question): friction with this repo's machinery is filed here; friction met in a sibling repo goes to that repo's inbox.
 - **The upstream clone is a shared tree too.** Another project's refiner committed into it mid-drain on 2026-10-11, and files prepared from the earlier tip were written over three of its changes and pushed; `d271d0c` restored them. **`git rev-parse HEAD` in the clone immediately before writing any file prepared from an earlier read of it** — `git status` cannot show a commit that has already landed.
