@@ -32,4 +32,6 @@ every run, up front. **Every row is a problem this project has already solved.**
 
 | 8 | **Judging a licensed or private picture in Studio without publishing it** (a test article served beside the library's, which no publisher can see) | `docs/ToolingConventions.md` §Entry points · Phase33 D1 | `MatterLibrary/local/` laid out as the library · `serve_to_stage.local_entries` / `farm_textures(local=…)` · `test_serve_compressed.py` §local test articles |
 
-*Row 1 added at Phase24's close (2026-11-01); row 2 at Phase26's (2026-11-02); row 3 at Phase25's (2026-11-02); row 4 at Phase27's (2026-11-03); row 5 at Phase29's (2026-11-09); row 6 at Phase30's (2026-11-13); rows 7 and 8 at Phase32's and Phase33's (2026-12-11).*
+| 9 | **Drawing skin in Unreal that keeps its pores while it scatters** (a Subsurface Profile named by a slab of our own, the reach still the article's, per pixel), and giving one renderer its own graph by a new master token | `docs/specs/Ontology/MasterSet.md` (the `Skin` row) · Phase35 RD-P35-1 … 4 · Learnings Unreal U29 | `build_masters.py` `profile_front` / `skin_profile` · `assemble_mtlx.py`'s `<input>_const` nodes and `blender/masters/article.py` (the number read by name) · the places a token is taught: Phase35's Risk lane |
+
+*Row 1 added at Phase24's close (2026-11-01); row 2 at Phase26's (2026-11-02); row 3 at Phase25's (2026-11-02); row 4 at Phase27's (2026-11-03); row 5 at Phase29's (2026-11-09); row 6 at Phase30's (2026-11-13); rows 7 and 8 at Phase32's and Phase33's (2026-12-11); row 9 at Phase35's (2026-12-14).*

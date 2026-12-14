@@ -95,7 +95,7 @@
 
 ## The library's reading (Pass 2, 2026-12-14, the discovery of Phase35)
 
-Read against the tree at `9358671`. Nothing was rendered. The detail and the build are in [Phase35 *Skin on a Profile*](../Phases/Phase35_SkinOnAProfile.md); this is the answer per item.
+Read against the tree at `9358671`. Nothing was rendered. The detail and the build are in [Phase35 *Skin on a Profile*](../Phases/Complete/Phase35_SkinOnAProfile.md); this is the answer per item.
 
 | Item | The library's reading |
 |---|---|
@@ -147,4 +147,4 @@ Read in the platform's app on the delivered build (the Skin master, its profile,
 - **Current direction:** Q-SOP-1 and Q-SOP-2 are on origin (2026-12-14); the platform took the token and the eight skins declare `Skin` (2026-12-14, on origin). **Q-SOP-3 is answered by the addendum: the lead's pick is the start values as built, so nothing changes in the builder.** Kept for the skin-making brief (`SkinMaps.md`'s dated Todo): the profile's tint is the BLURRED share, so a lower tint keeps more detail (A-SOP-1; the builder's constant is the un-blurred share, 1 minus it); the profile's highlight values do not reach this master's slab (A-SOP-2); the master has no strength for the normal picture (A-SOP-3). A second profile for the darker skins' ratio stays open.
 - **Ledger:** M18.
 - **Verified 2026-12-14:** the profile slab draws makeup and a fade; stones, the eye and the mouth are equal to the last float before and after; the `Skin` master is one slab at 80 bytes (Phase35's ledger).
-- **▶ Next:** Phase35's close.
+- **▶ Next:** none here; Phase35 closed 2026-12-14. The second profile and the maker's settings wait on a phase of their own.

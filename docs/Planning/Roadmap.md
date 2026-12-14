@@ -13,10 +13,6 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 
 *The skin work, Phase28 included, is paused (the lead, 2026-11-09).*
 
-### Phase35 — Skin on a Profile — ACTIVE *(Brief ready 2026-12-14, lane `build`; numbered and opened the same day by the lead's `/discovery Phase35` on the platform's skin asks doc)*
-**Outcome:** a character's skin drawn by an Unreal app glows by the skin's own measure and keeps its pores while it glows, steady as the camera moves; stones, eyes and the mouth draw as they do today.
-- `docs/Planning/Phases/Phase35_SkinOnAProfile.md` · seed `docs/Planning/Research/261214_R_PlatformSkinOnAProfileAsks.md`
-
 *Material-making runs as a standing process outside the phase line: `/matter-batch` over the wish list.*
 *(**Held 2026-10-14 until Phase15 – 19 are done** — done 2026-10-15, when Phase19 closed — Phase15 – 18 since RD-DS-8 took The Library Service out of the line; the lead: "get the entire chain established recategorized, documented and working correctly before we add more materials", RD-DS-7.)*
 
@@ -297,3 +293,8 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 **Outcome:** Every part of the new character (skin, eyes, nails, teeth, hair) wears a material known to look good, and looks as good in Studio as that material does in its home tool; then the library's own eyes and skins can be made and trusted.
 - `docs/Planning/Phases/Complete/Phase34_KnownGoodMaterialsOnTheNewBody.md`
 *Closed short of it: eyes, mouth and lashes right; the nails' size, the brows and the hair each have an owner.*
+
+### Phase35 — Skin on a Profile — COMPLETE *(2026-12-14)*
+**Outcome:** a character's skin drawn by an Unreal app glows by the skin's own measure and keeps its pores while it glows, steady as the camera moves; stones, eyes and the mouth draw as they do today.
+- `docs/Planning/Phases/Complete/Phase35_SkinOnAProfile.md`
+*Closed with the three darkest skins still on the lighter skins' glow colour; the lead: "looks good", then "all seven pass" in the platform's app.*

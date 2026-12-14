@@ -212,7 +212,7 @@ A hairstyle's strands, and an eye's iris and veins, are a **picture drawn on the
 
 A character's makeup and the marks a Creator adds are **merged into one layer per character**, two pictures on the mesh's own layout. Like `base_color_map`, they belong to the character, never to the article: the article declares the inputs empty and the binding supplies them.
 
-- **The inputs** (author tier, lane B, `AUTHOR_TIER_PORTS`; **not** Creator ports; **Subsurface only**):
+- **The inputs** (author tier, lane B, `AUTHOR_TIER_PORTS`; **not** Creator ports; **Subsurface only**, and **Skin** since 2026-12-14, Phase35):
   - **`makeup_color_map`** (`filename`, a `color4` image). RGB the makeup's colour, read `srgb_texture`; A the colour's **coverage**, straight (not premultiplied), read linear.
   - **`makeup_finish_map`** (`filename`, linear data). R a **target roughness**; G the finish's **coverage**; B unused (0).
   - **`makeup_amount`** (`float`, default 1). Multiplies both coverages, so a character can fade its whole layer without a new merge.
