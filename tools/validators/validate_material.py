@@ -207,7 +207,9 @@ def check_master_conformance(doc) -> list:
                         "absorption depth IS Thick's defining property (Beer-Lambert); "
                         "without it Thick is just Thin")
 
-    elif master == "Subsurface":
+    elif master in ("Subsurface", "Skin"):      # Phase35: Skin takes Subsurface's inputs
+        if master == "Skin" and _shader_input(doc, "coat_weight") is not None:
+            errs.append("Skin: coat_weight is set, and the Skin master draws no coat (a coated article is Subsurface)")
         need_shader("subsurface_weight", "nothing scatters at weight 0")
         need_shader("subsurface_color", "the SSS colour")
         need_shader("subsurface_radius", "the scattering length scale")

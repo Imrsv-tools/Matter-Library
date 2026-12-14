@@ -117,9 +117,9 @@ TEMPORAL_JOB_FORMAT = 7
 # Phase32: a job with strand hair (a ``meshes[]`` entry with ``curves``, ``write_strands``) is format 9.
 # Editor mode only: a package refuses it.
 STRANDS_JOB_FORMAT = 9
-BUILT_MASTERS = {"Opaque", "TwoLayer", "Masked", "Emissive", "Subsurface", "TranslucentThin",
+BUILT_MASTERS = {"Opaque", "TwoLayer", "Masked", "Emissive", "Subsurface", "Skin", "TranslucentThin",
                  "TranslucentThick", "Hair", "HairStrand"}
-BASE_MAP_MASTERS = {"Opaque", "Masked", "Hair", "Subsurface"}   # build_masters.py MASTERS' base_map
+BASE_MAP_MASTERS = {"Opaque", "Masked", "Hair", "Subsurface", "Skin"}   # build_masters.py MASTERS' base_map
 CUTOUT_PORT = "cutout_map"   # not a slider: the mesh's map, supplied per binding (LCDSchema §Cut-out map)
 BASE_MAP_PORT = "base_color_map"   # not a slider: the mesh's picture, per binding (Phase09 RD-P09-1)
 # Phase22 (LCDSchema §Shine maps): the mesh's shine maps -> the master's <port>_tex, linear; an
@@ -127,7 +127,9 @@ BASE_MAP_PORT = "base_color_map"   # not a slider: the mesh's picture, per bindi
 SHINE_PORTS = {"roughness_map": (0.5, 0.5, 0.5), "normal_map": (0.5, 0.5, 1.0),   # 22.2: flat
                "cavity_map": (1.0, 1.0, 1.0),                                        # 22.2: open skin
                "scatter_map": (0.0, 0.0, 0.0)}                                       # 22.3: thick skin
-SHINE_MASTERS = {"Subsurface"}
+SHINE_MASTERS = {"Subsurface", "Skin"}
+# The masters that scatter (Phase35 RD-P35-2: Skin is Subsurface's network on a profile slab)
+SCATTER_MASTERS = {"Subsurface", "Skin"}
 # the article's texture roles -> the master's <role>_tex slots (6.3: the Opaque core in full;
 # 6.4: TwoLayer's layer 2, Masked's opacity)
 IMAGE_ROLES = ("base_color", "roughness", "metalness", "normal",
@@ -345,7 +347,7 @@ def article_material(path: Path, sliders: dict | None = None, cutout_map: Path |
             raise KeyError(f"{art.name} does not declare the picture input ({BASE_MAP_PORT})")
         if art.master not in BASE_MAP_MASTERS:
             raise Unsupported(f"{art.name}: the {art.master} master has no base_color_map input")
-        if art.master == "Subsurface" and "subsurface_weight" in art.shader:
+        if art.master in SCATTER_MASTERS and "subsurface_weight" in art.shader:
             # the master scatters subsurface_color x the picture (F-P09-5): exact only for a
             # subsurface colour CONNECTED to a base that is the constant x the picture alone (and
             # the tint, on masters that carry Phase21's tinted scatter: below)
@@ -371,7 +373,7 @@ def article_material(path: Path, sliders: dict | None = None, cutout_map: Path |
         if k not in ports:
             raise KeyError(f"{art.name} does not declare the slider {k!r}")
         ports[k] = list(v) if isinstance(v, (list, tuple)) else [float(v)]
-    if (base_color_map is not None and art.master == "Subsurface" and not RUNTIME_TINTS_SCATTER
+    if (base_color_map is not None and art.master in SCATTER_MASTERS and not RUNTIME_TINTS_SCATTER
             and [float(c) for c in ports.get("base_color_tint", [1.0, 1.0, 1.0])][:3] != [1.0, 1.0, 1.0]):
         raise Unsupported(f"{art.name}: a tint on a Subsurface picture, and the pinned runtime's masters "
                           "scatter it untinted (built before Phase21 21.1; RUNTIME_TINTS_SCATTER)")
@@ -423,7 +425,7 @@ def article_material(path: Path, sliders: dict | None = None, cutout_map: Path |
     # Phase09 (F-P09-5): a Subsurface article's subsurface_color CONNECTED to its base (no value on
     # the shader) scatters the base's colour: the article's constant here, which the master
     # multiplies by the binding's picture (base_color_map_tex, white when none is bound).
-    if art.master == "Subsurface" and "subsurface_weight" in sh and "subsurface_color" not in sh:
+    if art.master in SCATTER_MASTERS and "subsurface_weight" in sh and "subsurface_color" not in sh:
         vectors["subsurface_color"] = list(vectors.get("base_color", [0.8, 0.8, 0.8]))
         scalars["subsurface_follows_base"] = 1.0    # Phase21: the scatter takes the tint too
     if art.master in SHINE_MASTERS and "normal_map" in art.ports and "coat_weight" in sh:

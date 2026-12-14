@@ -351,7 +351,7 @@ def build(path: Path, sliders: dict | None = None, name: str | None = None,
     # (Phase21 RD-P21-4, F-P21-3: the assembler connects subsurface_color to base_color_out, which
     # is after the tint, so Storm's scatter follows the tint; this was refused until then, F-SKM-23).
     follow_tint = None
-    if (art.master == "Subsurface" and "subsurface_weight" in art.shader
+    if (art.master in ("Subsurface", "Skin") and "subsurface_weight" in art.shader
             and "subsurface_color" not in art.shader and "Subsurface Color" in master.inputs):
         bsock, ssock = master.inputs["Base Color"], master.inputs["Subsurface Color"]
         if "base_color_tint" in ports:

@@ -111,7 +111,7 @@ AUTHOR_TIER_PORTS = {
 # asset name (M_MasterMaterial_<token>) is Plugin-owned and resolved Plugin-side.
 KNOWN_MASTERS = {
     "Opaque", "Masked", "TranslucentThin", "TranslucentThick",
-    "Subsurface", "TwoLayer", "Emissive", "Hair", "HairStrand", "system",
+    "Subsurface", "Skin", "TwoLayer", "Emissive", "Hair", "HairStrand", "system",
 }
 
 # Masters whose coverage is the mesh's cut-out (MasterSet.md). Masked THRESHOLDS it at
@@ -122,14 +122,15 @@ CUTOUT_MASTERS = {"Masked", "Hair"}
 # Masters that take the mesh's picture, `base_color_map` (Phase09 RD-P09-1; LCDSchema §Author
 # tier). The picture shades the article's base colour; the masters whose base is layered
 # (TwoLayer), light (Emissive) or seen through (Translucent*) do not take it.
-BASE_COLOR_MAP_MASTERS = {"Opaque", "Masked", "Hair", "Subsurface"}
+BASE_COLOR_MAP_MASTERS = {"Opaque", "Masked", "Hair", "Subsurface", "Skin"}
 
 # Masters that take the mesh's shine maps (Phase22 RD-P22-3): Subsurface only for now, since the
 # skins and lips are Subsurface. Another master takes one when an article needs it.
-SHINE_MAP_MASTERS = {"Subsurface"}
+# Phase35 (RD-P35-2): and Skin, the skins' own master, which takes every input Subsurface does.
+SHINE_MAP_MASTERS = {"Subsurface", "Skin"}
 
 # Masters that take the mesh's makeup (Phase26 RD-P26-2, RD-P26-3): Subsurface, the skins' master.
-MAKEUP_MASTERS = {"Subsurface"}
+MAKEUP_MASTERS = {"Subsurface", "Skin"}
 MAKEUP_PORTS = ("makeup_color_map", "makeup_finish_map", "makeup_amount")
 
 
@@ -434,6 +435,13 @@ def _check_spec(spec: MaterialSpec) -> None:
         if spec.subsurface_color is not None:
             raise ValueError("Hair's subsurface colour IS its tinted base colour (so the tint "
                              "reaches the light through the strands); do not author one")
+    if spec.master == "Skin":
+        # Phase35 (RD-P35-2): skin on its own master. Unreal draws it on one slab with a Subsurface
+        # Profile, which has no coat (no skin carries one, RD-P22-17) and scatters by a weight.
+        if spec.coat_weight:
+            raise ValueError("Skin takes no coat (its Unreal master draws none); a coated article is Subsurface")
+        if not spec.subsurface_weight or spec.subsurface_radius is None:
+            raise ValueError("Skin scatters: subsurface_weight > 0 and the article's own subsurface_radius")
     if spec.master == "HairStrand":
         # Phase32 (D1, D2): hair drawn as strands. Each hair is geometry, so it has no cut-out and no
         # wall; it carries no picture or layer (a strand has no atlas), and no second lobe.

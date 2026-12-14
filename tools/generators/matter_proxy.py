@@ -233,7 +233,7 @@ def build_matter_proxy(identity, recipe, mtlx_path):
         tc = recipe.get("transmission_color")
         if tc and bc is None:  # tint base colour toward the transmission colour when untextured
             grp.inputs["Base Color"].default_value = _rgba(tc)
-    elif master == "Subsurface":
+    elif master in ("Subsurface", "Skin"):
         bsdf.inputs["Subsurface Weight"].default_value = float(recipe.get("subsurface_weight", 0.0))
         if recipe.get("subsurface_radius") is not None:
             r = float(recipe["subsurface_radius"])

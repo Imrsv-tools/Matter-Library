@@ -108,6 +108,7 @@ MASTER_PARTS = {
     "TranslucentThin": {"transmission"},
     "TranslucentThick": {"transmission", "thick"},
     "Subsurface": {"subsurface"},
+    "Skin": {"subsurface"},         # Phase35 (RD-P35-2): drawn as Subsurface; Unreal's is its own graph
 }
 # The masters that draw BOTH sides of a face (MasterSet §Material-settings intent, the Two-sided
 # column); every other master draws a face's front only. The loader turns Backface Culling on

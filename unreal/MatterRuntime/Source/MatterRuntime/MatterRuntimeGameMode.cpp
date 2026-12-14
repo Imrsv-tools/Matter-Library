@@ -746,7 +746,7 @@ namespace
 	// pixel back, so a part-present object is drawn with the master's MASKED INSTANCE instead
 	// (M_Matter_<Token> -> MI_Matter_<Token>_Fading: blend mode masked, clip 0.5, nothing else). The
 	// other four masters dissolve in their own blend mode and need no swap.
-	const TSet<FString> FadingTokens = {TEXT("Opaque"), TEXT("TwoLayer"), TEXT("Emissive"), TEXT("Subsurface")};
+	const TSet<FString> FadingTokens = {TEXT("Opaque"), TEXT("TwoLayer"), TEXT("Emissive"), TEXT("Subsurface"), TEXT("Skin")};
 }
 
 UMaterialInterface* AMatterRuntimeGameMode::LoadFading(const FString& Token)

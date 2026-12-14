@@ -173,6 +173,10 @@ MASTERS = {
     "Emissive":         dict(fn=FN_OPAQUE, calls=0, blend="opaque", two_sided=False, extra=EMISSION),
     "Subsurface":       dict(fn=FN_OPAQUE, calls=1, blend="opaque", two_sided=False, extra=SUBSURFACE,
                              base_map=True, shine=True, makeup=True),
+    # Skin (Phase35 RD-P35-2): the Subsurface master's network and inputs, under their own names, on a
+    # front of our own: one slab that names a Subsurface Profile (profile_front). No call, no coat.
+    "Skin":             dict(fn=FN_OPAQUE, calls=0, blend="opaque", two_sided=False, extra=SUBSURFACE,
+                             base_map=True, shine=True, makeup=True, profile=True),
     "TranslucentThin":  dict(fn=FN_TRANSLUCENT, calls=1, blend="translucent", two_sided=True,
                              extra=TRANSMISSION, thin=True),
     "TranslucentThick": dict(fn=FN_TRANSLUCENT, calls=1, blend="translucent", two_sided=True,
@@ -839,8 +843,102 @@ def one_coat_front(g, pins, metal):
     return covered
 
 
+# Phase35 (RD-P35-3, RD-P35-4): the one Subsurface Profile the Skin master names. Start values, the
+# arm the lead picked on the platform's bench (2026-12-14): Burley, by mean free path; the colour
+# ratio the skins state (1, 0.351, 0.226); half of the light left un-blurred (the profile's Tint).
+# The profile's own reach is SKIN_PROFILE_MFP profile units at SKIN_PROFILE_UNIT cm a unit; the slab
+# scales it per pixel by the article's reach (cm, the scatter map's factor in it) over
+# SKIN_PROFILE_MAX_CM, the largest reach a skin states x the scatter map's x5 (0.241 cm x 5), so the
+# scale runs 0.2 on plain skin to 1 at an ear's rim. What a skin's maker sets of these, and a second
+# profile for another kind of skin (a named instance parent), are Q-SOP-3's.
+SKIN_PROFILE = "SSP_Matter_Skin"
+SKIN_PROFILE_COLOUR = (1.0, 0.351, 0.226)
+SKIN_PROFILE_MFP = 3.0
+SKIN_PROFILE_UNIT = 0.1
+SKIN_PROFILE_UNBLURRED = 0.5
+SKIN_PROFILE_MAX_CM = 1.205
+
+
+def skin_profile():
+    """SSP_Matter_Skin, beside the masters. On a rebuild the asset is kept and every setting below
+    written again: the Skin master of the build before still names it, so it cannot be deleted first
+    (the build stopped there, 2026-12-14), and what it holds depends only on this script."""
+    path = f"{ROOT}/{SKIN_PROFILE}"
+    prof = (unreal.load_asset(path) if EAL.does_asset_exist(path) else
+            TOOLS.create_asset(SKIN_PROFILE, ROOT, unreal.SubsurfaceProfile, unreal.SubsurfaceProfileFactory()))
+    if prof is None:
+        raise RuntimeError(f"cannot make or load {SKIN_PROFILE}")
+    s = prof.get_editor_property("settings")
+    r, g_, b = SKIN_PROFILE_COLOUR
+    u = SKIN_PROFILE_UNBLURRED
+    for name, value in (("enable_burley", True), ("enable_mean_free_path", True),
+                        ("mean_free_path_color", unreal.LinearColor(r, g_, b, 1.0)),
+                        ("mean_free_path_distance", SKIN_PROFILE_MFP),
+                        ("world_unit_scale", SKIN_PROFILE_UNIT),
+                        # Tint mixes the un-blurred diffuse (0) with the blurred (1)
+                        ("tint", unreal.LinearColor(1.0 - u, 1.0 - u, 1.0 - u, 1.0))):
+        s.set_editor_property(name, value)
+    prof.set_editor_property("settings", s)
+    if not EAL.save_loaded_asset(prof):
+        raise RuntimeError(f"cannot save {SKIN_PROFILE}")
+    got = prof.get_editor_property("settings")
+    log(f"built {SKIN_PROFILE} burley={got.get_editor_property('enable_burley')} "
+        f"mfp={got.get_editor_property('mean_free_path_distance'):.3f} "
+        f"unit={got.get_editor_property('world_unit_scale'):.3f} "
+        f"tint={got.get_editor_property('tint').r:.2f} max_cm={SKIN_PROFILE_MAX_CM}")
+    return prof
+
+
+def profile_front(g, pins, mat, profile):
+    """Phase35 (RD-P35-2, RD-P35-4): the Skin master's front, one Substrate slab that names a
+    Subsurface Profile, fed what the Subsurface master's call is fed:
+
+    * the diffuse is mix(base, subsurface_color, subsurface_weight), OpenPBR's base substrate; the
+      scatter colour keeps its floor (Learnings Unreal U11);
+    * F0 = ((ior - 1) / (ior + 1))^2 x specular_color x min(specular_weight, 1 / ior), as
+      one_coat_front's dielectric has it with no coat over it; the cavity map is in specular_weight;
+    * the specular roughness on Roughness alone, no Second Roughness (Learnings Unreal U24);
+    * fuzz, the anisotropy and the normal as one_coat_front wires them;
+    * the reach is the PROFILE's, scaled per pixel: saturate(subsurface_radius in cm /
+      SKIN_PROFILE_MAX_CM) on the slab's SSS MFP Scale. The colour ratio and the un-blurred share are
+      the profile's own: the article's subsurface_radius_scale and anisotropy are not drawn here;
+    * no coat: no skin carries one (RD-P22-17), and the assembler refuses one on Skin."""
+    M = unreal
+    s = g.node(M.MaterialExpressionSubstrateSlabBSDF, -6)
+    s.set_editor_property("subsurface_profile", profile)
+    mat.set_editor_property("subsurface_profile", profile)
+
+    def wire(want, src, out=""):
+        g.link(src, s, _pin(s, want), out)
+
+    bc, sc, sw = pins["base_color"], pins["subsurface_color"], pins["subsurface_weight"]
+    diffuse = g.node(M.MaterialExpressionLinearInterpolate, -4)
+    g.link(bc[0], diffuse, "A", bc[1])
+    g.link(sc[0], diffuse, "B", sc[1])
+    g.link(sw[0], diffuse, "Alpha", sw[1])
+    wire("diffusealbedo", diffuse)
+    ior, spec_w, spec_c = pins["specular_ior"], pins["specular_weight"], pins["specular_color"]
+    r = g.op(M.MaterialExpressionDivide, g.op_k(M.MaterialExpressionSubtract, ior[0], 1.0, -2, ior[1]),
+             g.op_k(M.MaterialExpressionAdd, ior[0], 1.0, -2, ior[1]), -3)
+    one = g.node(M.MaterialExpressionConstant, -3, r=1.0)
+    f0 = g.op(M.MaterialExpressionMultiply,
+              g.op(M.MaterialExpressionMultiply, g.op(M.MaterialExpressionMultiply, r, r, -4), spec_c[0], -4,
+                   b_out=spec_c[1]),
+              g.op(M.MaterialExpressionMin, spec_w[0],
+                   g.op(M.MaterialExpressionDivide, one, ior[0], -3, b_out=ior[1]), -4, a_out=spec_w[1]), -5)
+    wire("f0", f0)
+    for want, name in (("roughness", "specular_roughness"), ("anisotropy", "specular_roughness_anisotropy"),
+                       ("normal", "geometry_normal"), ("fuzzamount", "fuzz_weight"),
+                       ("fuzzcolor", "fuzz_color"), ("fuzzroughness", "fuzz_roughness")):
+        wire(want, pins[name][0], pins[name][1])
+    rad = pins["subsurface_radius"]     # centimetres (SCALED), the scatter map's factor in it
+    wire("sssmfpscale", g.one(M.MaterialExpressionSaturate,
+                              g.op_k(M.MaterialExpressionDivide, rad[0], SKIN_PROFILE_MAX_CM, -4, rad[1]), -5))
+    return s
+
+
 def build_master(token, white, no_wear, flat, white_colour=None, grey=None, black=None, makeup_defaults=None,
-                 flat_map=None, noise=None):
+                 flat_map=None, noise=None, profile=None):
     """One master: Epic's function plus the core network (``MASTERS`` says what each adds —
     TwoLayer's second layer mixed in by the maskset's R before the tint, Masked's alpha test,
     the pass-through inputs, the coverage), MaterialX's formulas as in
@@ -1054,7 +1152,7 @@ def build_master(token, white, no_wear, flat, white_colour=None, grey=None, blac
                        transform_source_type=M.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_TANGENT,
                        transform_type=M.MaterialVectorCoordTransform.TRANSFORM_WORLD)
     feed(normal, "geometry_normal")
-    if spec.get("shine"):
+    if spec.get("shine") and not spec.get("profile"):      # the Skin master's front has no coat
         # Phase22 22.2: skin's coat (its sebum) follows the skin's relief: the coat's normal is
         # mix(the geometry's, the article's, coat_follows_normal). 0 by default, so the master draws as
         # before; the driver sets 1 on an article that declares normal_map (the assembler's
@@ -1221,7 +1319,9 @@ def build_master(token, white, no_wear, flat, white_colour=None, grey=None, blac
                             g.one(M.MaterialExpressionSign,
                                   g.op(M.MaterialExpressionSubtract, presence, threshold, 4), 3), 1.0, 3), 2)
         feed(kept, "geometry_opacity")
-    if not calls:
+    if spec.get("profile"):
+        top, top_out = profile_front(g, pins, mat, profile), ""
+    elif not calls:
         top, top_out = one_coat_front(g, pins, metal), ""
     else:
         top, top_out = calls[0], front
@@ -1343,7 +1443,7 @@ def build_strand():
     return mat
 
 
-FADING = ("Opaque", "TwoLayer", "Emissive", "Subsurface")     # Phase29 RD-P29-2: the solid masters
+FADING = ("Opaque", "TwoLayer", "Emissive", "Subsurface", "Skin")     # Phase29 RD-P29-2: the solid masters
 
 
 def build_fading(master):
@@ -1433,7 +1533,8 @@ def main():
                S.SAMPLERTYPE_COLOR) if COLOUR_SAMPLER == "srgb" else (clear_slices, S.SAMPLERTYPE_LINEAR_COLOR))
     makeup = {"Fitted": (clear_slices, S.SAMPLERTYPE_LINEAR_COLOR), "Stamps": stamps,
               **{k: (black, S.SAMPLERTYPE_LINEAR_COLOR) for k in ("Params", "RestPosition", "RestNormal")}}
-    masters = {t: build_master(t, white, no_wear, flat, white_colour, grey, black, makeup, flat_map, noise)
+    profile = skin_profile()                                           # Phase35: SSP_Matter_Skin
+    masters = {t: build_master(t, white, no_wear, flat, white_colour, grey, black, makeup, flat_map, noise, profile)
                for t in MASTERS}
     masters["HairStrand"] = build_strand()
     rig = [build_sky(), build_makeup_probe(makeup)] if SKY else []
