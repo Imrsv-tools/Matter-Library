@@ -107,7 +107,7 @@ Carried: RD-SNB-2 (hair first, then one push; nothing pushed or served to Studio
 **Close**
 - `MasterSet.md` (the row, the settings, D6's exception, the counts), `LCDSchema.md`, `MaterialXTemplate.md`, `Catalog.md`, `_Architecture.md`, Glossary, `PlatformDependencies.md` M16, and an answer section in the `STR` ask's doc.
 - Learnings Unreal: strands ignore the opacity mask; the first use of a strand material draws nothing.
-- **Runtime owed:** the pinned test runtime has no `HairStrand`. Publishing one is asked for with the push.
+- **Runtime owed:** the pinned test runtime has no `HairStrand`. Publishing one is asked for with the push. *(Done 2026-12-14: `unreal-runtime-v12`.)*
 
 **Tests:** the existing gate and unit tests, taught the new token, and one real look-view render. No new lane.
 
