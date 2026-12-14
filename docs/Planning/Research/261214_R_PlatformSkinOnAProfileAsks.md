@@ -90,3 +90,29 @@
 **Not asked:** new eyes, nails or mouth materials (the library's *Known-Good Materials on the New Body*); real skins for the new body; an article that names its pictures per tile (the later half of P38: the platform's half, a body with several tiles wearing one skin, is being built on its side); any change to the stones' look.
 
 **Suggested ledger row (the library's to write, under its next free id):** *skin on a Subsurface Profile, and the reach in a named constant (Q-SOP-1 … 3) — OPEN; Q-SOP-1 first.*
+
+---
+
+## The library's reading (Pass 2, 2026-12-14, the discovery of Phase35)
+
+Read against the tree at `9358671`. Nothing was rendered. The detail and the build are in [Phase35 *Skin on a Profile*](../Phases/Phase35_SkinOnAProfile.md); this is the answer per item.
+
+| Item | The library's reading |
+|---|---|
+| R-SOP-1 | **Confirmed in the tree.** The reach is the unnamed second input of `subsurface_radius_mapped` in `Skin_Neutral` and the local test skin, and nowhere else. The library's own reader finds it by the same position, so it changes with it. The cavity multiply holds the same kind of unnamed number (1.0). |
+| R-SOP-2, R-SOP-3 | Read, not measured again here. They are the look the new master is built toward. |
+| R-SOP-4 | The try was read as a diff against the builder: one slab front and one profile asset. It is the record of a working shape; the library writes its own. |
+| Q-SOP-1 | **Taken, first, as step 35.1.** A `constant` node `subsurface_radius_const` with a `value`, read by the mapped multiply. The cavity multiply's number gets `specular_weight_const`, so the contract's rule has no exception. Delivered when it is on origin. |
+| Q-SOP-2 | **Taken, as step 35.2, with a new master token: `Skin`.** The seven skins and the local test skin take it. `Subsurface` is not touched, so stones, eyes, mouth and nails draw as today. Why: no skin carries a coat and every other character article on `Subsurface` does; the stones each set their own colour ratio. The assets: `M_Matter_Skin`, `MI_Matter_Skin_Fading`, the profile `SSP_Matter_Skin`. One profile: ratio `1, 0.351, 0.226`, half un-blurred. Nothing is removed. |
+| Q-SOP-3 | **Waits on the dated addendum** with the lead's numbers. Known already: the skins hold two colour ratios (Fitzpatrick IV to VI: `1, 0.373, 0.185`), so a second profile is needed then. It will be a second built instance of the master naming its own profile, chosen by a name the article states. |
+| Q-SOP-4 | Received. Ledger P39 is the platform's. |
+
+**Agreed with the platform's live session by message, 2026-12-14:** its reader takes the constant's shape as written above; a delivery must be on this repo's origin; the local test skin served from this machine is enough for its first sitting; the `Skin` token is a branch its plan already allows, and its stone, eye and mouth pictures become a no-change check; for a later second profile it prefers a name to matching the ratio, and an instance parent per profile needs no new field on its side.
+
+## Status
+
+- **Passes captured:** 2. Pass 1 the platform's (2026-12-14); Pass 2 the library's reading (2026-12-14).
+- **Current direction:** Q-SOP-1 then Q-SOP-2, built by Phase35. Q-SOP-3 waits on the addendum.
+- **Ledger:** M18.
+- **Unverified, recorded as such:** the profile slab with makeup and with a fade; the eyes and stones are unchanged by construction, checked by picture in 35.2.
+- **▶ Next:** `/execute` on [Phase35](../Phases/Phase35_SkinOnAProfile.md).
