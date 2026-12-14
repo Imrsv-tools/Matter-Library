@@ -109,10 +109,26 @@ Read against the tree at `9358671`. Nothing was rendered. The detail and the bui
 
 **Agreed with the platform's live session by message, 2026-12-14:** its reader takes the constant's shape as written above; a delivery must be on this repo's origin; the local test skin served from this machine is enough for its first sitting; the `Skin` token is a branch its plan already allows, and its stone, eye and mouth pictures become a no-change check; for a later second profile it prefers a name to matching the ratio, and an instance parent per profile needs no new field on its side.
 
+## The library's delivery (Pass 3, 2026-12-14, the execute of Phase35)
+
+**To take Q-SOP-1:** in an article that wires them, read the `constant` nodes `subsurface_radius_const` and `specular_weight_const` (type float, input `value`) by name. `Skin_Neutral` holds them; the local test skin was reassembled on the machine with Unreal. No value changed.
+
+**To take Q-SOP-2:**
+- *The assets, written by the library's builder into its root beside the other masters:* `M_Matter_Skin`, `MI_Matter_Skin_Fading`, and the Subsurface Profile `SSP_Matter_Skin`. On a rebuild the profile asset is kept and its settings written again (the master of the build before still names it).
+- *The token `Skin`:* a consumer's token list, its fading set and its parameter rows take it. Every parameter `Subsurface` exposes is on `Skin` under the same name, but for `coat_follows_normal` (it has no coat). The reach still arrives as `subsurface_radius` in metres with `scatter_map_tex` beside it.
+- *The profile's start values:* Burley, by mean free path; colour ratio `1, 0.351, 0.226`; mean free path 3.0 at a world unit scale of 0.1; tint 0.5 (half un-blurred); the slab scales the profile per pixel by the reach in centimetres over 1.205. They are named constants at the head of the builder's profile part.
+- *What does not change:* `Subsurface`, its graph and its instance; so stones, eyes, mouth and nails.
+- *Not drawn by the `Skin` master in Unreal:* an article's `subsurface_radius_scale` and scatter anisotropy (the profile holds the ratio); the scatter weight below 1 changes the colour mix only, not how much light is blurred.
+- **No article declares `Skin` yet.** While one did in the working tree, the platform's app on the same machine drew every skin as its missing material. The seven skins and the local test skin move in a commit of their own once the platform says its side draws the token.
+
+**Seen by the lead, 2026-12-14,** in the library's Unreal look view (the local test skin, today's master beside the new one, with the bench's panel as the reference; the lightest and darkest plain skins): *"looks good"*. Measured there on the cheek at 0.08 mm a pixel: the new master keeps 77 % of the fine detail, today's 64 %.
+
+**For Q-SOP-3's sheet, seen on the new master:** the relief reads stronger (R-SOP-3), and a shadow's edge shows the shadow map's steps where today's wider blur hid them. The ear lit from behind showed no red on either master in the library's view.
+
 ## Status
 
-- **Passes captured:** 2. Pass 1 the platform's (2026-12-14); Pass 2 the library's reading (2026-12-14).
-- **Current direction:** Q-SOP-1 then Q-SOP-2, built by Phase35. Q-SOP-3 waits on the addendum.
+- **Passes captured:** 3. Pass 1 the platform's (2026-12-14); Pass 2 the library's reading (2026-12-14); Pass 3 the library's delivery (2026-12-14).
+- **Current direction:** Q-SOP-1 and Q-SOP-2 are built (push owed); the articles' move to `Skin` waits on the platform's word. Q-SOP-3 waits on the addendum.
 - **Ledger:** M18.
 - **Unverified, recorded as such:** the profile slab with makeup and with a fade; the eyes and stones are unchanged by construction, checked by picture in 35.2.
-- **▶ Next:** `/execute` on [Phase35](../Phases/Phase35_SkinOnAProfile.md).
+- **▶ Next:** the push; then the platform takes the token and says so.
