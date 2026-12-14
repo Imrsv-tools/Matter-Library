@@ -13,11 +13,7 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 
 *The skin work, Phase28 included, is paused (the lead, 2026-11-09).*
 
-### Phase34 — Known-Good Materials on the New Body — ACTIVE *(Brief ready 2026-12-14; numbered the same day: the lead opened it without naming a number, RD-WWS-3, so it took the next unused one)*
-**Outcome:** every part of the new character (skin, eyes, nails, teeth, hair) wears a material known to look good, and looks as good in Studio as that material does in its home tool; then the library's own eyes and skins can be made and trusted.
-- `docs/Planning/Phases/Phase34_KnownGoodMaterialsOnTheNewBody.md`
-
-*(Was, 2026-12-11 to 2026-12-14: no active phase.)*
+*No active phase (since 2026-12-14, when Phase34 closed).*
 
 *Material-making runs as a standing process outside the phase line: `/matter-batch` over the wish list.*
 *(**Held 2026-10-14 until Phase15 – 19 are done** — done 2026-10-15, when Phase19 closed — Phase15 – 18 since RD-DS-8 took The Library Service out of the line; the lead: "get the entire chain established recategorized, documented and working correctly before we add more materials", RD-DS-7.)*
@@ -294,3 +290,8 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 ### Phase33 — A Skin That Wears Pictures — COMPLETE *(2026-12-11)*
 **Outcome:** The lead picks the test skin in Studio's own material list, it loads on the new body with all its pictures, and it looks like skin.
 - `docs/Planning/Phases/Complete/Phase33_SkinFromPictures.md`
+
+### Phase34 — Known-Good Materials on the New Body — COMPLETE *(2026-12-14)*
+**Outcome:** Every part of the new character (skin, eyes, nails, teeth, hair) wears a material known to look good, and looks as good in Studio as that material does in its home tool; then the library's own eyes and skins can be made and trusted.
+- `docs/Planning/Phases/Complete/Phase34_KnownGoodMaterialsOnTheNewBody.md`
+*Closed short of it: eyes, mouth and lashes right; the nails' size, the brows and the hair each have an owner.*

@@ -1,10 +1,10 @@
 # Phase 34 — Known-Good Materials on the New Body
 
-**Status:** IN EXECUTION (2026-12-14, `ML_P34_E1`). Lane: `build`.
+**Status:** 🎉 COMPLETE (closed 2026-12-14), **short of its Outcome**: eyes, mouth and lashes are right in Studio; the nails' colour and material are right and their size is not; the brows are wrong; the hair is not drawn there yet. Each fault has an owner (Execution Log). Lane: `build`.
 
 **Numbered 2026-12-14.** The lead opened it without naming a number (*"push and open discovery"*, RD-WWS-3). It takes the next unused one: 34.
 
-**Seed, audited below:** [`../Research/261214_R_WhereWeStand.md`](../Research/261214_R_WhereWeStand.md) Pass 4 (F-WWS-12 … 16, RD-WWS-1 … 3).
+**Seed, audited below:** [`../Research/261214_R_WhereWeStand.md`](../../Research/261214_R_WhereWeStand.md) Pass 4 (F-WWS-12 … 16, RD-WWS-1 … 3).
 
 ## Outcome
 
@@ -209,11 +209,28 @@ Run 1 (`ML_P34_E1`, 2026-12-14), on the machine with Unreal, from `d98896d`. The
 
 **Click 1, the lead looking at the picture, 2026-12-14:** *"Results look good"*. My reading: the eye is right in the library's own Unreal view, so the dark eye is not the article's or the master's by themselves (Q-P34-7 moves to 34.2: what differs in Studio). It was said of the whole picture, the pale eye included; it is not his word to serve to Studio or to open it.
 
+- **CLOSE — DONE 2026-12-14** (the lead: *"close"*, answering a handback that listed the faults and the two deferrals beside the claim that all four steps were done). Gate at the close: 19 of 19 lanes PASS, run after the last change. No tracked code, article or spec changed in this phase: the test articles, their makers and every picture are local to the machine with Unreal. No runtime is owed.
+
+| Open thread | Disposition |
+|---|---|
+| DEFER-1: an article whose coat stays smooth over a normal-mapped base | deferred as an addition (no published article has both): Issue #10 |
+| DEFER-2: brows that read as hair | deferred as an addition (the brows are the character's own cards and pictures, which this phase kept): Issue #11 |
+| The look views for eyes and nails are local scripts, as Phase33's was | deferred as an addition: Issue #12. The Brief's gap *"the look view must bind each part's article"* was closed locally, not in a tracked tool. |
+| The nail area on the body is too small (F-P34-14) | the body project's; input note sent 2026-12-14 |
+| A nail draws darker against the skin in Studio (F-P34-18) | the consumer's; ledger P40 |
+| Strand hair is not drawn in Studio | the platform's; ledger M16 |
+| The stepped shadow on the white of the eye (F-P34-12) | ruled out: seen in the library's view only, and the eye passed in Studio |
+| The eye looked at again after the Subsurface master is rebuilt (F-P34-9) | carried by the platform's asks doc, which is its own `/research` |
+| Whether the dark eye still shows on the earlier character | not tested; that character is retired from this line (F-P34-15) |
+| Synthetic eyes; the library's own skins for the new body | *Not now* in the Brief; unchanged |
+
+- **Left on the machine with Unreal:** `MatterLibrary/local/` with three test articles (git-ignored); the probe folder named above; a test composition with the eye and nail picked; the working drive mounted. No Studio, Stage or editor left running.
+
 - **F-P34-10 — In the library's own Unreal view the eye is not dark.** Same article values, same master, same picture as the character binds today. Measured in the render (linear): the lit white of the eye 0.17, 0.16, 0.15 beside skin at 0.27, 0.12, 0.10; the brown iris 0.04, 0.03, 0.02; the pale iris 0.04, 0.05, 0.06. The iris fibres and the veins read. So the hypothesis going into 34.2 is that the dark eye is made on the consumer's side, and the Subsurface article with a clear coat is not dark by itself.
 - **F-P34-11 — An eye's normal map breaks its highlight, here and in the consumer.** The library's driver and the consumer's translation (read at origin, 2026-12-14) both put the coat on the article's normal map whenever the article has a normal map and a coat. That is right for skin (Phase22). On the eye the coat is the tear film over a smooth cornea, so the iris relief turns one small highlight into scattered sparks (seen: `look1`, `look2` in the probe folder). With the coat kept on the smooth surface the highlight is clean and the relief adds little at this size. **Deviation from the build map:** the test eye carries no normal map. Its encoding was still read: +Y up, as ours (the curl is three times smaller read that way).
 - **DEFER-1 — An article that can say its coat stays on the smooth surface** while its base takes a normal map. Needed before any eye with relief; it is a new article fact both sides read. Ruled on at 34.4 (a ledger row or dropped).
 - **F-P34-12 — The white of the eye shows a stepped shadow edge.** The eye meshes are coarse and the shadow's edge follows their faces. It is in every panel, plain colours included, so it is the mesh in this light and not the article. Owner named at 34.4.
-- **F-P34-9, its condition met (2026-12-14):** the platform's asks doc arrived, [`../Research/261214_R_PlatformSkinOnAProfileAsks.md`](../Research/261214_R_PlatformSkinOnAProfileAsks.md), and says the lead passed the rebuilt skin look. It is its own `/research`; this phase edits no master. The eye passed at click 1 is looked at again after that rebuild.
+- **F-P34-9, its condition met (2026-12-14):** the platform's asks doc arrived, [`../Research/261214_R_PlatformSkinOnAProfileAsks.md`](../../Research/261214_R_PlatformSkinOnAProfileAsks.md), and says the lead passed the rebuilt skin look. It is its own `/research`; this phase edits no master. The eye passed at click 1 is looked at again after that rebuild.
 - **F-P34-13 — The test nail is on Opaque, decided by looking.** With the same picture, the Opaque master draws a pink plate that sits with the finger; the Subsurface master draws it greyer. Today's plain nail is a flat pale disc beside either. The set's colour is dark for an albedo here too, and is lifted as Phase33 lifted the skin (F6); not lifted, the nail is grey-brown. The roughness picture is carried but not used: the Opaque master takes none. The set's nail normal is left out (a detail picture; the build map allowed it).
 - **F-P34-14 — The nail mesh is too small** (the lead, click 2). It is a short round cap that stops inside the nail bed the skin's picture shows, at the sides and at the tip. Owner: the body project, which makes the mesh. The nail's picture is carried by the mesh's own layout, so it is carried again when the mesh changes. **Measured after the lead asked whether the UV matches the mesh:** it does (the nail mesh is the body's own nail faces, copied, the same UV); but the body's nail area is about 30 % smaller than Genesis 9's nails, so the skin beside it, carried from Genesis 9 by position, shows the rest of that nail as a ring. So the fault is which faces of the body count as nail. Sent to the body project as an input note in its own research folder, 2026-12-14, on the lead's word.
 - **F-P34-15 — The dark eye is not reproduced on the new character, in either tool.** Studio stills of the test composition, 2026-12-14, on the consumer's deployed runtime of that day: with today's binding (`Eye_Natural`, the picture supplied) and with the test eye picked (its own picture), the white is white, the iris reads and the eye is wet. The two draw alike. So Q-P34-7 has no fault to give an owner here. The October report was made on the earlier character and its eye picture; **whether it still shows there was not tested**, and this phase's Outcome is the new character. The expectation in the First human test (*expected to fail the first time*, F-P34-6) did not hold.
