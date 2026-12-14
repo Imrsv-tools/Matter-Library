@@ -107,7 +107,7 @@
   </surfacematerial>
   <nodedef name="ND_imrsv_metadata" node="imrsv_metadata" nodegroup="metadata">
     <output name="out" type="string" />
-    <input name="master_material" type="string" value="Subsurface" uniform="true" />
+    <input name="master_material" type="string" value="Skin" uniform="true" />
     <input name="scale_tag" type="string" value="s001" uniform="true" />
     <input name="meters_per_tile" type="float" value="0.01" />
     <input name="domain" type="string" value="biological" uniform="true" />

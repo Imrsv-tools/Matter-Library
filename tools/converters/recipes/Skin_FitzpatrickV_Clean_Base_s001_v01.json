@@ -16,7 +16,7 @@
   "contributor": "MatterBot",
   "status": "draft",
   "path": "character/humanoid/skin/Skin_FitzpatrickV_Clean_Base_s001_v01.mtlx",
-  "master": "Subsurface",
+  "master": "Skin",
   "domain": "biological",
   "class": "tissue",
   "group": "character",
