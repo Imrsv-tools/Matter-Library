@@ -125,6 +125,22 @@ Read against the tree at `9358671`. Nothing was rendered. The detail and the bui
 
 **For Q-SOP-3's sheet, seen on the new master:** the relief reads stronger (R-SOP-3), and a shadow's edge shows the shadow map's steps where today's wider blur hid them. The ear lit from behind showed no red on either master in the library's view.
 
+## The platform's addendum (Pass 4, 2026-12-14) — the lead's pick, and three readings on the delivered master
+
+Read in the platform's app on the delivered build (the Skin master, its profile, the local test skin), with its skin ruler: one view of the face, the same numbers per case, and a sheet of seven versions side by side for the lead.
+
+**The lead's pick (Q-SOP-3):** shown the skin as built, the profile's Tint at 0.35 and at 0.65, the highlight a step smoother and a step rougher, and the reach at 1.58 mm and 0.95 mm, he named two: **the skin as built, and Tint 0.65** — *"the ones that look good the most to me"*. Neither shorter reach, neither highlight step. **So the start values stand: Tint 0.5, the article's reach, the highlight as it is. Nothing is asked to change for B3.** If a softer skin is wanted later, Tint toward 0.65 is the direction he liked; at 0.65 the fine detail read 3.30 against 3.63 as built (the old master: 2.78).
+
+**Three readings, for the library's record:**
+
+| # | Read | How |
+|---|---|---|
+| A-SOP-1 | **A lower Tint keeps more fine detail**: 0.35 → 4.00, 0.5 → 3.63, 0.65 → 3.30 (fine detail on the cheek; flicker and swing unmoved). The builder's comment calls 0.5 "half un-blurred"; the direction is the reverse of what "un-blurred share" suggests. | the profile's Tint set per case, the profile redrawn, the same view read |
+| A-SOP-2 | **The profile's two highlight roughnesses and their mix change nothing on the Skin master**: Roughness0 0.60 / 0.90, Roughness1 1.10 / 1.50, LobeMix 0.60 / 0.90 each read 3.63 ± 0.02 with the cheek's colour unmoved. The slab draws its own one roughness. A wider or two-lobe highlight would be a change to the master's front, not a profile number. | six cases, one launch |
+| A-SOP-3 | **The master exposes no strength for the normal picture**, so the relief (R-SOP-3) cannot be stepped by a consumer. The lead did not ask for it softer; recorded in case he does. | the builder's parameter names read |
+
+**Also read:** on the delivered master the skin holds steady (flicker 0.57, swing 1.84 on the platform's bars of 1.0 and 3.0) and the frame costs what it did (18.3 ms against 18.0 – 18.2). The eyes and lips beside the skin read within 1.2 of their values on the build before; the builder's code for every other master is unchanged since that build and their files came out the same size.
+
 ## Status
 
 - **Passes captured:** 3. Pass 1 the platform's (2026-12-14); Pass 2 the library's reading (2026-12-14); Pass 3 the library's delivery (2026-12-14).
