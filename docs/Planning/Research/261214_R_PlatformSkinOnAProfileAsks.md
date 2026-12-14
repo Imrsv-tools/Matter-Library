@@ -144,7 +144,7 @@ Read in the platform's app on the delivered build (the Skin master, its profile,
 ## Status
 
 - **Passes captured:** 4. Pass 1 the platform's (2026-12-14); Pass 2 the library's reading (2026-12-14); Pass 3 the library's delivery (2026-12-14); Pass 4 the platform's addendum (2026-12-14).
-- **Current direction:** Q-SOP-1 and Q-SOP-2 are on origin (2026-12-14); the platform took the token and the eight skins declare `Skin` (2026-12-14, push owed). **Q-SOP-3 is answered by the addendum: the lead's pick is the start values as built, so nothing changes in the builder.** Kept for the skin-making brief (`SkinMaps.md`'s dated Todo): the profile's tint is the BLURRED share, so a lower tint keeps more detail (A-SOP-1; the builder's constant is the un-blurred share, 1 minus it); the profile's highlight values do not reach this master's slab (A-SOP-2); the master has no strength for the normal picture (A-SOP-3). A second profile for the darker skins' ratio stays open. Q-SOP-3 waits on the addendum.
+- **Current direction:** Q-SOP-1 and Q-SOP-2 are on origin (2026-12-14); the platform took the token and the eight skins declare `Skin` (2026-12-14, on origin). **Q-SOP-3 is answered by the addendum: the lead's pick is the start values as built, so nothing changes in the builder.** Kept for the skin-making brief (`SkinMaps.md`'s dated Todo): the profile's tint is the BLURRED share, so a lower tint keeps more detail (A-SOP-1; the builder's constant is the un-blurred share, 1 minus it); the profile's highlight values do not reach this master's slab (A-SOP-2); the master has no strength for the normal picture (A-SOP-3). A second profile for the darker skins' ratio stays open.
 - **Ledger:** M18.
-- **Unverified, recorded as such:** the profile slab with makeup and with a fade; the eyes and stones are unchanged by construction, checked by picture in 35.2.
-- **▶ Next:** the push of the articles' move and of the addendum.
+- **Verified 2026-12-14:** the profile slab draws makeup and a fade; stones, the eye and the mouth are equal to the last float before and after; the `Skin` master is one slab at 80 bytes (Phase35's ledger).
+- **▶ Next:** Phase35's close.
