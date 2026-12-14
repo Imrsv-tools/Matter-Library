@@ -13,7 +13,11 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 
 *The skin work, Phase28 included, is paused (the lead, 2026-11-09).*
 
-*No active phase (2026-12-11).*
+### Phase34 — Known-Good Materials on the New Body — ACTIVE *(Brief ready 2026-12-14; numbered the same day: the lead opened it without naming a number, RD-WWS-3, so it took the next unused one)*
+**Outcome:** every part of the new character (skin, eyes, nails, teeth, hair) wears a material known to look good, and looks as good in Studio as that material does in its home tool; then the library's own eyes and skins can be made and trusted.
+- `docs/Planning/Phases/Phase34_KnownGoodMaterialsOnTheNewBody.md`
+
+*(Was, 2026-12-11 to 2026-12-14: no active phase.)*
 
 *Material-making runs as a standing process outside the phase line: `/matter-batch` over the wish list.*
 *(**Held 2026-10-14 until Phase15 – 19 are done** — done 2026-10-15, when Phase19 closed — Phase15 – 18 since RD-DS-8 took The Library Service out of the line; the lead: "get the entire chain established recategorized, documented and working correctly before we add more materials", RD-DS-7.)*
@@ -44,10 +48,6 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 ### Phase28 — AI Hands and Feet — SEEDED, paused 2026-11-09 *(`Reevaluate (2026-12-11)`: it paints the old body's map, and the old skins are removed, `261211_R_SkinAndHairOnTheNewBody.md`; 2026-11-02, on the lead's "add the hands, feet, palms and soles plan to a phase 28 doc and we will do it right after")*
 **Outcome:** the character's hands and feet, palms and soles included, wear the same image-model person's skin as the body, so the whole skin map reads as one complete person from every side.
 - `docs/Planning/Phases/Phase28_AiHandsAndFeet.md`
-
-### Phase34 — Known-Good Materials on the New Body — SEEDED *(numbered 2026-12-14: the lead opened it without naming a number, RD-WWS-3, so it takes the next unused one; added the same day by `/research` on the lead's ruling RD-WWS-1)*
-**Outcome:** every part of the new character (skin, eyes, nails, teeth, hair) wears a material known to look good, and looks as good in Studio as that material does in its home tool; then the library's own eyes and skins can be made and trusted.
-- `docs/Planning/Phases/Phase34_KnownGoodMaterialsOnTheNewBody.md` · research `docs/Planning/Research/261214_R_WhereWeStand.md` (Pass 4)
 
 ### Eyes in the Shader — RESEARCH *(seeded 2026-10-26, the same word)*
 **Outcome:** a Creator sets an eye's iris colours, ring and redness with a few controls, over a handful of real-looking iris patterns.

@@ -201,4 +201,4 @@ The twelve-row review (F-WWS-6) is not a quick fix: it is the lead looking at tw
   - whether the gate is green today, since it was not run;
   - whether the twelve built rows' picture sheets are still on the working drive.
 - **Not pushed:** this doc's commit, and the two local commits under it (`186c267`, `9421c99`), which are other sessions' work.
-- **▶ Next:** `/discovery` on the seeded entry, opened 2026-12-14 on the lead's word (RD-WWS-3), with the dark eye lifted (RD-WWS-2). Q-WWS-2 to Q-WWS-4 still wait. *(Was: "the lead's answers to Q-WWS-5 and Q-WWS-6, then `/discovery`".)* Nothing is numbered by this doc. *(Was: "Nothing is numbered or seeded by this doc.")*
+- **▶ Next:** `/execute` on [Phase34](../Phases/Phase34_KnownGoodMaterialsOnTheNewBody.md), the seeded entry numbered and briefed 2026-12-14 on the lead's word (RD-WWS-3), with the dark eye lifted (RD-WWS-2). Its Brief corrects F-WWS-13 and answers F-WWS-16. Q-WWS-2 to Q-WWS-4 still wait. *(Was: "the lead's answers to Q-WWS-5 and Q-WWS-6, then `/discovery`".)* Nothing is numbered by this doc. *(Was: "Nothing is numbered or seeded by this doc.")*

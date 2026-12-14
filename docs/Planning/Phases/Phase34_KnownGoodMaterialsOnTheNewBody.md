@@ -1,69 +1,182 @@
 # Phase 34 — Known-Good Materials on the New Body
 
-**Status:** SEEDED (2026-12-14; phase doc exists; discovery has not opened).
+**Status:** BRIEF READY (2026-12-14). Lane: `build`. Next verb: `/execute`.
 
 **Numbered 2026-12-14.** The lead opened it without naming a number (*"push and open discovery"*, RD-WWS-3). It takes the next unused one: 34.
 
-**Seed context, not authority:** [`../Research/261214_R_WhereWeStand.md`](../Research/261214_R_WhereWeStand.md) Pass 4 (F-WWS-12 … 16, RD-WWS-1 … 3). Audit every fact in it against the tree before use.
+**Seed, audited below:** [`../Research/261214_R_WhereWeStand.md`](../Research/261214_R_WhereWeStand.md) Pass 4 (F-WWS-12 … 16, RD-WWS-1 … 3).
 
 ## Outcome
 
 Every part of the new character (skin, eyes, nails, teeth, hair) wears a material known to look good, and looks as good in Studio as that material does in its home tool; then the library's own eyes and skins can be made and trusted.
 
-Concretely: for each part, a Genesis 9 material goes through the library's own article and master, is judged in the library's Unreal look view and then in Studio, and each shortfall is named as the article's, the master's or Studio's. The library's are fixed.
+**The lead's ruling, as a note** (RD-WWS-1, 2026-12-14): the meshes are here. Genesis 9 materials are used because they are known to look good. The library's masters do not look good yet and Studio does not draw them correctly. So the chain for nails, eyes, skin and hair is proven with known-good materials first; synthetic eyes and other makes come after.
 
-## Why this is a phase
+**Two limits found by discovery, written here so the Outcome is read honestly:**
+- **The mouth has no known-good material that fits** (F-P34-4). Teeth, gums and tongue keep the library's own and are judged beside the rest.
+- **The home tool is not on this machine** (only its content library was found; not searched further). The reference is the lead's knowledge of the material and the source picture beside the result, as in Phase33.
 
-- It is one outcome: a chain the lead trusts, part by part, before anything new is made on top of it.
-- The lead's ruling, as a note (RD-WWS-1, 2026-12-14): the meshes are here; Genesis 9 materials are used because they are known to look good; the library's masters do not look good yet and Studio does not draw them correctly; so the chain for nails, eyes, skin and hair is proven with known-good materials first. Synthetic eyes and other makes come after.
-- What is expensive to unwind: a fix made in a master changes every article on it, and owes a new test runtime.
+## First human test
 
-## Scope
+Both clicks are on the new character's test copy that wears the Genesis 9 skin.
 
-**In:**
-- Each part of the new character wearing a Genesis 9 material through a library article: skin (done once, Phase33), eyes, nails, teeth and mouth, hair.
-- A judgement per part, in the library's Unreal look view and in Studio, against a reference the lead accepts.
-- Fixes to the library's own articles and masters where a part falls short.
-- The Genesis 9 pictures as local test articles, never published (`CoreMechanisms.md` row 8).
+1. **In the library's Unreal view** (the agent renders, the lead looks). One picture, three panels, each named:
+   - *today*: the eye as the view draws it now, in plain colours;
+   - *result* (the judged one): the eye wearing the Genesis 9 picture through the library's article;
+   - *source*: the Genesis 9 eye picture itself, flat.
+   - **Camera:** 0.06 m across, 1536 px wide, three quarters from the key light's side. The iris is 11.4 mm, so about 290 px; an iris fibre of 0.1 mm is about 2.5 px.
+   - **Right:** a wet, bright eye. The iris pattern reads, the white is white with its veins, the highlight is small and sharp. **Wrong:** dark, grey, matte or plastic.
+   - **What the lead can say afterwards:** *"the eye is right in our own Unreal view"*, or *"it is dark here too"*. That sentence decides whose fault the dark eye is.
+   - **Extremes:** one eye holds the near-white (the sclera), the near-black (the pupil) and the mirror (the wet highlight). A second, pale eye picture from the set is drawn beside the brown one.
+2. **In Studio** (the lead looks). He opens the test composition, and looks at the eyes, the nails and the mouth beside the skin, close and at arm's length.
+   - **What he can say afterwards:** for each part, *"right"*, or what is wrong with it. The phase ends when each part is right or its fault has a named owner.
+   - The dark eye is expected to fail here the first time (F-P34-6). That is the point of the click.
 
-**Out:**
-- Synthetic eyes and the library's own skins for the new body: after this phase (RD-WWS-1).
-- Studio's own drawing faults: the platform's skin phase owns them. This phase names them and hands them over.
-- A body wearing one skin on six map tiles: the platform's, ledger P38.
-- Makeup pieces on the new body.
+## In now / not now
+
+**In now:**
+- The eyes, judged with the Genesis 9 picture in the library's Unreal view and in Studio (34.1, 34.2).
+- A pickable local test eye, with its picture and its normal map, as the test skin is (34.1).
+- The dark eye isolated: the same eye, the same master, drawn in the library's own Unreal runtime and in Studio (34.2).
+- The nails wearing the Genesis 9 nail pictures, carried onto the nail mesh's own layout (34.3).
+- The mouth, lashes and brows seen beside the known-good parts, and their faults named (34.4).
+- Fixes to the library's own eye and nail articles, and to a master input where one part needs it (the step that finds it).
+
+**Not now:**
+- **A rebuild of the Subsurface master.** The platform's skin phase is weighing it for the skin, and its asks doc is expected. It is one decision for skin and eyes together, so it is not taken here. *It will consume from this phase:* the eye's measured look as one more case to hold.
+- **The skin itself, its glow and its reach.** The platform's skin phase.
+- **Synthetic eyes; the library's own skins for the new body** (RD-WWS-1). *They will consume:* the eye article's proven values and the look view that draws every part.
+- **A cornea shell and Unreal's own eye shading** (the planned `Eye` master; `MasterSet.md`, Learnings Unreal U12). The new eye has no cornea mesh (F-P34-2).
+- **A Genesis 9 mouth.** It does not fit (F-P34-4).
+- **Six map tiles on one body:** the platform's, ledger P38.
+- **Makeup pieces on the new body.**
+
+## The reuse check
+
+*What the stack already provides:*
+- **The eye article and its picture input exist.** `Eye_Natural` takes a picture supplied by the mesh, and its scatter colour follows the picture (`LCDSchema.md` §Base colour map; Phase09). The new character already binds it that way (F-P34-1).
+- **The Subsurface master already takes** a colour, roughness, normal, cavity and scatter picture, neutral when absent (Phase22, Phase33).
+- **A local test article is a solved problem** (`CoreMechanisms.md` row 8).
+- **Carrying Genesis 9 pictures onto the new body's layout is done once** (Phase33's makers, local).
+- **The Unreal look view draws this body** (row 7; Phase33's local view for the six tiles).
+
+*The gaps, each the smallest thing that closes it:*
+- The look view draws the eyes as plain colours and leaves nails, teeth, lashes and brows out. It must bind each part's article with its picture.
+- No eye or nail article carries a Genesis 9 picture of its own, so nothing can be picked in Studio.
+
+No new layer is proposed.
+
+## Decisions that bind
+
+| Id | Decision | From |
+|---|---|---|
+| RD-WWS-1 | Genesis 9 materials are the known-good test set for the whole chain; the library's own eyes and skins come after. | the lead, 2026-12-14 |
+| RD-WWS-2 | The dark eye in Studio is no longer parked. | the lead, 2026-12-14: *"lift the dark eye"* |
+| RD-CMT-4 | A character material's look is judged in Studio, and before that in the library's Unreal look view. Never in Blender. | the lead, 2026-10-27 |
+| Phase33 D1 | Genesis 9 pictures, anything made from them and any preview stay on the machine and out of git. | Phase33 |
+| Phase33 D4 | A test material is an entry a person picks, with its pictures already on it. | the lead, 2026-12-11, for the skin; followed here for eyes and nails as the same shape |
+| RD-P34-1 | **The split with the platform's skin phase.** This phase: eyes, nails, mouth, lashes on the library's side, and the dark eye isolated in the library's runtime. That phase: the skin, the glow, the Subsurface master's rebuild, and everything inside Studio. A fault found in Studio is handed over with its pictures and its job. | discovery, 2026-12-14. **Agreed by that phase's live session the same day:** it plans no test or change on the eye, nail or mouth before this phase's first sitting, and has recorded the split and the lifted dark eye on its side. |
+| RD-P34-2 | **The mouth keeps the library's own materials** and is judged as it is. | discovery; F-P34-4. *Unless the lead says otherwise.* |
+| RD-P34-3 | **The reference panel is the source picture**, with the lead's own knowledge of the material. No render from the home tool is made. | discovery; Phase33's precedent. *Unless the lead says otherwise.* |
+
+## Risk lane
+
+**`build`.** Checked against the tree:
+
+- **No public edge, no release, no contract change.** Every new article is local (`MatterLibrary/local/`, git-ignored). The publishers enumerate `MatterLibrary/materials/` and name no local path (`build_snapshot.py`, `stage_release.py`, `freeze_release.py`, grepped 2026-12-14).
+- **A new name shape:** `Eye_Genesis9_…` and `Nail_Genesis9_…` follow the grammar of `Skin_Genesis9_…`. The platform's Eyes and Nails windows list cards by those name prefixes (read in the platform's own finding, not in its code).
+- **If a master changes** (`unreal/MatterRuntime/Scripts/build_masters.py`), a new test runtime is owed, and the platform rebuilds its masters. That file is shared with the platform's skin phase: message its session before the edit (RD-P34-1).
+- **A control that reads differently today:** `library/parity` is a link onto the working drive, which was **not mounted** on 2026-12-14. Until it is, `run_all.py`'s `tool_tests` is red for that reason alone. The baseline is taken with the drive mounted.
+- **Not verified, for execute's first act:** that row 8's own test still passes with two more local articles.
+
+## Step list
+
+| Step | What a person can do after it |
+|---|---|
+| **34.1 — The eye in the library's Unreal view** | See the new character's eye, close, wearing the Genesis 9 picture through the library's article, beside today's plain eye and the source picture (click 1). A local test eye exists with its colour and normal pictures. |
+| **34.2 — The eye in Studio** | Pick the test eye in Studio and look at it on the character (click 2, the eyes). The dark eye has a named owner: the library's article or master, fixed here, or Studio's, handed over with the same job's two pictures. |
+| **34.3 — The nails** | See the nails wearing the Genesis 9 nail pictures, in the library's view and then in Studio (click 2, the nails). |
+| **34.4 — The whole head and the hands, together** | Look at eyes, nails, mouth, lashes, brows, skin and hair on one character in Studio, and say for each *right* or what is wrong (click 2, the rest). Each fault has an owner on the ledger. |
+
+**Reconciled against the test:** click 1 is reached by 34.1 alone, on the test character. Click 2's eyes need 34.2; its nails 34.3; its last look 34.4. Every *In now* bullet names its step.
+
+**The doers:**
+- The agent renders the look view. It needs the Unreal editor on the machine with Unreal and the machine's turn for a GPU job (`LOCAL_DELTAS.md` §Two machines).
+- The agent serves the local articles to Studio and opens the composition; the lead looks.
+- The working drive is mounted by the lead before the baseline.
+
+## Compact build map
+
+- **34.1**
+  - The look view: bind each eye mesh's article with its picture, where today it gives plain colours. Peer: `tools/parity/strands.py` (`EYES`, line 45; `head_meshes`, line 59) and Phase33's local view, which binds an article with pictures on this body.
+  - A local article `Eye_Genesis9_Clean_Base_s001_v01`: `Eye_Natural`'s values, its own colour picture, the set's normal map. Peer: `Skin_Genesis9` in `MatterLibrary/local/`; `serve_to_stage.local_entries` (line 115).
+  - The picture's encodings are read before use (colour space; the normal's green direction), as Phase33 F4 did for the skin.
+  - Smoke: one look-view job, three panels composed into one labelled picture.
+- **34.2**
+  - `uv run tools/releases/serve_to_stage.py --no-restart`, then the pick through Studio's service, as Phase33 33.3.
+  - The isolation: the same eye job in the library's runtime and in Studio. Known going in: the picture, the UVs, the file and the record sent were each measured right in October; the cause inside Studio's renderer was never located (the platform's report, read 2026-12-14).
+  - One hypothesis to test first, not a finding: the eye is the Subsurface article that also carries a clear coat (0.5).
+- **34.3**
+  - Carry the Genesis 9 nail colour and roughness onto the nail tile with Phase33's maker; the set's nail normal is a detail picture and is re-based or left out.
+  - A local `Nail_Genesis9_…` article. `Nail_Natural` is on Opaque and declares no picture; the per-tone nails are on Subsurface. Which master the test nail uses is decided by looking.
+- **34.4**
+  - No build. The look, the list of faults, the ledger rows, and the research doc's footer reconciled.
+- **Tests:** the existing gate, baselined before the first edit; the row 8 test; one look-view smoke a step. No new gate.
 
 ## Rides on
 
-_(discovery pass 1 — one row per `docs/CoreMechanisms.md` row this phase meets, or `NEW — the lead rules`)_
-
-| Row | What in this phase rides it | The peer we follow (file:line, opened) |
+| Row | What in this phase rides it | The peer we follow (file:line, opened this pass) |
 |---|---|---|
+| 7 — judging in the Unreal look view, a head named by path | every picture the agent renders; the parts added to it | `tools/parity/strands.py:45` (`EYES`), `:59` (`head_meshes`); Phase33's local view for this body (its docstring and first 25 lines opened) |
+| 8 — a licensed picture judged in Studio without publishing it | the local eye and nail articles | `tools/releases/serve_to_stage.py:115` (`local_entries`), `:414` (`farm_textures`) |
+| 1 – 4 — making a skin's pictures | not ridden: they are for the old body. The carry onto the new body is Phase33's local maker, which is not a row. | — |
+| 5, 6 — the fade; the one-coat masters | met only if a master changes: the Subsurface master is in the fading set and is still built on the engine's own function | `unreal/MatterRuntime/Scripts/build_masters.py:174` (the Subsurface row), `:946` (the picture input) |
 
-## Open questions (settle during this phase)
+## Findings
 
-*Seed questions. Each is discovery's to answer from the tree or a probe; none is put to the lead yet.*
+*Each was read from the tree or seen on a probe picture on 2026-12-14. The probe is throwaway and local: `~/Documents/Unreal/Probes/ML_R_Status/README.md` on the machine with Unreal holds its exact commands, inputs and pictures.*
 
-- **Q-P34-1:** what does the Genesis 9 set on the machine hold for eyes, nails and mouth, beyond the one eye colour picture already on the character?
-- **Q-P34-2:** does the library's Unreal look view draw the new character's eyes, nails and teeth, or only its body and hair?
-- **Q-P34-3:** what is the reference each part is judged against, and does it exist as a picture today?
-- **Q-P34-4:** does the Genesis 9 eye picture fit the new eye meshes' own layout, and what does `Eye_Natural` do with it on six separate meshes?
-- **Q-P34-5:** where is the line between this phase and the platform's skin phase, now that the dark eye is no longer parked (RD-WWS-2)?
-- **Q-P34-6:** which parts have no known-good material at all, and so cannot be judged this way?
+- **F-P34-1 — The seed holds: the eyes already wear the Genesis 9 picture.** On the test copies of the new character, the six eye meshes are bound to `Eye_Natural` with a Genesis 9 colour picture supplied by the mesh. Confirmed by reading the bindings. The nails are bound to `Nail_Natural` with no picture; teeth and gums to `Teeth_Natural`; the tongue to `Tongue_Natural`.
+- **F-P34-2 — The eye picture fits the eye meshes.** Each eye is three meshes (sclera, iris, pupil) sharing one picture, both eyes side by side in its upper half. The UV points of all six land on the painted eyes. There is no cornea shell. Confirmed on the overlay.
+- **F-P34-3 — The Genesis 9 nail picture does not fit the nail mesh, but the body's own nail tile does.** The nail mesh's layout is the new body's nail tile (twenty islands). The colour the body project carried there is patchy, so it is carried again. Confirmed on two overlays.
+- **F-P34-4 — The Genesis 9 mouth does not fit.** Our teeth and gums are the earlier mesh and fit the library's own teeth picture; the tongue has no picture. Confirmed on two overlays.
+- **F-P34-5 — What the set holds for these parts:** fifteen eye colour pictures, most with a normal map; nail colour, roughness, specular and scatter, with a detail normal; a mouth set; lash pictures made for its own lash cards. Read from the folder; the encodings are not checked.
+- **F-P34-6 — The dark eye, as recorded.** Since October the eye draws very dark in Studio and right in a stock USD viewer. Raising the eye's scatter reached the app and changed nothing seen. The lips, on the same master, draw right. On 2026-12-14 the platform measured that the eye instances hold their own reach (2 mm), so the skin's missing reach, found the same day, is not the eye's fault. Read in the platform's records; not re-measured here.
+- **F-P34-9 — The master under the eye may change after this phase judges it.** The platform's skin phase measured, the same day, a rebuilt Subsurface master (its own slab with a scatter profile) that keeps more fine detail and is steadier. The lead's look at it is still owed. If he passes it, the asks doc to the library will ask for that rebuild, and the eyes, teeth and tongue wear the same master. How they draw on it was not tested. Told to this session by that phase's live session, 2026-12-14; not read in its doc. **So an eye judged here is judged on today's master, and is looked at again if the master is rebuilt.**
+- **F-P34-7 — The library's Unreal look view cannot judge these parts today.** It draws the new body, its hair and its eyes in plain colours, and leaves the other parts out. Read in `strands.py`.
+- **F-P34-8 — Seed corrections.** F-WWS-13 said the teeth's fit on the new mesh was unchecked: it fits. F-WWS-16's three unknowns are answered by F-P34-5 and F-P34-7. Nothing was rendered in discovery either.
 
-## Notes
+## Open questions
 
-- The seed's table of what each part wears today is F-WWS-13. Nothing in it was rendered.
+| Id | Question | State |
+|---|---|---|
+| Q-P34-1 | What does the Genesis 9 set hold for eyes, nails and mouth? | answered, F-P34-5 |
+| Q-P34-2 | Does the look view draw these parts? | answered, F-P34-7: no; 34.1 builds it |
+| Q-P34-3 | What is the reference? | closed, RD-P34-3 |
+| Q-P34-4 | Does the eye picture fit, and what does the article do with it? | answered, F-P34-2; the look is click 1 |
+| Q-P34-5 | Where is the line with the platform's skin phase? | closed, RD-P34-1, agreed by that session |
+| Q-P34-6 | Which parts have no known-good material? | answered: the mouth (F-P34-4); lashes and brows keep the character's own pictures |
+| Q-P34-7 | Is the dark eye the library's or Studio's? | open; it is click 1's sentence and step 34.2's work |
 
 ## Discovery Log
 
-_(numbered passes accrue here: examined → finding → decision / hypothesis / open question)_
+**Pass 1 (2026-12-14, `ML_R_Status`).**
+- *Examined:* the seed research; `AI_WorkingAgreement.md`, `CoreMechanisms.md` (whole), `LOCAL_DELTAS.md`; `LCDSchema.md` §Base colour map and `MasterSet.md` on the eye; Learnings Unreal U11, U12; Phase33 (whole) and its local probe's README; Phase32's look view; the research of 2026-12-11; the platform's skin phase doc and its dark-eye report, read in place; the new character's files; the Genesis 9 folders.
+- *Probed:* the part meshes' UVs against each candidate picture (five overlays).
+- *Learnings read:* Unreal (U11, U12, U16, U24 by heading). Blender and MaterialX entries were not needed for a Brief; execute reads them when it carries the nail pictures.
+- *Grep for this phase's name in the tree:* only the planning docs.
 
 ## Discovery Status
 
-- **Passes captured:** —
-- **Current working direction:** —
-- **Open decisions:** —
-- **Checks to carry forward:** —
+- **Passes captured:** 1.
+- **Current working direction:** the eye first, because its picture already fits and its fault is the oldest; then nails; then the whole head together.
+- **Seen by the lead:** nothing yet. Discovery rendered nothing.
+- **Open decisions:** none for the lead. RD-P34-2 and RD-P34-3 are discovery's calls, each marked *unless the lead says otherwise*.
+- **Checks to carry forward:**
+  - the working drive mounted, then the gate's baseline;
+  - the eye looked at again if the Subsurface master is rebuilt (F-P34-9); the platform's asks doc, when it arrives, is its own `/research`;
+  - row 8's test with two more local articles;
+  - the Genesis 9 pictures' encodings before any is bound.
 
 ## Execution Log
 
