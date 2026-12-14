@@ -1,6 +1,6 @@
 # Phase 34 — Known-Good Materials on the New Body
 
-**Status:** BRIEF READY (2026-12-14). Lane: `build`. Next verb: `/execute`.
+**Status:** IN EXECUTION (2026-12-14, `ML_P34_E1`). Lane: `build`.
 
 **Numbered 2026-12-14.** The lead opened it without naming a number (*"push and open discovery"*, RD-WWS-3). It takes the next unused one: 34.
 
