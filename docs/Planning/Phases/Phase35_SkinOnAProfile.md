@@ -1,6 +1,6 @@
 # Phase 35 — Skin on a Profile
 
-**Status:** BRIEF READY (2026-12-14). Lane: `build`. Next: `/execute`.
+**Status:** IN EXECUTION (2026-12-14, `ML_P35_E1`). Lane: `build`.
 
 **Numbered 2026-12-14** by the lead's `/discovery Phase35`, naming the platform's skin asks doc as its subject. No Roadmap entry held this work before; the number is the next unused one.
 
@@ -193,3 +193,15 @@ One click, at step 35.2. Step 35.1 has none: it changes no picture in any render
   - the platform's session told before the first builder edit, and at each push;
   - every thumbnail is stale after 35.1: say so in the handback, re-make before the next snapshot;
   - Q-P35-6 at the first render.
+
+## Execution ledger
+
+*`step · result · next`. Hashes are `git log`'s.*
+
+**Tree at the start (2026-12-14, `ML_P35_E1`, on the machine with Unreal):** `main` at the Brief's commit, clean, two commits ahead of origin (the seed and the Brief). The working drive mounted. The gate before any edit: 19 of 19 lanes PASS. The exporter check was not baselined for 35.1: nothing under `tools/conformance/` or `blender/addons/` imports the shared reader (grepped).
+
+| Step | Result | Next |
+|---|---|---|
+| **35.1** | The assembler writes `specular_weight_const` and `subsurface_radius_const` and each mapped multiply names its constant on `in2`; the shared reader takes the value by name, and still reads an article assembled before today (checked on the test skin's old file). `Skin_Neutral` and the local test skin reassembled: the only lines that moved are the two constants and the two `in2`. The reader returns 0.00241 and 1.0 for both, as before; the Unreal driver's material for both is equal before and after (compared as data, about 900 characters each, so not empty). The gate: 19 of 19 PASS, the same result set as the baseline. Contract: `LCDSchema.md` §Shine maps and its History; `SkinMaps.md`, the scatter row. | *push*, asked once (RD-P35-6); the platform's session told; *serve*, asked once. Every thumbnail's record is now stale (F-P35-3). |
+
+**Found at 35.1:** the assembler stamps every article `CC0-1.0`, so reassembling the local test skin rewrote its licence line. The line was set back by hand to what the local eye and nail articles carry. A local recipe has no field for it: a note for whoever next reassembles a local article.

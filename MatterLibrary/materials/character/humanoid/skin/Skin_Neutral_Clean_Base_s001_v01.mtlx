@@ -150,9 +150,12 @@
       <input name="default" type="float" value="1.0" />
       <input name="texcoord" type="vector2" nodename="shine_map_uv" />
     </image>
+    <constant name="specular_weight_const" type="float">
+      <input name="value" type="float" value="1.0" />
+    </constant>
     <multiply name="specular_weight_mapped" type="float">
       <input name="in1" type="float" nodename="cavity_map_tex" />
-      <input name="in2" type="float" value="1.0" />
+      <input name="in2" type="float" nodename="specular_weight_const" />
     </multiply>
     <output name="specular_weight_out" type="float" nodename="specular_weight_mapped" />
     <image name="scatter_map_tex" type="float">
@@ -168,9 +171,12 @@
       <input name="in1" type="float" nodename="scatter_map_gain" />
       <input name="in2" type="float" value="1.0" />
     </add>
+    <constant name="subsurface_radius_const" type="float">
+      <input name="value" type="float" value="0.00241" />
+    </constant>
     <multiply name="subsurface_radius_mapped" type="float">
       <input name="in1" type="float" nodename="scatter_map_factor" />
-      <input name="in2" type="float" value="0.00241" />
+      <input name="in2" type="float" nodename="subsurface_radius_const" />
     </multiply>
     <output name="subsurface_radius_out" type="float" nodename="subsurface_radius_mapped" />
   </nodegraph>

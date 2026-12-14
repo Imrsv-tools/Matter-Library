@@ -97,10 +97,18 @@ def read(path: Path) -> ArticleData:
                 bg = chain[0].find("input[@name='bg']") if chain else None
                 mapped = ng.find(f"multiply[@name='{i.get('name')}_mapped']/input[@name='in2']")
                 if mapped is not None:
-                    # Phase22: a mesh's map x the article's own value (in2): the cavity map x
+                    # Phase22: a mesh's map x the article's own value: the cavity map x
                     # specular_weight (22.2), the scatter map's factor x subsurface_radius (22.3);
-                    # each target's master applies the mesh's map itself
-                    art.shader[i.get("name")] = _floats(mapped.get("value"))
+                    # each target's master applies the mesh's map itself.
+                    # Phase35 (RD-P35-1): the value lives in `<input>_const`, read by name. An
+                    # article assembled before it wrote the number on in2 itself.
+                    if i.get("name") in art.consts:
+                        art.shader[i.get("name")] = list(art.consts[i.get("name")])
+                    elif mapped.get("value") is not None:
+                        art.shader[i.get("name")] = _floats(mapped.get("value"))
+                    else:
+                        raise ValueError(f"{path.stem}: {i.get('name')}_mapped names no "
+                                         f"{i.get('name')}_const and writes no number")
                 elif bg is not None and bg.get("value") is not None:
                     art.shader[i.get("name")] = _floats(bg.get("value"))
                 elif not chain and i.get("name") in art.ports:

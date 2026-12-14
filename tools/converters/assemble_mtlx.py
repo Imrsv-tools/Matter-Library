@@ -962,9 +962,13 @@ def assemble(spec: MaterialSpec) -> str:
     # specular_weight = the article's (OpenPBR's 1 when unset) x the map. No colour moves.
     if "cavity_map" in shine_maps(spec):
         _shine_image("cavity_map", "float", 1.0)
+        # Phase35 (RD-P35-1): a number a mapped multiply applies lives in `<input>_const`, a
+        # constant node a consumer reads by name (as `roughness_const`), never by position.
+        _node("constant", "specular_weight_const", "float",
+              value=("float", "value", 1.0 if spec.specular_weight is None else spec.specular_weight))
         sw = _node("multiply", "specular_weight_mapped", "float",
                    in1=("float", "nodename", "cavity_map_tex"),
-                   in2=("float", "value", 1.0 if spec.specular_weight is None else spec.specular_weight))
+                   in2=("float", "nodename", "specular_weight_const"))
         ng.addOutput("specular_weight_out", "float").setNodeName(sw)
 
     # Phase22 22.3 (RD-P22-18): the mesh's scatter map raises the scatter radius at thin parts:
@@ -977,9 +981,11 @@ def assemble(spec: MaterialSpec) -> str:
               in1=("float", "nodename", "scatter_map_tex"), in2=("float", "value", SCATTER_GAIN))
         _node("add", "scatter_map_factor", "float",
               in1=("float", "nodename", "scatter_map_gain"), in2=("float", "value", 1.0))
+        _node("constant", "subsurface_radius_const", "float",       # the article's reach, by name (RD-P35-1)
+              value=("float", "value", spec.subsurface_radius))
         sr = _node("multiply", "subsurface_radius_mapped", "float",
                    in1=("float", "nodename", "scatter_map_factor"),
-                   in2=("float", "value", spec.subsurface_radius))
+                   in2=("float", "nodename", "subsurface_radius_const"))
         ng.addOutput("subsurface_radius_out", "float").setNodeName(sr)
 
     # --- Opacity: source -> [cutoff threshold] -> out.
