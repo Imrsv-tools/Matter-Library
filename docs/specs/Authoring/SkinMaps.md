@@ -112,6 +112,28 @@ A body with several map tiles takes the same article on each face group, a pictu
 
 *Checked in Unreal: two generated chequers, one article, the picture sets the colour and the detail; a full picture set reads as a person's skin in Studio.*
 
+## What a skin's maker sets on the `Skin` master (Phase35, 2026-12-14)
+
+How a skin glows and keeps its pores in Unreal. **The start values below are the lead's pick**, from seven versions side by side in the platform's app (2026-12-14). The measurements are in research `261214_R_PlatformSkinOnAProfileAsks.md`, Passes 3 and 4.
+
+**Set per skin, in the article and its pictures:**
+
+| What | Where | Note |
+|---|---|---|
+| **How far light spreads** (the reach) | the article's `subsurface_radius`; on a skin with a scatter picture, the recipe's number lands in `subsurface_radius_const` | 2.41 mm on Neutral and Fitzpatrick I to III, 1.835 mm on IV to VI. The scatter picture multiplies it (up to ×5 at the ear's rim). The product is capped at 12.05 mm: a longer reach draws as that. |
+| **The highlight** | the article's roughness and its roughness picture | The master draws one highlight. The profile's own two highlight roughnesses and their mix change nothing on it: do not tune them. |
+| **The relief** | the normal picture itself | The master has no strength for it, so make it right in the picture. **This master blurs less than `Subsurface`, so the same picture shows stronger relief.** No number for the right strength has been measured. |
+
+**Shared by every skin, in the profile `SSP_Matter_Skin`** (constants in `build_masters.py`; changing one changes all skins):
+
+- **Tint, 0.5: the share of the light that is blurred.** Lower keeps more fine detail (on one cheek 0.35 → 4.00, 0.5 → 3.63, 0.65 → 3.30). For a softer skin go toward 0.65, the other version the lead liked. *(The builder states the un-blurred share, 1 minus this.)*
+- **The colour ratio of the spread, `1, 0.351, 0.226`.** An article's own `subsurface_radius_scale` is not drawn by this master in Unreal.
+
+**Limits, as of 2026-12-14:**
+
+- **One profile, so one colour ratio.** Fitzpatrick IV to VI state `1, 0.373, 0.185` and draw with the lighter skins' ratio. *(Todo: a second profile, which the article names; RD-P35-4.)*
+- **An ear lit from behind has not been judged on this master**: the library's view shows no glow there on either master.
+
 ## One subject's set at 8K — **Built** (Phase24, 2026-11-01)
 
 One person's complete set stands beside the 18 skins: **`Skin_Tone34_Clean_Base_s001_v01`** (a measured tone between III and IV; the Variant names the tone, never a person, RD-P24-8) and **`Nail_Tone34_…`**, judged against a scanned reference skin on the same body in the library's Unreal look view (the reference is research only and never ships, RD-SKM-2, RD-P23-10; the lead at click 2: *"C is fine"*).
@@ -228,6 +250,7 @@ The probe's sheet is a diagnostic. Published pictures of skin show the face and 
 - 2026-10-14 — drafted from the research's Passes 1–6 and rulings RD-SKM-1 to RD-SKM-6 (lead-directed quick fix, RD-SKM-6).
 - 2026-10-20 — in force (Phase21 21.3): the *Proposed* marks settled as built and seen; the article question answered (RD-P21-1), the lips (RD-P21-2), the calibration (RD-P21-3), the atlas size (RD-P21-5); the CC BY line corrected (F-P21-6); the six-maps-are-one finding (F-P21-10), Storm's colour space (F-P21-9), and how the maker is run.
 - 2026-10-26 — *Authored on the body, baked per layout* (the lead's ruling on OMF's ask): the rule, the makers' six hm08-atlas inputs as a Todo, and a contributor's painted picture accepted as bound to its layout; *Beyond Colour* marked un-parked (lead-directed quick fix).
-- 2026-12-14 — **Todo: what a skin's maker sets on the `Skin` master** (Phase35; the platform's ask, research `261214_R_PlatformSkinOnAProfileAsks.md` Q-SOP-3): the profile's reach, its un-blurred share, its two highlight roughnesses and their mix, and the strength a skin's normal picture is made to (less blur shows more relief). Owed once the lead has picked the numbers on the delivered master; a skin whose colour ratio or un-blurred share differs needs a profile of its own.
+- 2026-12-14 — *What a skin's maker sets on the `Skin` master*: the section written, on the lead's pick of the start values; it answers the Todo below.
+- 2026-12-14 — **~~Todo~~ (answered the same day, but for the second profile): what a skin's maker sets on the `Skin` master** (Phase35; the platform's ask, research `261214_R_PlatformSkinOnAProfileAsks.md` Q-SOP-3): the profile's reach, its un-blurred share, its two highlight roughnesses and their mix, and the strength a skin's normal picture is made to (less blur shows more relief). Owed once the lead has picked the numbers on the delivered master; a skin whose colour ratio or un-blurred share differs needs a profile of its own.
 - 2026-10-27 — *Shine maps* (Phase22 22.4): the roughness, relief, cavity and scatter maps, one set for every tone, and the skin's coat dropped (RD-P22-17); *colour only, for now* struck.
 - 2026-10-27 — *Pigment, not paint* and *Several skins per tone* (Phase23 23.2–23.3): the pigment maker, the borrowed response, the placed face, the albedo ceiling, three structures per tone; *the six maps are one picture* marked Drift.
