@@ -98,8 +98,10 @@ A wireframe set or clickable mockup the lead will **walk**, then delete or promo
  your head (no plan doc), make the change, then:
  - **⛔ INFRASTRUCTURE / BUILD-PATH CHANGE — a third branch, and neither of the two below fits it.** Nothing is visible in a UI, and **a green compile proves nothing whatsoever, because the pipeline IS the subject**: the build succeeding is the thing under test, not evidence about it. **Assert the ARTIFACT AND THE EFFECT** — what the built artifact *contains*, what the running thing *answers*, and that **the path you did NOT intend to change is byte-for-byte unaffected.** Then **name the command that would have caught it.** **When the effect is a live machine** (a server, DNS, a firewall), write the acceptance evidence — what exists, where, verified how and when — to the project's live-state home (`LOCAL_DELTAS.md` names it), not only to the commit message. ⚠ Read literally without this branch, such a change routes to *"non-observable ⇒ the compile IS sufficient"* — **which is exactly the state in which a silently repointed production image is live and invisible.**
  - **⛔ THE TARGET CANNOT RUN ON THIS MACHINE** (an engine, a device, a consumer's app) — a fourth branch. **(a)** Prove structurally that the path you did NOT mean to change is unchanged (a recorded call trace, a generated artifact diffed). **(b)** Write **built, not run** in the commit subject and in every doc line that describes the change. **(c)** Name the exact run, and the machine, that proves the rest — and if that run publishes something others pin, record it as owed where that machine will look. A stand-in proves what your code asks for and nothing about what the absent system does: it is built from somebody's report, so give it a case for each behaviour the report does not settle, the opposite of the report included.
+ - **A READER of outside data that feeds a generated doc:** prove it on the reader, before against after, on one snapshot. Regenerate the doc only if it was made from that snapshot; otherwise the re-make is recorded as owed, with why.
+ - **A REMOVAL:** before deleting, grep the tree, tests included, for each removed thing's bare name — a path joined from parts hides its folder, and a test that is already red cannot tell you that you broke it.
  - **User-observable change** (visible / clickable / runtime — and **most Quick Fixes are
- visual in-app issues**): a green build is necessary but **NOT sufficient.** Build, then
+ visual in-app issues**): a green build is necessary but **NOT sufficient.** **Where a running service imports the edited code, restart it and prove it is CURRENT, not just up** (`execute_live.md` §BUILD). Build, then
  **open the page yourself and click the thing**, and **hand the lead the exact steps** ("open
  a new article → the title field should accept text") so they can confirm at a glance.
  **The lead's verdict that it's fixed — and fixed COMPLETELY, not half — is the gate.**
@@ -124,6 +126,8 @@ A wireframe set or clickable mockup the lead will **walk**, then delete or promo
  **No Claude co-author trailer** (your authorship only — the project states this once, centrally;
  see `.claude/CLAUDE.md` §Git). **No Roadmap entry, no `Snapshot_*`, no stage-5 close ceremony.**
  (When the fix came from a GH issue, the close uses `✅ Issue #<n>` instead — see the next section.)
+ A sweep the lead asked to have written down leaves one dated record in `docs/Planning/Research/`, named in its last commit.
+7. **Hand back in the five beats** (`AI_WorkingAgreement.md` §The handback) — the commit's SHA under `Completed`, and a `▶`.
 
 ## When the Quick Fix came from an Issue (close it out)
 

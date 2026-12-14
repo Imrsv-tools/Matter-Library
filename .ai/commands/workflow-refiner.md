@@ -62,6 +62,7 @@ Memory: each project has its **own** session-memory namespace. Durable behaviora
 
 ## When feedback arrives (the loop)
 
+0. **Measure upstream first** — fetch its clone, then `git rev-list --count <the SHA in AGENTS.md §Heritage>..origin/main`. Behind → carry up what an earlier drain landed only here, re-sync, and triage against the new text: it may already hold the fix, or have overruled it.
 1. **Restate + verify** each item against the live tree/code (don't accept the diagnosis on faith).
 2. **Triage** each: implement (replace-or-add) / decline / generalize / note-not-worth-weight (one-line reason) — weight-gate every add; promote any dead-weight signal into `_RefinementBacklog.md`.
 3. **Act** — edit the command/process doc; test any tooling change with a probe.

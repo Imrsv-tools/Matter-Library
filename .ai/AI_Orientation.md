@@ -43,7 +43,7 @@ Matter-Library/
 │   └── commands/                           # the VERBS you invoke
 │       ├── howdy.md
 │       ├── LOCAL_DELTAS.md                  # where this project diverges from upstream — READ THIS
-│       └── research·discovery·plan·execute(+_test,_repair,_close,_highrigor)·quick-fix·peer-review·retro·issue-create·workflow-refiner
+│       └── research·discovery(+_measure)·plan·execute(+_look,_workers,_live,_test,_repair,_close,_highrigor)·quick-fix·peer-review·retro·issue-create·oversee·workflow-refiner
 ├── Methodology/                            # Durable tier — the carried AgenticEngineering blueprint
 ├── docs/                                   # Durable tier — planning + product/spec home
 │   ├── specs/                               #   the product contract (architecture, ontology, contract, distribution, tooling)
@@ -79,7 +79,7 @@ Matter-Library/
 - `docs/CodingStandards.md` — how code is written here. **A stub, deliberately empty.**
 - `docs/ToolingConventions.md` — where scripts, fixtures and CI entry points live.
 - `docs/NamingConventions.md` — the filename grammar, scale tags, casing and id series. **Active.**
-- `docs/CoreMechanisms.md` — problems already solved, each with the code to copy; **read whole by every verb.** **Empty until a close adds its first row** (re-synced 2026-11-01).
+- `docs/CoreMechanisms.md` — problems already solved, each with the code to copy; **read whole by every verb.** A close adds its rows.
 - `docs/Learnings/<Domain>/` — what the technology did that surprised us. One folder per domain that has paid for a lesson here.
 - `Methodology/AgenticEngineering_Workflow.md` — the canonical Workflow Cycle.
 - `Methodology/AgenticEngineering_DocumentationMap.md` — which doc owns what.

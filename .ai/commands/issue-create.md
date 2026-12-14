@@ -26,7 +26,7 @@ failing opaquely.
 
 > **gather → draft → SHOW the exact command → wait for explicit confirmation → run.**
 
-**⛔ FILING A BATCH — a close's deferral ledger, a discovery's findings — IS ONE CONFIRMATION, NOT N.** This doc's worked example is a **single** issue, so the batch shape had no guidance and the per-invocation reading is the natural one. **Draft all of them, show TITLES + LABELS AS A TABLE plus the bodies' shape and one script path, and ask ONCE for the set.** Do **not** ask per issue: a close filing five issues would spend five round trips at exactly the point the lead is least interested in ceremony. *(`execute.md` already says the filing is lead-gated and should be confirmed "as a one-liner up front or at the checkpoint" — which is this shape — but it says so in the doc you are NOT reading at the moment you file.)*
+**⛔ FILING A BATCH — a close's deferral ledger, a discovery's findings — IS ONE CONFIRMATION, NOT N.** *(A deferral the lead has already ruled on, in words its body quotes, needs none — it is filed and its command shown in the close's handback: `execute_close.md` §Running it.)* This doc's worked example is a **single** issue, so the batch shape had no guidance and the per-invocation reading is the natural one. **Draft all of them, show TITLES + LABELS AS A TABLE plus the bodies' shape and one script path, and ask ONCE for the set.** Do **not** ask per issue: a close filing five issues would spend five round trips at exactly the point the lead is least interested in ceremony. *(`execute.md` already says the filing is lead-gated and should be confirmed "as a one-liner up front or at the checkpoint" — which is this shape — but it says so in the doc you are NOT reading at the moment you file.)*
 
 Never run `gh issue create` without showing the lead the literal command first and getting
 an explicit go-ahead. No "I'll just file it." A casual "sounds good" about the *content*
@@ -60,7 +60,8 @@ not state them.
      context, and — when it came up mid-work — a one-line "surfaced while doing X" note.
      **⛔ Re-read every cited source line NOW, at filing time** — a finding carried from an
      earlier pass is a hypothesis, and one filed against another project's tracker is the
-     most expensive place for it to be wrong. *(A "missing field" drafted as a defect was
+     most expensive place for it to be wrong. **In an ask to another repository, what you HAVE
+     is written apart from what you WILL make, each thing you have with its path or commit.** *(A "missing field" drafted as a defect was
      by design: the code comment at the cited site said so, and was read only while drafting);*
    - **labels — auto-suggest, show in the confirm step, fire with `--label`.** The project
      tracker's label vocabulary is **`docs/ToolingConventions.md`

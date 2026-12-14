@@ -15,7 +15,7 @@
 | A **real, localized defect in an already-DONE-and-committed step** (often one whose parity test was green-but-premise-wrong), surfaced by the smoke or a closing gate | **Verified-repair loop**, below. Not a derail, not a deferral. |
 | The work itself is **wrong / can't localize / fixes keep spawning fixes** | **Derailed — whack-a-mole**, below. |
 | The **committed work PASSED ITS OWN GATES** and the failure sits in a layer the unit did not author | **Derailed — premise-invalid / scope-extends**, below. **KEEP THE COMMITS.** |
-| The defect is **genuinely unrelated** to this phase | a **deferred GH issue** (the `DEFER:` note — `execute.md` §Doc-write routing). Not your defect. |
+| The defect is **genuinely unrelated** to this phase | a **deferred GH issue** (the `DEFER:` note — `execute.md` §Keep the lead oriented). Not your defect. |
 | The crash **matches a known pre-existing issue** (`source:preexisting`) | Neither a derail nor your defect. Find the OPEN ticket (`gh issue list --label source:preexisting`, or search the symptom) and post your fresh forensics (symbolicated callstack, repro) as a **comment on it**. Do **NOT** spin up a parallel `Troubleshooting/` doc, and do **NOT** roll back. |
 
 ---
@@ -49,7 +49,7 @@ Then continue to the handback (`execute.md` §Handback). If it's broad / whack-a
 
 ## ⛔ Root-cause EMPIRICALLY — don't spiral on static reads
 
-**⛔ WHEN A NEIGHBOURING GATE REDS AFTER A FIX, ATTRIBUTE IT BY MEASUREMENT — REVERT THE ONE FILE, REBUILD, RE-RUN. RUN-ORDER ARGUMENTS AND *"IT MUST BE PRE-EXISTING"* ARE REASONING, AND REASONING LOSES.** *(A handback reasoned from run order that a red in an untouched subsystem was pre-existing-and-newly-visible, and flagged it unattributed — a careful, plausible, wrong conclusion. The lead said "run the rebuild-and-compare now"; a two-by-two revert table showed the fix DID cause it. A production hook had been reading a value that was correct only because of the bug being fixed.)* ⚠ Pairs with `execute.md`'s verify-before-edit row on fixing a bug other code depends on — that one fires **before** the edit, this one **after** the red.
+**⛔ WHEN A NEIGHBOURING GATE REDS AFTER A FIX, ATTRIBUTE IT BY MEASUREMENT — REVERT THE ONE FILE, REBUILD, RE-RUN. RUN-ORDER ARGUMENTS AND *"IT MUST BE PRE-EXISTING"* ARE REASONING, AND REASONING LOSES.** *(A handback reasoned from run order that a red in an untouched subsystem was pre-existing-and-newly-visible, and flagged it unattributed — a careful, plausible, wrong conclusion. The lead said "run the rebuild-and-compare now"; a two-by-two revert table showed the fix DID cause it. A production hook had been reading a value that was correct only because of the bug being fixed.)* ⚠ Pairs with `execute.md`'s verify-before-edit row on editing an existing function — that one fires **before** the edit, this one **after** the red.
 
 **A NEGATIVE log grep is evidence only at the marker's VERBOSITY.** Before concluding a code path did NOT fire from log absence, check the log line's level — a line below the run's active verbosity never appears, so its absence proves nothing (a "never fired" claim once shipped while it had fired 345× at a suppressed level — and WAS the root cause). `execute_test.md` §Can this gate FAIL?'s Log-level rule covers markers you WRITE; this covers the pre-existing line you grep.
 
@@ -78,7 +78,7 @@ Walk these in order. Each row exists because reactive per-control patching ran p
 
 - **When the lead is co-driving (`⚠human-codev` iteration):** **batch all root-caused fixes into a single rebuild per cycle** (each rebuild is 2–4 min of the lead waiting), keep the live defect state in the `Troubleshooting/` doc, and update the Resume block **ONCE at the actual suspend**, not per cycle.
 - **A repair that crosses a suspend** (multi-iteration, context exhausted mid-repair): WIP-commit the validated-so-far slice as **`WIP [P<NN>.<step>] repair-partial`** (diagnostics still in is fine — note them) so the resume keys off a SHA. Leaving it on disk is sanctioned **only** with a `Troubleshooting/` doc + a Resume block naming **every** uncommitted file.
-- **Context ceiling interaction:** the ~400k architecture-ceiling (`execute.md` §STRENGTHEN, the drive-to-done rule) does **NOT** gate executing a fix you have **already fully root-caused**. If the diagnosis is complete and the change is mechanical, **DO IT.** Citing the ceiling to defer a known one-liner is a misuse of the rule as cover. But the repair loop's stop-loss above **does** bind: a non-converging repair (≈3 failed attempts) or context ≥400k means an **unbounded repair IS the derail signal** — stop and hand the decision up, don't keep coding into it.
+- **Context ceiling interaction:** the architecture ceiling (`execute.md` §STRENGTHEN 4: the meter's ~600k, ~400k without one) does **NOT** gate executing a fix you have **already fully root-caused**. If the diagnosis is complete and the change is mechanical, **DO IT.** Citing the ceiling to defer a known one-liner is a misuse of the rule as cover. But the repair loop's stop-loss above **does** bind: a non-converging repair (≈3 failed attempts) or context past that ceiling means an **unbounded repair IS the derail signal** — stop and hand the decision up, don't keep coding into it.
 
 ---
 

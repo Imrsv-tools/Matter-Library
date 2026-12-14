@@ -9,4 +9,5 @@ Each skill in `.agents/skills/` runs its matching procedure in `.ai/commands/`. 
 | Grep, Glob or Read | Use `rg`, `rg --files` and direct file reads on the relevant paths. |
 | A question for the lead | Use the available question tool or ask in chat. Preserve the command's choices and decision point. |
 | Entering and leaving plan mode | Follow the high-rigor plan's preflight, then keep the investigation read-only and draft outside the repo. Present the plan at step 4 and follow steps 5–6 to append it to the phase record and commit. Implementation belongs to `$execute`. |
-| A fresh session at retro | Ask at the handoff point in `retro.md`. On approval, use a fresh Codex thread rooted here unless the lead names another agent. If the client cannot start it, give the lead the title and exact first prompt, e.g. `$execute 17`. |
+| A fresh session at retro | Follow step 0 in `retro.md`, which owns when to ask and the Codex launcher. Use a fresh Codex thread rooted here unless the lead names another agent. If the client cannot start it, give the lead the title and exact first prompt, e.g. `$execute 17`. |
+| An `evidence-reader` or a worker | Any read-only helper, or a sub-agent. With none, do the part in this session and say so. |

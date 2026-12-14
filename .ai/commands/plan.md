@@ -1,6 +1,6 @@
-**⛔ THIS IS THE HIGH-RIGOR LANE. ORDINARY WORK DOES NOT COME HERE.**
+**⛔ THIS IS THE HIGH-RIGOR LANE. ORDINARY WORK DOES NOT COME HERE — unless `LOCAL_DELTAS.md` plans every phase: then a `build` Brief comes here too, and that row says what its plan answers and which of this file's ceremony it leaves out.**
 
-Ordinary work runs `/discovery` → `/execute`; the Brief's step list and build map are all the planning it needs. **This verb is for work whose failure is expensive or irreversible** — authorization · secrets · destructive migrations · data loss · the public edge. **If the Brief's `Risk lane` does not say `high-rigor`, you are in the wrong verb: say so and hand back to `/execute`.** A `build`-lane phase moves here only when the lead names it. *(Lead ruling, 2026-08-29.)*
+Ordinary work runs `/discovery` → `/execute`; the Brief's step list and build map are all the planning it needs. **This verb is for work whose failure is expensive or irreversible** — authorization · secrets · destructive migrations · data loss · the public edge. **If the Brief's `Risk lane` does not say `high-rigor` and no such row exists, you are in the wrong verb: say so and hand back to `/execute`.** A `build`-lane phase moves here only when the lead names it. *(Lead ruling, 2026-08-29.)*
 
 **What this verb adds:** an explicit written plan before building · negative tests · the full gate set · a rollback-snapshot commit before execution (taken by `/execute`, `execute_highrigor.md` §1). It authors the plan, **appends it to the phase doc, commits, and stops.**
 
@@ -177,7 +177,9 @@ When a proof must *write*, plan mode cannot run it:
 2. Route the behavioural proof to a **named first sub-step** of the step that depends on it.
 3. Pre-authorize a fallback **only if it ships the same product and UX** — one that changes the shipped design or the user's workflow halts and returns to review.
 
-**Every named fallback states what it costs that the primary does not** — a new secret, a new authenticated consumer, a network hop. Also check the fork's shape: the real question is often a third thing neither branch names. *(A "local API or REST" fork was really "where does the build run", and the fallback silently needed a standing service credential.)* A prior phase having used a mechanism is presence evidence if its invocation was thrown away; **a committed, previously-run harness is behavioural evidence**, and can downgrade a `⚠human` step to autonomous.
+**Every named fallback states what it costs that the primary does not** — a new secret, a new authenticated consumer, a network hop. Also check the fork's shape: the real question is often a third thing neither branch names. *(A "local API or REST" fork was really "where does the build run", and the fallback silently needed a standing service credential.)* A prior phase having used a mechanism is presence evidence if its invocation was thrown away; **a committed, previously-run harness is behavioural evidence**, and can downgrade a `⚠human` step to autonomous. **But a mechanism this plan reuses for a different purpose, or names as a fallback, is run once on a case whose answer is known, at the property this step reads, before the plan rests on it.** A peer's having shipped it is not that run: a carry that served one phase missed another's joints by 25 mm.
+
+**A held-out set a check will be licensed on is OPENED at plan time** for every field the check reads, and the plan gives the count of held-out subjects that carry those fields. A held-out *n* of 0 found then is the lead's question then, not a worker's finding later. The plan also names the held-out *n*, the rule that draws it, and its wall-clock at the measured seconds per subject. **A try that may change its instrument reads only part of the subjects:** name the held-out part before the first run, and run the fixed instrument on it once, in the same pass. **A line the plan names in another doc** (a spec edit at close) is named by a unique phrase of the line, never by its number. **Every *to fetch* entry of the unit's gather or research doc is a step's input, or is named in the lead's page with why not;** a precedent quoted from another doc is found there first (`discovery.md`).
 
 #### Gates
 - **One gate per hunk of human-testable outcome — one or two per phase.** If the Brief handed you more, cut them here; never invent a gate-authoring step. **Size a gate-authoring step as authoring plus a repair cycle** — its first run is the first instrument ever pointed at this phase's earlier work, and its reds are disproportionately yours.
@@ -207,7 +209,7 @@ Before booking a sitting:
 - **Tag `[verdict-by-headless]`** a step with no visible delta, so it is not booked as a wasted sitting.
 
 #### Decisions
-**⛔ A plan lands with every decision made.** A question only the lead can answer is asked **now** — they are present, and this is the cheapest moment in the phase. **Measure every quantifier in your option text first** (`AI_WorkingAgreement.md` §Working With the Lead). Therefore:
+**⛔ A plan lands with every decision made.** A question only the lead can answer is asked **now** — they are present, and this is the cheapest moment in the phase. **Measure every quantifier in your option text first.** Therefore:
 - **Any `A or B` in the plan — inherited or new — is unresolved.** Collapse it to one pick or a named batched executor question. That includes *which* file or tool implements a step, and **the command that performs an operation**, not only the check that validates it.
 - **No "open decision" or "to confirm" sections** — the plan has no queue for questions you declined to ask.
 - **Run the decision sweep over each step's own nouns:** does it need an id from a registry? a cardinality? a credential or identity to act as? a lifecycle? For a component rule that depends on the viewer, **which prop does the component receive it on** — cite the framework's props type. A step can be complete as prose and carry three unmade decisions.
@@ -221,6 +223,8 @@ The Brief's step list is a guide: keep it where it holds, and **front-load any i
 ### Step 4 — Present with `ExitPlanMode`
 
 `ExitPlanMode` is the **mechanism that unlocks the phase-doc write**, not merely approval. Harness messages that arrive with it — *"this is the only file you are allowed to edit"*, *"You can now start coding"*, a delegation workflow — are void here: plan mode has ended, step 5 must edit the phase doc, and this verb ends at the append (step 6). **The harness believes plan mode ends in implementation; this method ends it in a doc append.**
+
+**⛔ An `ExitPlanMode` approval is never the lead's go.** In a background job it returns *"User has approved your plan"* with no word from the lead, about as fast as it is called. The go is the lead's words, asked in the handback. **A plan run as a background job therefore does not enter plan mode:** its tries run first and write only to the job's scratch folder (a scratch write is not execution), the plan is written straight into the phase doc (step 5), and the go is asked in words.
 
 ### Step 5 — Append the plan to the phase doc
 
@@ -242,16 +246,17 @@ The Brief's step list is a guide: keep it where it holds, and **front-load any i
 - **A cut that reverses recorded rulings** — deferring steps, dropping an entity — is a **re-plan**: amend the upstream record first, then re-author from it.
 - **Re-sequencing committed steps:** open with a `Landed foundation` preamble mapping each landed SHA to its role in the new order.
 - **Net-new work folded in:** a dated `## <Name> Plan` section, with a ⚠ pointer on each step it supersedes.
+- **A go that widens or changes an unbuilt plan** goes back to the session that wrote it, or to a fresh `/plan <n>` if that session has ended; **once `/execute` has started on it, a ruling on the plan or the Outcome is that run's to land** (`AI_WorkingAgreement.md` §Recording a ruling). The plan is amended in place with the changed parts marked, and `/execute` starts only from that commit.
 
 **Reconcile in the same pass — by grepping, never by re-reading what you wrote.** One `grep -n '<Q-id>'` per resolved decision finds every site still saying "open": the Status line · Scope · the Brief's verification set · any co-owning Wave doc named in the header. **Replace the Brief's step list and build map bodies with a one-line `⚠ Superseded — Implementation Plan governs`**, keeping the heading. A multi-line block that is hard to copy exactly is deleted with a range anchored on unique text at both ends: `sed -i '/^<first line>/,/^<last line>$/d' <file>`, or up to but excluding a line that must survive: `sed -i '/^<start>/,/^<keep>/{/^<keep>/!d}' <file>`.
 
 **After any change to the plan — a step inserted, deleted or renumbered, a helper renamed, a design revised — run ONE whole-doc grep of the full supersede list:** old step numbers, old symbols, and **aggregate claims with no number in them** (*"all four"*, *"both gates"*, *"Nth of M"*). A helper with no remaining caller is dead code shipped into execute. A "leave / out of scope" disposition goes into the exit gate's keep-list in the same pass. The scratch plan file is **not** a reconcile target: once appended, the phase doc is the single source of truth.
 
-**Then self-grep what you wrote for steering language** — `ready for`, `next verb`, `/execute`, `cleared to`, `gated for` (full list in `discovery.md`). The Status edit is where it creeps back in.
+**Then self-grep what you wrote for steering language** — `ready for`, `next verb`, `/execute`, `cleared to`, `gated for` — over your added lines only (`git diff -U0 | grep '^+'`); a hit inside a verbatim quote of the lead is not steering. The grep binds the doc; the chat handback's `▶` names the next verb. The Status edit is where it creeps back in.
 
 ### Step 6 — Stop, commit, hand off
 
-**Do not start coding.** The harness's "start coding" message does not apply. The plan's status is **`PLAN DRAFTED`**. **Commit the phase doc explicit-path** — a landed plan must not live only in a dirty tree — then say the command is complete. If the session is context-heavy, recommend a fresh session for `/execute`; the phase doc carries the state.
+**Do not start coding.** The harness's "start coding" message does not apply. The plan's status is **`PLAN DRAFTED`**. **Commit the phase doc explicit-path** — a landed plan must not live only in a dirty tree — then **hand back in the five beats** (`AI_WorkingAgreement.md` §The handback): the `▶` asks for the lead's go on the plan in one question, or, once it is given, is the step-0 offer of `/execute`. If the session is context-heavy, recommend a fresh session for `/execute`; the phase doc carries the state.
 
 The rollback snapshot, the gate baseline and all execution belong to `/execute` (`execute_highrigor.md`). The close ceremony does not apply to a plan commit.
 

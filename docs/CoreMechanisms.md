@@ -1,6 +1,6 @@
 # Matter Library — Core Mechanisms
 
-**Status:** Active. Empty until a phase solves a problem a later phase will meet — **correct while empty.**
+**Status:** Active.
 
 **⛔ Read this WHOLE before designing anything that is shown, moved, edited or written** — every verb,
 every run, up front. **Every row is a problem this project has already solved.**
