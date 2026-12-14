@@ -106,7 +106,7 @@ Step 1 removes the ugliness. It does not make skin look real: clean skin reads a
 | Id | Question | Recommendation |
 |---|---|---|
 | **Q-SNB-2** | Is the new mesh complete enough to start making skins, and who makes them: this library or the body's own project? | Start after *Skin on Six Tiles*; the method can live where the body is. |
-| **Q-SNB-4** | Which pictures are the *"temp images"* the new eyes come from? The new character carries one stand-in eye picture of its own; that is the likely meaning, not confirmed. | Ask when the eye work opens. |
+| ~~**Q-SNB-4**~~ | ~~Which pictures are the *"temp images"* the new eyes come from? The new character carries one stand-in eye picture of its own; that is the likely meaning, not confirmed.~~ | **Answered 2026-12-14:** the Genesis 9 pictures, as the known-good test set; ruled in [`261214_R_WhereWeStand.md`](261214_R_WhereWeStand.md) RD-WWS-1. |
 
 ## Status
 
@@ -114,4 +114,4 @@ Step 1 removes the ugliness. It does not make skin look real: clean skin reads a
 - **Direction:** clean skins are in; strand hair next, six-tile skins after.
 - **Ledger:** P37 (the new skins), M16 (strand hair), M17 (the retired skins).
 - **Not run:** any Unreal or Studio look; how Storm draws strands; six articles per skin in the platform.
-- **▶ Next:** new eyes (Q-SNB-4); our own skins for the new body (Q-SNB-2). Phase32 and Phase33 closed and pushed 2026-12-11.
+- **▶ Next:** the character chain proven with known-good Genesis 9 materials first ([`261214_R_WhereWeStand.md`](261214_R_WhereWeStand.md) RD-WWS-1, which answers Q-SNB-4); our own eyes and skins for the new body after it (Q-SNB-2). *(Was: "new eyes (Q-SNB-4); our own skins for the new body (Q-SNB-2).")* Phase32 and Phase33 closed and pushed 2026-12-11.

@@ -127,6 +127,10 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 
 - `docs/Planning/Phases/Phase31_RigOnWindows.md`
 
+### Known-Good Materials on the New Body — RESEARCH *(added 2026-12-14 by `/research` on the lead's ruling RD-WWS-1; opening it is the lead's deliberate step)*
+**Outcome:** every part of the new character (skin, eyes, nails, teeth, hair) wears a material known to look good, and looks as good in Studio as that material does in its home tool; then the library's own eyes and skins can be made and trusted.
+- `docs/Planning/Research/261214_R_WhereWeStand.md` (Pass 4, RD-WWS-1)
+
 ### Parking lot — TBD
 **Outcome:** unsequenced ideas, kept so their intent survives (Don't Delete Spec Functionality).
 - Automated transformers (MaterialX → Blender / Unreal), after manual parity is proven. Parity-gate automation in CI. A Realm level above Domain. Texture storage beyond Git LFS (asset management, content-addressed pointers). Further engine targets. Personal saved variants, community scoring and contributor reputation (`docs/specs/Experience/Experience_MatterLibrary.md` §Future Layers). The planned roots in `docs/ToolingConventions.md` §Planned roots.

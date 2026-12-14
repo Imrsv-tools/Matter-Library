@@ -49,7 +49,7 @@ The gather for the asset tooling's asks is [`261114_R_AssetToolingAllAsks.md`](2
 
 - **The asset tooling's five**, less the one ruled: variation across thousands of pieces · a tiled wall as matter or assembly · port ranges at conformance · sheets on a one-sided master (asked 2026-10-11, never ruled). All in ATA F-ATA-3.
 - **Q-SNB-2:** is the new mesh complete enough to start skins, and who makes them: this library or the body's own project?
-- **Q-SNB-4:** which pictures are the *"temp images"* the new eyes come from?
+- ~~**Q-SNB-4:** which pictures are the *"temp images"* the new eyes come from?~~ Answered by RD-WWS-1 (Pass 4): the Genesis 9 pictures.
 - **Q-TDM-3** and the look at the 3D-mapping probe ([`261103_R_3DMapping.md`](261103_R_3DMapping.md)), open since 2026-11-03. It may be moot now that skin making moved.
 - **From the workflow backlog, product questions only** (`Support/WorkflowFeedback/_RefinementBacklog.md`, *Open*): which machine regenerates the Blender asset file and when (5) · a home for the additions Phase11 deferred (12) · eyes or skin layers first (16) · the uncommitted ignore line on the machine with Unreal (19) · whether *"4k is plenty"* reaches past Phase27 (20).
 
@@ -128,6 +128,38 @@ From SNB's *Proposed work* list, less what is done:
 
 The character work (skins, eyes) waits on the new mesh and on Q-SNB-2, so it is not among them.
 
+## Pass 4 — The lead's ruling, and what the new character wears today (2026-12-14)
+
+*Opened by the lead's answer to Q-SNB-4, given in this session after the platform's skin phase asked the same question.*
+
+- **F-WWS-12 — The eyes do not wait on a choice of pictures.** The new character's six eye meshes already wear the library's `Eye_Natural`, with a Genesis 9 eye colour picture supplied by the mesh. Read from the character's own files on the machine with Unreal, 2026-12-14. The library's record (Q-SNB-4) and this audit's F-WWS-5 both said the pictures were unknown; they were on the character all along.
+- **F-WWS-13 — What the new character wears today**, read from its files the same day:
+
+| Part | Library article | Master | Known-good picture on it |
+|---|---|---|---|
+| Body skin | `Skin_Genesis9` (local) on the Studio test copy; `Skin_FitzpatrickII` on the others | Subsurface | five Genesis 9 layers, carried onto the body in Phase33 |
+| Eyes, six meshes | `Eye_Natural` | Subsurface | a Genesis 9 colour picture; colour only |
+| Nails | `Nail_Natural` | Opaque | none |
+| Teeth and gums | `Teeth_Natural` | Subsurface | its own picture, drawn for the old teeth mesh; the fit on the new one is not checked |
+| Tongue | `Tongue_Natural` | Subsurface | none |
+| Brows and lashes | `Hair_Natural` | Hair | the character's own pictures and cut-outs |
+| Head hair | `HairStrand_Natural` on one copy, nothing on the others | HairStrand | none needed; the lead accepted the look on 2026-12-11 |
+
+- **F-WWS-14 — Only the skin has been judged with a known-good material.** Phase33 did it for the skin. No other part has had a sitting where a Genesis 9 material goes through the library's article and master and is judged against how it looks in its home tool.
+- **F-WWS-15 — The eye is the weak link, and its fault is parked on the other side.** The platform holds a report that the eye draws very dark in Studio and right in Storm. Its skin phase keeps that report parked, on the lead's word of 2026-12-14. A known-good eye cannot be judged good in Studio while that stands. This is the one collision between the ruling below and a standing one; it is the lead's to lift or keep.
+- **F-WWS-16 — Not checked in this pass:**
+  - whether the Genesis 9 set on the machine has eye layers beyond colour, or any nail pictures;
+  - whether the library's Unreal look view draws the new character's eyes, nails and teeth, or only its body;
+  - how any of these parts looks today, in any tool. Nothing was rendered.
+
+### A proposed phase (unnumbered; the lead's to number and open)
+
+**Known-Good Materials on the New Body.** Each part of the new character (skin, eyes, nails, teeth and mouth, hair) wears a known-good Genesis 9 material through the library's own article and master. Each is judged in the library's Unreal look view and then in Studio, against how that material looks in its home tool. Where a part falls short, the fault is named as the article's, the master's or Studio's, and the library's are fixed. Synthetic eyes and the library's own skins come after it.
+
+- It pairs with the platform's skin phase, opened the same day, which owns Studio's side.
+- The Genesis 9 pictures stay local and out of git, as the test skin does.
+- It is seeded in the Roadmap as a `RESEARCH` entry, last in `## Future`.
+
 ## What can be done in one sitting
 
 Each is a `/quick-fix` on the lead's word. None is taken by this doc.
@@ -144,24 +176,27 @@ The twelve-row review (F-WWS-6) is not a quick fix: it is the lead looking at tw
 
 ## Resolved
 
-*Nothing ruled yet.*
+- **RD-WWS-1 — The Genesis 9 materials are the known-good test set for the whole character chain; the library's own eyes and skins come after.** The lead, 2026-12-14, as a note: the new body and eye meshes are all here. Genesis 9 materials are used because they are known to look good. The library's masters do not look good yet and Studio does not draw them correctly, so the chain for nails, eyes, skin and hair is first proven with known-good materials. Synthetic eyes and other makes come after. In his words: *"we are testing with Gen9 material becuase we know they look good"*. It answers Q-SNB-4 ([`261211_R_SkinAndHairOnTheNewBody.md`](261211_R_SkinAndHairOnTheNewBody.md)): the *"temp images"* are the Genesis 9 pictures. It answers Q-WWS-1: this work runs ahead of the three moves in F-WWS-11.
 
 ## Open questions
 
 | Id | Question | Recommendation |
 |---|---|---|
-| **Q-WWS-1** | Which of the three moves in F-WWS-11 runs next? | Materials first: it is the cheapest, and a consumer is waiting on it. |
+| ~~**Q-WWS-1**~~ | ~~Which of the three moves in F-WWS-11 runs next?~~ | **Ruled, RD-WWS-1:** the character chain with known-good materials runs first. |
 | **Q-WWS-2** | Do the fabric physics asks of 2026-10-25 get a library pass now, or a dated *held* note on the ledger? | A ledger row now, the pass when cloth work opens on the platform's side. |
 | **Q-WWS-3** | The Character axis word (F-WWS-7): wait for the website's note, or take the ruling from here? | Wait: the body's project has not confirmed the words. |
 | **Q-WWS-4** | Do the three one-sitting items above go ahead? | Yes to 1 and 2. Item 3 after the rulings in F-WWS-5, so each reply is written once. |
+| **Q-WWS-5** | The dark eye in Studio is parked on the platform's side (F-WWS-15). Does it stay parked while the eye is judged with a known-good material? | Lift it: it is the first thing that judgement will meet. |
+| **Q-WWS-6** | Does *Known-Good Materials on the New Body* open now as a phase, and with which number? | Yes, with `/discovery`: the platform's skin phase is already waiting on the eyes. |
 
 ## Status
 
-- **Passes captured:** 3, all 2026-12-14: where the library stands, the outstanding requests, the Roadmap.
-- **Current direction:** none chosen. The audit finds no active phase, answers owed more than builds, and a Roadmap whose character entries predate the new body.
+- **Passes captured:** 4, all 2026-12-14: where the library stands, the outstanding requests, the Roadmap, and the lead's ruling with what the new character wears.
+- **Current direction:** the character chain is proven with known-good Genesis 9 materials first (RD-WWS-1). The eyes already wear one (F-WWS-12); only the skin has been judged (F-WWS-14). *(Was, before Pass 4: "none chosen".)*
+- **Seeded:** *Known-Good Materials on the New Body*, a `RESEARCH` entry last in the Roadmap's `## Future`. Opening it is the lead's deliberate step.
 - **Unverified, recorded as such:**
   - every ledger status older than 2026-12-11, which was read and not checked against the consumers' code;
   - whether the gate is green today, since it was not run;
   - whether the twelve built rows' picture sheets are still on the working drive.
 - **Not pushed:** this doc's commit, and the two local commits under it (`186c267`, `9421c99`), which are other sessions' work.
-- **▶ Next:** the lead's answers to Q-WWS-1 to Q-WWS-4. Nothing is numbered or seeded by this doc.
+- **▶ Next:** the lead's answers to Q-WWS-5 and Q-WWS-6, then `/discovery` on the seeded entry. Q-WWS-2 to Q-WWS-4 still wait. Nothing is numbered by this doc. *(Was: "Nothing is numbered or seeded by this doc.")*
