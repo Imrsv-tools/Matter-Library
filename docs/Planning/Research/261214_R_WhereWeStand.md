@@ -177,6 +177,8 @@ The twelve-row review (F-WWS-6) is not a quick fix: it is the lead looking at tw
 ## Resolved
 
 - **RD-WWS-1 — The Genesis 9 materials are the known-good test set for the whole character chain; the library's own eyes and skins come after.** The lead, 2026-12-14, as a note: the new body and eye meshes are all here. Genesis 9 materials are used because they are known to look good. The library's masters do not look good yet and Studio does not draw them correctly, so the chain for nails, eyes, skin and hair is first proven with known-good materials. Synthetic eyes and other makes come after. In his words: *"we are testing with Gen9 material becuase we know they look good"*. It answers Q-SNB-4 ([`261211_R_SkinAndHairOnTheNewBody.md`](261211_R_SkinAndHairOnTheNewBody.md)): the *"temp images"* are the Genesis 9 pictures. It answers Q-WWS-1: this work runs ahead of the three moves in F-WWS-11.
+- **RD-WWS-2 — The dark eye is no longer parked.** The lead, 2026-12-14: *"lift the dark eye"*. It answers Q-WWS-5 and removes the collision in F-WWS-15. The report is the platform's and its record is the platform's to update; this repo records the ruling by date and content.
+- **RD-WWS-3 — *Known-Good Materials on the New Body* opens now.** The lead, 2026-12-14: *"push and open discovery"*. It answers Q-WWS-6. No number was named; discovery takes the next unused one and says so.
 
 ## Open questions
 
@@ -186,8 +188,8 @@ The twelve-row review (F-WWS-6) is not a quick fix: it is the lead looking at tw
 | **Q-WWS-2** | Do the fabric physics asks of 2026-10-25 get a library pass now, or a dated *held* note on the ledger? | A ledger row now, the pass when cloth work opens on the platform's side. |
 | **Q-WWS-3** | The Character axis word (F-WWS-7): wait for the website's note, or take the ruling from here? | Wait: the body's project has not confirmed the words. |
 | **Q-WWS-4** | Do the three one-sitting items above go ahead? | Yes to 1 and 2. Item 3 after the rulings in F-WWS-5, so each reply is written once. |
-| **Q-WWS-5** | The dark eye in Studio is parked on the platform's side (F-WWS-15). Does it stay parked while the eye is judged with a known-good material? | Lift it: it is the first thing that judgement will meet. |
-| **Q-WWS-6** | Does *Known-Good Materials on the New Body* open now as a phase, and with which number? | Yes, with `/discovery`: the platform's skin phase is already waiting on the eyes. |
+| ~~**Q-WWS-5**~~ | ~~The dark eye in Studio is parked on the platform's side (F-WWS-15). Does it stay parked while the eye is judged with a known-good material?~~ | **Ruled, RD-WWS-2:** lifted. |
+| ~~**Q-WWS-6**~~ | ~~Does *Known-Good Materials on the New Body* open now as a phase, and with which number?~~ | **Ruled, RD-WWS-3:** it opens now. |
 
 ## Status
 
@@ -199,4 +201,4 @@ The twelve-row review (F-WWS-6) is not a quick fix: it is the lead looking at tw
   - whether the gate is green today, since it was not run;
   - whether the twelve built rows' picture sheets are still on the working drive.
 - **Not pushed:** this doc's commit, and the two local commits under it (`186c267`, `9421c99`), which are other sessions' work.
-- **▶ Next:** the lead's answers to Q-WWS-5 and Q-WWS-6, then `/discovery` on the seeded entry. Q-WWS-2 to Q-WWS-4 still wait. Nothing is numbered by this doc. *(Was: "Nothing is numbered or seeded by this doc.")*
+- **▶ Next:** `/discovery` on the seeded entry, opened 2026-12-14 on the lead's word (RD-WWS-3), with the dark eye lifted (RD-WWS-2). Q-WWS-2 to Q-WWS-4 still wait. *(Was: "the lead's answers to Q-WWS-5 and Q-WWS-6, then `/discovery`".)* Nothing is numbered by this doc. *(Was: "Nothing is numbered or seeded by this doc.")*
