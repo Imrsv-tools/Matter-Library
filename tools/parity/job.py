@@ -177,6 +177,15 @@ MAKEUP: dict[str, Path] = {}
 MAKEUP_LIST: Path | None = None
 
 
+def drawn_on(art: "Article") -> str | None:
+    """The part mesh whose own layout an article needs: the one it ``fits``, or, when it wears this
+    run's makeup, the one the makeup is drawn for. A skin with no picture names no mesh, so its part
+    would keep its st in metres and every piece would land off the body (2026-12-14)."""
+    if art.fits or not (MAKEUP_LIST and any(p in art.ports for p in MAKEUP)):
+        return art.fits
+    return json.loads(Path(MAKEUP_LIST).read_text(encoding="utf-8"))["mesh"]
+
+
 def write_character_scene(bindings: dict[str, "Article"], out: Path) -> Path:
     """The character's defaults scene (Phase07 7.4): one article bound per part.
 
@@ -195,7 +204,7 @@ def write_character_scene(bindings: dict[str, "Article"], out: Path) -> Path:
     uvs = build_character.part_uvs()
     atlas = build_character.atlas_parts()
     meshmaps = build_character.mesh_maps()
-    fitted = build_character.fitted_st({p: a.fits for p, a in bindings.items()})
+    fitted = build_character.fitted_st({p: drawn_on(a) for p, a in bindings.items()})
     libs, lib_of = [], {}           # one Library per (article, the mesh's maps, its placement)
     for part, art in bindings.items():
         key = (art.name, tuple(sorted(maps_for(part, art, meshmaps).items())), binding_set(part, art, fitted))
@@ -280,7 +289,7 @@ def write_character_job(bindings: dict[str, "Article"], out_dir: Path, width: in
     out_dir.mkdir(parents=True, exist_ok=True)
     scene = write_character_scene(bindings, out_dir / "scenes" / "defaults.usda")
     meshmaps = build_character.mesh_maps()
-    fitted = build_character.fitted_st({p: a.fits for p, a in bindings.items()})
+    fitted = build_character.fitted_st({p: drawn_on(a) for p, a in bindings.items()})
     first = next(iter(bindings.values()))
     job = {
         "format": 1,
