@@ -128,7 +128,7 @@ Read against the tree at `9358671`. Nothing was rendered. The detail and the bui
 ## Status
 
 - **Passes captured:** 3. Pass 1 the platform's (2026-12-14); Pass 2 the library's reading (2026-12-14); Pass 3 the library's delivery (2026-12-14).
-- **Current direction:** Q-SOP-1 and Q-SOP-2 are built (push owed); the articles' move to `Skin` waits on the platform's word. Q-SOP-3 waits on the addendum.
+- **Current direction:** Q-SOP-1 and Q-SOP-2 are on origin (2026-12-14); the articles' move to `Skin` waits on the platform's word. Q-SOP-3 waits on the addendum.
 - **Ledger:** M18.
 - **Unverified, recorded as such:** the profile slab with makeup and with a fade; the eyes and stones are unchanged by construction, checked by picture in 35.2.
-- **▶ Next:** the push; then the platform takes the token and says so.
+- **▶ Next:** the platform takes the token and says so; then the articles move.
