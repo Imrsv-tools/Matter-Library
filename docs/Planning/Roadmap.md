@@ -45,6 +45,10 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 **Outcome:** the character's hands and feet, palms and soles included, wear the same image-model person's skin as the body, so the whole skin map reads as one complete person from every side.
 - `docs/Planning/Phases/Phase28_AiHandsAndFeet.md`
 
+### Phase34 — Known-Good Materials on the New Body — SEEDED *(numbered 2026-12-14: the lead opened it without naming a number, RD-WWS-3, so it takes the next unused one; added the same day by `/research` on the lead's ruling RD-WWS-1)*
+**Outcome:** every part of the new character (skin, eyes, nails, teeth, hair) wears a material known to look good, and looks as good in Studio as that material does in its home tool; then the library's own eyes and skins can be made and trusted.
+- `docs/Planning/Phases/Phase34_KnownGoodMaterialsOnTheNewBody.md` · research `docs/Planning/Research/261214_R_WhereWeStand.md` (Pass 4)
+
 ### Eyes in the Shader — RESEARCH *(seeded 2026-10-26, the same word)*
 **Outcome:** a Creator sets an eye's iris colours, ring and redness with a few controls, over a handful of real-looking iris patterns.
 - `docs/Planning/Research/261026_R_SyntheticSkinAndEyes.md` (Pass 3, item 4)
@@ -126,10 +130,6 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 **Outcome:** on the lead's Windows machine, the rig shows a material in Storm, Blender and Unreal side by side, and the Unreal masters build there.
 
 - `docs/Planning/Phases/Phase31_RigOnWindows.md`
-
-### Known-Good Materials on the New Body — RESEARCH *(added 2026-12-14 by `/research` on the lead's ruling RD-WWS-1; opening it is the lead's deliberate step)*
-**Outcome:** every part of the new character (skin, eyes, nails, teeth, hair) wears a material known to look good, and looks as good in Studio as that material does in its home tool; then the library's own eyes and skins can be made and trusted.
-- `docs/Planning/Research/261214_R_WhereWeStand.md` (Pass 4, RD-WWS-1)
 
 ### Parking lot — TBD
 **Outcome:** unsequenced ideas, kept so their intent survives (Don't Delete Spec Functionality).
