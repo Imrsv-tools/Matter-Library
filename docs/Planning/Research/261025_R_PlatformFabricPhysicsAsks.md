@@ -1,7 +1,7 @@
 # Research — A measured fabric physics card on fabric materials (the platform's ask)
 
 **Opened:** 2026-10-25 · **Mode:** research. It gathers and commits to nothing; the library's own discovery rules each ask.
-**Mnemonic:** `FPC` (ids `FPC-Qn`, `FPC-Fn`). **Pass 1** is written from the platform's side. The library's review of it against its own tree is a later pass, as `260928_R_PlatformAppearanceAsks.md` Passes 5–6 were.
+**Mnemonic:** `FPC` (original ids `FPC-Qn`, `FPC-Fn`). **Pass 1** is written from the platform's side. Pass 2 is the library's review, 2026-12-15.
 **Requested by:** the IMRSV platform's wardrobe research. The lead's direction (2026-10-25, condensed): garments should be made in **real garment-making tools** (Marvelous Designer, CLO 3D, Blender) with **physics-based fabrics defined by measured properties** — weight (GSM), stretch and elasticity, bending stiffness, shear resistance, thickness, surface friction, drape — so as *"not to recreate the wheel"*. Fabrics belong to this library, so the fabric half of that is asked here.
 
 **Question:** what does a fabric article need to carry so that a cloth solver in the app drapes a garment the way the garment tool it was made in did?
@@ -114,9 +114,44 @@ For `PlatformDependencies.md`, *From IMRSV to the Matter Library*, when the libr
 
 ---
 
+## Pass 2 — The library's answer (2026-12-15)
+
+**Decision affected** — what a first user can learn about a fabric beyond its picture, and how much of A1–A6 needs to move together. The [Oxford request](261215_R_PlatformOxfordShirtingAsks.md) supplies a concrete first comparison. Answer the construction and evidence questions now. A claim of transferable behaviour waits for a physical check.
+
+### F-FPC-1 — Later layers, what is already usable
+
+- At Matter `aea43dd` the [textile folder](../../../MatterLibrary/materials/synthetic/textile/) has the eleven articles in FPC-F10 plus Tape_CottonWoven and Velvet_Natural. I found no fabric physics card in the articles, recipes or specs searched. [The thumbnail drape](../../../tools/thumbnails/subjects_blender.py) uses a shared cloth setup over a ball. [B15](../../Learnings/Blender/Blender.md) shows how the result is frozen. It establishes a way to make pictures, with no measured specimen to calibrate it.
+- [Identity](../../specs/Ontology/Identity.md) makes the bare qualified name including version stable across folder moves. The [runtime catalog](../../specs/Contract/RuntimeCatalog.md) is a lookup. The [assembler](../../../tools/converters/assemble_mtlx.py), [dev catalog builder](../../../tools/releases/serve_to_stage.py) and [snapshot packer](../../../tools/releases/build_snapshot.py) matter separately. In particular, `portable` follows texture file references. A new neighbouring file alone would prove nothing about an installed copy.
+- In [Newton's documented add_cloth_mesh](https://newton-physics.github.io/newton/latest/api/_generated/newton.ModelBuilder.html#newton.ModelBuilder.add_cloth_mesh), `density` is mass per area. In metre and kilogram units the [suggested Oxford's declared weight](https://corefabricstore.com/products/cotton-oxford-shirting-light-blue) converts to 150 / 1000 = 0.150 kg/m². That is the only numeric input proposed from this source. Nothing in that conversion establishes `tri_ke`, `tri_ka`, `edge_ke`, contact spacing or damping. Pin the solver and method before using those parameters.
+
+### F-FPC-2 — A1, A6 and FPC-Q1–4, Q7–8
+
+**Proposal.** Start with a human-readable record for one identified sample. Test the usefulness of the facts before choosing a storage format. The same apparent blue cloth could be light, heavy, coated or fused. A cuff can contain the very same material twice. The material record should let a maker tell which case the evidence actually covers.
+
+| Question | Library recommendation |
+|---|---|
+| Q1, Q8 — lookup and change | Try an optional record with its own revision, linked to the exact qualified material name. Pin the association and evidence revision in each reproducible delivery. Keep shader ports and the lean catalog independent. If the record alone gains evidence, preserve the old association for old deliveries. An edit to a promoted article still requires a new article version. A dev example can start immediately. |
+| Q2 — evidence | Prefer our own shareable observations or explicitly cleared contributions. Keep the sample identifier, source, permission, method, units, direction, load or pressure, conditioning, repeats and uncertainty beside each result. Distinguish supplier-declared, measured, derived with inputs, estimated with reason, and unknown. Never manufacture a zero. Rights to a format do not establish rights to the values or pictures in a package. |
+| Q3, Q4 — what is shared | Allow multiple articles to cite one tested construction only with evidence of equivalent substrate, finish and condition. Treat FPC-F11 as a hypothesis for a digital tint. A wash or treatment needs checking. Record fibre fractions and construction separately, including woven, knit, non-woven, openwork and hide as applicable. Preserve grain and face, plus dimensions of a repeat independently of the texture tile. |
+| Q7 — who uses it | Matter can describe the reusable sample and how to interpret it. The garment maker specifies cut, grain on each panel, seams, layers, fusion and fastening. The application records how the solver used them. A measured laminate may have evidence of its own. Never replace the outer cloth's values with the cuff's. |
+
+**Proof before adopting a format.** Resolve one exact name from a dev install and again from an unpacked snapshot without a checkout. Verify record revision, units, evidence and unknowns after a folder move. A consumer wanting only the look should still draw it. A reader requesting measured behaviour must distinguish an absent record, incomplete evidence and a broken pin. Changing the appearance contract, delivery or validator is a separate decision.
+
+**Coverage.** Start A6 with Oxford and its cuff. Keep the original textiles and loose garment in scope. Cover a contrasting knit and a loose hanging piece before treating the woven example as general. There is no basis here for assigning one cotton value to the whole shelf.
+
+### F-FPC-3 — A2–A5 and FPC-Q5–6
+
+- **A3, Q5–6.** Keep directional load and extension curves with their test geometry when available. Derive a low-strain slope over a stated interval. Identify bias measurements and any inferred shear separately. Record thickness at pressure, bending by direction and friction against a named surface. Keep tuning, damping, collision margin, resolution and solver version with the conversion. If a reader takes only one stiffness, report which data it reduced, the rule and the residual error by direction. Leave unsupported fields explicit. Do not copy slider numbers between solvers.
+- **A5.** First compare both grain directions, one layer and the fused assembly on [the proposed strip check](261215_R_PlatformOxfordShirtingAsks.md). Fit at one free length, predict another. Report errors against repeat variation. A simulator can match a single circular silhouette while reversing which way the cloth bends most easily. Keep the requested circular test as a second check, with the method and dimensions verified before claiming a standard result. Agreement between tools alone cannot establish physical accuracy.
+- **A2, A4.** Keep U3M exchange and USD mapping as separate later tests. Use an authorised package with known curves and opaque vendor blocks, exercise both directions and compare retained bytes and interpreted units. Verify the then-current USD schema and document every lost direction and unsupported quantity. Neither external vocabulary needs to dictate the initial record.
+
+## Resolved
+
+No new ruling. The proposed M14 in Pass 1 is historical. [The ledger](../PlatformDependencies.md) now reaches M18. One candidate **M19** at this read, subject to a fresh check, would keep A1–A6 together as an incoming request with Oxford as the first example, Matter responsible for the evidence and conversion tests, the consuming tool for applying them. No allocation or acceptance yet.
+
 ## Status
 
-- **Passes captured:** 1 (2026-10-25, the platform's side): how the app will use a fabric (FPC-F1–F3), the trade's properties and their tests (FPC-F4–F6), the open formats nearby (FPC-F7–F9), what the library holds (FPC-F10–F12), asks **A1–A6**, questions **FPC-Q1–Q8**, a suggested ledger row.
-- **Decided:** nothing; the library's discovery rules the asks.
-- **Unverified, recorded as such:** CLO's U3M support; the exact form of the OpenUSD deformable-material proposal (*subject to change*); how Newton's `tri_ke` / `tri_ka` / `edge_ke` map onto N/m and N·m (the converter's to work out); every [2nd] item above.
-- **▶ Next:** the library reviews Pass 1 against its tree, records the ledger row under its next free `M` id, and rules where the card lives (FPC-Q1) and where its numbers come from (FPC-Q2) before any card is written.
+- **Passes captured** — the platform's request of 2026-10-25 and the library's proposals on A1–A6 and FPC-Q1–8 of 2026-12-15.
+- **Current direction** — try one sample and a repeatable comparison before a general converter. [Materials in use](261215_R_MaterialsInUse.md) places it among the other requests.
+- **Open** — format and rights, a measured sample, solver fit, support in garment tools including CLO, U3M round trip, current USD proposal and all secondary claims in Pass 1. No test result or implementation implied.
+- **▶ Next** — offer one incoming ledger row as a quick fix. A measurement pass needs the chosen cloth and assembly.

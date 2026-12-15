@@ -34,6 +34,8 @@
 
 ### F-WWS-4 — Asks with no library reply
 
+**Update 2026-12-15.** [The fabric reply](261025_R_PlatformFabricPhysicsAsks.md) now covers the October request. [Materials in use](261215_R_MaterialsInUse.md) updates the intake and the provisional ledger number. The table below records 14 December.
+
 | Ask doc | Arrived | What is still open |
 |---|---|---|
 | [`261025_R_PlatformFabricPhysicsAsks.md`](261025_R_PlatformFabricPhysicsAsks.md) | 2026-10-25 | **Everything.** Six asks and eight questions on a fabric's physical properties. No library pass, no ledger row, no Roadmap entry. The oldest unanswered ask. |
@@ -185,7 +187,7 @@ The twelve-row review (F-WWS-6) is not a quick fix: it is the lead looking at tw
 | Id | Question | Recommendation |
 |---|---|---|
 | ~~**Q-WWS-1**~~ | ~~Which of the three moves in F-WWS-11 runs next?~~ | **Ruled, RD-WWS-1:** the character chain with known-good materials runs first. |
-| **Q-WWS-2** | Do the fabric physics asks of 2026-10-25 get a library pass now, or a dated *held* note on the ledger? | A ledger row now, the pass when cloth work opens on the platform's side. |
+| **Q-WWS-2** | Do the fabric physics asks of 2026-10-25 get a library pass now, or a dated *held* note on the ledger? | Pass written 2026-12-15 on receipt of [the Oxford example](261215_R_PlatformOxfordShirtingAsks.md). [The ledger suggestion](261025_R_PlatformFabricPhysicsAsks.md) remains open. |
 | **Q-WWS-3** | The Character axis word (F-WWS-7): wait for the website's note, or take the ruling from here? | Wait: the body's project has not confirmed the words. |
 | **Q-WWS-4** | Do the three one-sitting items above go ahead? | Yes to 1 and 2. Item 3 after the rulings in F-WWS-5, so each reply is written once. |
 | ~~**Q-WWS-5**~~ | ~~The dark eye in Studio is parked on the platform's side (F-WWS-15). Does it stay parked while the eye is judged with a known-good material?~~ | **Ruled, RD-WWS-2:** lifted. |
@@ -194,11 +196,11 @@ The twelve-row review (F-WWS-6) is not a quick fix: it is the lead looking at tw
 ## Status
 
 - **Passes captured:** 4, all 2026-12-14: where the library stands, the outstanding requests, the Roadmap, and the lead's ruling with what the new character wears.
-- **Current direction:** the character chain is proven with known-good Genesis 9 materials first (RD-WWS-1). The eyes already wear one (F-WWS-12); only the skin has been judged (F-WWS-14). *(Was, before Pass 4: "none chosen".)*
-- **Seeded:** *Known-Good Materials on the New Body*, a `RESEARCH` entry last in the Roadmap's `## Future`. Opening it is the lead's deliberate step.
+- **Current direction** — RD-WWS-1 led to [Phase34](../Phases/Complete/Phase34_KnownGoodMaterialsOnTheNewBody.md). Its Brief corrects F-WWS-13 and answers F-WWS-16. It closed short of its Outcome on 2026-12-14. Eyes, mouth and lashes passed in Studio, the dark eye did not show, nail size needed work on the body and brows failed. [Phase35](../Phases/Complete/Phase35_SkinOnAProfile.md) followed.
+- **Ruled** — RD-WWS-1 to 3 above. The former unnumbered *Known-Good Materials on the New Body* entry became Phase34.
 - **Unverified, recorded as such:**
   - every ledger status older than 2026-12-11, which was read and not checked against the consumers' code;
   - whether the gate is green today, since it was not run;
   - whether the twelve built rows' picture sheets are still on the working drive.
-- **Not pushed:** this doc's commit, and the two local commits under it (`186c267`, `9421c99`), which are other sessions' work.
-- **▶ Next:** `/execute` on [Phase34](../Phases/Complete/Phase34_KnownGoodMaterialsOnTheNewBody.md), the seeded entry numbered and briefed 2026-12-14 on the lead's word (RD-WWS-3), with the dark eye lifted (RD-WWS-2). Its Brief corrects F-WWS-13 and answers F-WWS-16. Q-WWS-2 to Q-WWS-4 still wait. **Executed the same day:** eyes, mouth and lashes pass in Studio; the dark eye does not show on the new character; the nail's colour and material pass and its size is the body project's; the brows fail. Closed 2026-12-14, short of its Outcome, each fault with an owner. *(Was: "the lead's answers to Q-WWS-5 and Q-WWS-6, then `/discovery`".)* Nothing is numbered by this doc. *(Was: "Nothing is numbered or seeded by this doc.")*
+- **At the original audit** — this doc and the local commits under it (`186c267`, `9421c99`) had yet to be pushed.
+- **▶ Next** — [Materials in use](261215_R_MaterialsInUse.md) holds the 2026-12-15 character and fabric follow-up. The ledger suggestion for Q-WWS-2 and the unrelated Q-WWS-3 and Q-WWS-4 remain here.

@@ -1,6 +1,6 @@
 # Research — A blue Oxford shirting swatch for a working cuff
 
-**15 December 2026 · OXS · Pass 1 from a consuming application.** The library's pass is owed. This is a material request for discussion. It makes no release, format or roadmap decision.
+**15 December 2026 · OXS · Pass 1 from a consuming application, Pass 2 from the library.** This is a material request for discussion. It makes no release, format or roadmap decision.
 
 ## Pass 1 — What a garment maker needs to compare
 
@@ -25,6 +25,43 @@
 
 **OXS-Q3 — How should a maker demonstrate the material boundaries?** Recommend one documented way to show an inner face, outer face and contrasting button using the existing profile. Identify what the maker needs to model, what a material can supply, and any unsupported case. A separate button finish is a material question. Attachment and motion remain with the garment maker and consumer.
 
+## Pass 2 — The library's answer (2026-12-15)
+
+**Decision affected** — what a maker can bind now, what needs authoring and what can be claimed about its behaviour. Checked at `aea43dd`.
+
+### F-OXS-1 — OXS-Q1, one new weave
+
+**No ready Oxford found.** I checked the textile articles and searched materials, recipes, provenance, wish list and specs for Oxford and shirting. [The fabric generator](../../../tools/converters/base/gen_fabrics.py) makes plain canvas and tape, 3/1 denim, 2/2 twill suiting and a jersey knit. Tinting any of those keeps its existing crossings. [Tape_CottonWoven](../../../MatterLibrary/materials/synthetic/textile/Tape_CottonWoven_Clean_Base_s001_v01.mtlx) is useful for a binding test. Its normal and roughness maps describe heavy plain cloth, 8 ends by 6 picks per cm. [Batch 261114-1](../../../library/batches/261114-1.md) records the maintainer's “looks good” for the batch, and also why this is weak evidence for weave quality. The rig sheet could not resolve the threads.
+
+**Candidate only** — `CottonOxford_Blue_Clean_Base_s001_v01` if a 10 mm tile fits whole repeats. Start with original procedural yarn crossings, group them for the basket weave and give the visible warp and weft their own colours. Generate aligned colour, normal and roughness. Check the reverse against a swatch before claiming the same maps suffice there. [Core Fabrics' light blue Oxford](https://corefabricstore.com/products/cotton-oxford-shirting-light-blue) identifies a dyed warp, white weft and cotton basket weave. It provides a construction reference. Exact grouping, yarn pitch, calibrated colour, gloss and the reverse remain to be established. Use original work suitable for CC0. The [seller's terms](https://corefabricstore.com/pages/copyright) require permission for reuse of its content. No seller pixels or patterns taken.
+
+**Scale test.** On a flat 100 × 100 mm piece, choose +V along warp, mark it and retain the arrow when cutting the strip. With [s001](../../specs/Ontology/Identity.md) the geometry spans 100 / 10 = 10 UV tiles in each direction at unit material scale. That counts tiles. Measure weave repeats separately along each axis on a scaled macro of the actual cloth. If n complete repeats span d mm, pitch is d/n mm and the expected count across the square is 100n/d. A tile with k complete repeats should show 10k across. Choose a larger compatible tile or disclose the pitch error if it will not close. The real count is unknown. A trial pattern must state its assumed pitch. Record face and reverse straight on, then oblique to see relief, then at sleeve distance to catch distracting bands. Reopen with matched camera, light and exposure, preserving the article, draft revision, scale and grain.
+
+### F-OXS-2 — OXS-Q2, a mass estimate and a test that can fail
+
+| Specimen | Evidence and consequence |
+|---|---|
+| One layer | The [Oxford supplier](https://corefabricstore.com/products/cotton-oxford-shirting-light-blue) declares 100% cotton and 150 g/m². No test conditions established. Derived nominal mass for the square is 150 × 0.1 × 0.1 = 1.50 g. |
+| Trial reinforcement | [White woven fusible](https://corefabricstore.com/products/interfacing-sheer-woven-white) is listed as 100% recycled polyester, 29 g/m². An illustrative pairing only. |
+| Cuff | Assuming two full equal Oxford faces and one full layer of that interfacing, 2 × 150 + 29 = 329 g/m², or 3.29 g per square before seams, thread, button and any additional adhesive. This estimates mass. How tightly the plies are joined affects bend. |
+
+These are supplier statements and arithmetic, with no sample measured here. **Unknown** for both cloth and fused assembly are thickness at a specified pressure, warp, weft and bias extension at load, shear, bending in each direction, and static and sliding friction against an identified counterface. No verified damping value or solver preset. [Fabric physics, Pass 2](261025_R_PlatformFabricPhysicsAsks.md) distinguishes evidence from solver tuning.
+
+**Small comparison to run.** For example, cut straight 25 × 100 mm strips along warp and weft. Clamp 25 mm horizontally, leaving 75 mm free. Repeat with the actual cuff lay-up and record how it was bonded. Photograph from the side with a ruler in the bending plane and gravity vertical. Record specimen, conditioning, repeats, time to rest, signed tip drop below clamp height in mm and side profile. Repeat with 50 mm free as a check held out of fitting. In each simulation match dimensions, grain, clamp and gravity. Log solver build, mesh spacing, step, iterations, damping and any isotropic reduction. Report physical and simulated drops separately with differences and repeat spread by direction and construction. Until there is a sample, this compares tools only. It is an informal check, with no claim of a standard test or full calibration.
+
+### F-OXS-3 — OXS-Q3, turn the cuff inside out
+
+Follow [Creator Asset Profile rules 1–10](../../specs/Contract/CreatorAssetProfile.md) and [P15](../PlatformDependencies.md). Model a real outer cloth, inner facing and turned edge, with outward counter-clockwise fronts wherever seen. Keep plies apart. Use one Mesh per independently addressable region, including a separate button. Use distinct material prims even for two regions citing the same exact Oxford identifier, one binding per Mesh and measured `primvars:st` on each. Check the actual opening from inside, the grain across the fold, the outside and a close button highlight after reopening. Opaque culls backs. A `doubleSided` flag cannot supply a missing facing. Subsets are outside this v1 route.
+
+[ABS_Glossy_Clean_Base_s01_v01](../../../MatterLibrary/materials/synthetic/plastic/ABS_Glossy_Clean_Base_s01_v01.mtlx) is a ready contrast finish in the checked tree, off-white, roughness 0.15, Opaque, CC0-1.0. That choice models glossy plastic. The maker supplies button shape, holes, thread, seam, fastening, fit and motion. The reinforcement belongs to the assembly even when hidden.
+
+## Resolved
+
+No new ruling. The comparison and candidate are proposals. Web leads used above were checked on the supplier's pages. The rest stayed in the transcript.
+
 ## Status
 
-One consumer pass. **The library's pass is owed** on OXS-Q1–3. Please return an article or candidate, its measurement and rights provenance, the smallest reproducible comparison and any gaps. A partial answer with labelled estimates is useful. The library can decide how this example relates to the earlier fabric request and its ledger. No material, solver implementation or ledger row was created in this pass.
+- **Passes captured** — consumer request and library reply on OXS-Q1–3, 2026-12-15.
+- **Current direction** — existing button finish, new Oxford, one worked example for the [fabric request](261025_R_PlatformFabricPhysicsAsks.md). No article, simulation, purchase or ledger entry made.
+- **Open** — source swatch with scale and reverse, rights to share any measurements, actual cuff construction, material and strip comparisons.
+- **▶ Next** — choose whether to make the visible swatch in [Materials in use](261215_R_MaterialsInUse.md). Measure the chosen fabric before describing its drape as verified.

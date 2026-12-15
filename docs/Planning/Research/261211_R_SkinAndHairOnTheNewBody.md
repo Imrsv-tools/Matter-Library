@@ -111,7 +111,7 @@ Step 1 removes the ugliness. It does not make skin look real: clean skin reads a
 ## Status
 
 - **Passes:** 5, all 2026-12-11.
-- **Direction:** clean skins are in; strand hair next, six-tile skins after.
+- **Direction, updated 2026-12-15** — Phase32 and Phase33 closed and pushed 2026-12-11. The [skin-making reply](261117_R_PlatformSkinMakingAsks.md) revisits Q-SNB-2 and the [long-hair comparison](261215_R_Spike_LongHairBands.md) tests a new use of the strand material.
 - **Ledger:** P37 (the new skins), M16 (strand hair), M17 (the retired skins).
 - **Not run:** any Unreal or Studio look; how Storm draws strands; six articles per skin in the platform.
-- **▶ Next:** the character chain proven with known-good Genesis 9 materials first ([`261214_R_WhereWeStand.md`](261214_R_WhereWeStand.md) RD-WWS-1, which answers Q-SNB-4); our own eyes and skins for the new body after it (Q-SNB-2). *(Was: "new eyes (Q-SNB-4); our own skins for the new body (Q-SNB-2).")* Phase32 and Phase33 closed and pushed 2026-12-11.
+- **▶ Next** — [Materials in use](261215_R_MaterialsInUse.md) follows the known-good comparison requested in [RD-WWS-1](261214_R_WhereWeStand.md) and undertaken in [Phase34](../Phases/Complete/Phase34_KnownGoodMaterialsOnTheNewBody.md). New eyes and skin pictures for the new body remain open.
