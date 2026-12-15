@@ -91,9 +91,11 @@ The viewer study can reuse these curves and colours. Cards use their own coverag
 
 - **36.2 · F-P36-9 · The bob stripe can move at unchanged spacing.** On the requested retry I repeated the matched bob comparison in fresh processes. With defaults, the left peak moved from row 647 (bfix) to 700 (bfix2). The original row now read 1.31, but the wider search found 20.19 on the left and 11.32 on the right. With adaptive allocation off (bstatic3), the abrupt cuts disappeared again and the peaks were 4.64 and 5.31. I checked the marked strips, aligned difference and scripted turns. In the default desktop return I saw no such line (4.59 and 5.47). F-P36-6 still rules out the finer grid as a fix. The row shift alone cannot be attributed to changing spacing.
 
+- **36.1 and 36.2 · Screenshot verdict · 2026-12-15** · The lead said *“Yes looks fixed”* after receiving the before and after filenames for the single tie (`lfix` and `fixed`), wrapped tie (`wfix` and `wstatic`), bob (`bfix2` and `bstatic3`) and short side part (`svn_2` and `svna_2`). My reading is that the visible bands look resolved in the comparison. The live turns on a repaired build remain owed.
+
 ## Resume
 
-**36.1 and 36.2** · A process-only Studio shadow change removed the stripes in repeated stills and preserved moving highlights in sampled poses (F-P36-8 and F-P36-9). The installed build and materials remain unchanged. No sitting open. Private commands for the [probe](Phase36_HairThatReadsAsHair_bands.py) and [results](Phase36_HairThatReadsAsHair_bands.txt) are in `~/Documents/Unreal/Probes/ML_P36_E2/README.md` on the machine with Unreal.
+**36.1 and 36.2** · A process-only Studio shadow change removed the stripes in repeated stills and preserved moving highlights in sampled poses (F-P36-8 and F-P36-9). The lead accepted the appearance in the saved comparison. The installed build and materials remain unchanged. No sitting open. Private commands for the [probe](Phase36_HairThatReadsAsHair_bands.py) and [results](Phase36_HairThatReadsAsHair_bands.txt) are in `~/Documents/Unreal/Probes/ML_P36_E2/README.md` on the machine with Unreal.
 
 **Next for the turns**
 
