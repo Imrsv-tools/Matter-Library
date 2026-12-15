@@ -154,4 +154,4 @@ No new ruling. The proposed M14 in Pass 1 is historical. [The ledger](../Platfor
 - **Passes captured** — the platform's request of 2026-10-25 and the library's proposals on A1–A6 and FPC-Q1–8 of 2026-12-15.
 - **Current direction** — try one sample and a repeatable comparison before a general converter. [Materials in use](261215_R_MaterialsInUse.md) places it among the other requests.
 - **Open** — format and rights, a measured sample, solver fit, support in garment tools including CLO, U3M round trip, current USD proposal and all secondary claims in Pass 1. No test result or implementation implied.
-- **▶ Next** — offer one incoming ledger row as a quick fix. A measurement pass needs the chosen cloth and assembly.
+- **▶ Next** — [Measured Fabric Behaviour](../Phases/Phase39_MeasuredFabricBehaviour.md) takes up the first physical comparison. The incoming ledger row remains a separate quick fix.

@@ -64,4 +64,4 @@ No new ruling. The comparison and candidate are proposals. Web leads used above 
 - **Passes captured** — consumer request and library reply on OXS-Q1–3, 2026-12-15.
 - **Current direction** — existing button finish, new Oxford, one worked example for the [fabric request](261025_R_PlatformFabricPhysicsAsks.md). No article, simulation, purchase or ledger entry made.
 - **Open** — source swatch with scale and reverse, rights to share any measurements, actual cuff construction, material and strip comparisons.
-- **▶ Next** — choose whether to make the visible swatch in [Materials in use](261215_R_MaterialsInUse.md). Measure the chosen fabric before describing its drape as verified.
+- **▶ Next** — The visible swatch and cuff comparison are seeded in [Oxford Shirting at Scale](../Phases/Phase37_OxfordShirtingAtScale.md). The physical test belongs to [Measured Fabric Behaviour](../Phases/Phase39_MeasuredFabricBehaviour.md).

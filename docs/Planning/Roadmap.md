@@ -35,13 +35,39 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 
 > **Re-sequenced 2026-11-09 (lead):** Phase29 runs next, and the skin work is paused, Phase28 included: *"We are paused on all the skin work right now... this will be the next phase we do"* (RD-POA-1, `docs/Planning/Research/261105_R_PlatformObjectOpacityAsks.md`).
 
-### Renamed Articles Name Their Successor — SEEDED *(2026-11-14, on the lead's "seed", after "take (a) for retirement", RD-ATA-2; discovery is the lead's to open)*
-**Outcome:** an asset built against an article the library later renames or re-scales still finds its material: the catalog names its successor, so a builder or an app can rebind instead of refusing the asset.
-- `docs/Planning/Phases/Future/PhaseTBD_RenamedArticlesNameTheirSuccessor.md`
+> **Numbered 2026-12-15** — the lead, *“yes and number”* ([RD-MUI-1](Research/261215_R_MaterialsInUse.md#resolved)). The earlier order is at `1920405`. Phase28 stays paused and Phase31 stays withdrawn.
 
 ### Phase28 — AI Hands and Feet — SEEDED, paused 2026-11-09 *(`Reevaluate (2026-12-11)`: it paints the old body's map, and the old skins are removed, `261211_R_SkinAndHairOnTheNewBody.md`; 2026-11-02, on the lead's "add the hands, feet, palms and soles plan to a phase 28 doc and we will do it right after")*
 **Outcome:** the character's hands and feet, palms and soles included, wear the same image-model person's skin as the body, so the whole skin map reads as one complete person from every side.
 - `docs/Planning/Phases/Phase28_AiHandsAndFeet.md`
+
+### Phase31 — The Rig on Windows — WITHDRAWN as a phase 2026-11-12 *(numbered the same day by the lead's `/discovery 31`, and withdrawn after its Brief: *"i feel a phase for this is overkill, also it only concerns this machine"*; the work goes as a `/quick-fix`, the doc its input; kept so its intent survives)*
+
+**Outcome:** on the lead's Windows machine, the rig shows a material in Storm, Blender and Unreal side by side, and the Unreal masters build there.
+
+- `docs/Planning/Phases/Phase31_RigOnWindows.md`
+
+*The lead adopted the following sequence from [Materials in use](Research/261215_R_MaterialsInUse.md) on 2026-12-15. Hair That Reads as Hair is next. Discovery opens separately.*
+
+### Phase36 — Hair That Reads as Hair — SEEDED
+**Outcome:** A Creator can turn a character in Studio and see natural highlights on long and short hair without bright bands crossing the strands.
+- `docs/Planning/Phases/Phase36_HairThatReadsAsHair.md`
+
+### Phase37 — Oxford Shirting at Scale — SEEDED
+**Outcome:** A maker can reopen a blue Oxford sleeve in another tool and see the weave at the same scale on both sides of the reinforced cuff, beside a contrasting button.
+- `docs/Planning/Phases/Phase37_OxfordShirtingAtScale.md`
+
+### Phase38 — Skin on the Current Body — SEEDED
+**Outcome:** A maker can reopen a skin on the current body, check its fit down to the nail edges and compare colour and the spread of light under the skin across complexions.
+- `docs/Planning/Phases/Phase38_SkinOnTheCurrentBody.md`
+
+### Phase39 — Measured Fabric Behaviour — SEEDED
+**Outcome:** A maker can trace a fabric’s properties to a tested swatch, repeat the bend test along each grain direction and see how closely a simulation predicts the result.
+- `docs/Planning/Phases/Phase39_MeasuredFabricBehaviour.md`
+
+### Renamed Articles Name Their Successor — SEEDED *(2026-11-14, on the lead's "seed", after "take (a) for retirement", RD-ATA-2; discovery is the lead's to open)*
+**Outcome:** an asset built against an article the library later renames or re-scales still finds its material: the catalog names its successor, so a builder or an app can rebind instead of refusing the asset.
+- `docs/Planning/Phases/Future/PhaseTBD_RenamedArticlesNameTheirSuccessor.md`
 
 ### Eyes in the Shader — RESEARCH *(seeded 2026-10-26, the same word)*
 **Outcome:** a Creator sets an eye's iris colours, ring and redness with a few controls, over a handful of real-looking iris patterns.
@@ -91,10 +117,6 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 **Outcome:** each material's pictures in Storm, Blender and Unreal can be compared by a person: one readable scene (a standard shader ball, a neutral backdrop, a dome whose reflections read), each tool's own renderer named, differences shown and not tuned away, current or not shipped.
 - `docs/Planning/Research/261014_R_ComparisonPictures.md`
 
-### Hair That Reads as Hair — RESEARCH *(`Reevaluate (2026-10-27)`: the one-hair ruling of 2026-10-25 makes the groom (strands, and cards made from it) the Asset Library's, through the Asset Workshop, and its colour this library's (*Hair Colour by Region*); what is left here is the library's part of hair, `261027_R_CharacterMaterials.md` RD-CMT-1; seeded 2026-09-28 from Phase08: the lead on the interim hair: "eventuall this needs to be reseerached and fixed.. this is not usable"; **2026-09-29: cards are the one exception, each style's picture shading one light hair article; strands are the real path**, MAP-RD3/RD4; **held 2026-10-14:** research, after the Skin Maps survey)*
-**Outcome:** a character's hair looks like real hair (soft, alive, lit through), in Blender, a USD viewer and Unreal, on cards now and on strands later.
-- `docs/Planning/Research/260928_R_HairAndNailRendering.md` (H4 card maps, H5 strands) · `docs/Planning/Research/260929_R_CharacterMaps.md` (Pass 7, MAP-Q9/Q10)
-
 ### IMRSV Consumes Releases — RESEARCH *(integration; numbered on the IMRSV platform's line)*
 **Outcome:** IMRSV Studio users get Matter materials from an installed release, including in packaged builds, with no copy of this repository involved.
 - `docs/Planning/PlatformDependencies.md` (P1–P4, P10)
@@ -118,12 +140,6 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 ### UVs in Metres — SEEDED *(added 2026-10-15 by Phase19's execution, on the lead's RD-P19-4, "1 now, 4 as a next phase": the builder lays out UVs in metres so that any material picked maps to its real size)*
 
 - `docs/Planning/Phases/Future/PhaseTBD_UVsInMetres.md`
-
-### Phase31 — The Rig on Windows — WITHDRAWN as a phase 2026-11-12 *(numbered the same day by the lead's `/discovery 31`, and withdrawn after its Brief: *"i feel a phase for this is overkill, also it only concerns this machine"*; the work goes as a `/quick-fix`, the doc its input; kept so its intent survives)*
-
-**Outcome:** on the lead's Windows machine, the rig shows a material in Storm, Blender and Unreal side by side, and the Unreal masters build there.
-
-- `docs/Planning/Phases/Phase31_RigOnWindows.md`
 
 ### Parking lot — TBD
 **Outcome:** unsequenced ideas, kept so their intent survives (Don't Delete Spec Functionality).

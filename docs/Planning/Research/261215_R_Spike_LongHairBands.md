@@ -132,4 +132,4 @@ No new ruling. [Phase32](../Phases/Complete/Phase32_StrandHair.md) and [M16](../
 
 - **Passes captured** — material inspection and matched image and curve measurements, 2026-12-15. The web leads used here were checked against the linked page. Unused leads stayed in the transcript.
 - **Current direction** — keep the article and curves fixed. Q-LHB-1 remains open. No shader edit, new render or lead verdict.
-- **▶ Next** — reproduce under fixed light and isolate the first change that moves the edge. The owner depends on that result.
+- **▶ Next** — [Hair That Reads as Hair](../Phases/Phase36_HairThatReadsAsHair.md) takes up the fixed-light comparison. The owner of a repair depends on what moves the edge.

@@ -1,12 +1,13 @@
 # Research — Materials in use on a character
 
-**MUI · 2026-12-15 · Intake audit and proposed changes to future work.** The lead's opening request, in full
+**MUI · 2026-12-15 · Intake audit and numbered priorities.** The lead's opening request, in full
 
 > We are starting to get more reqeusts from OMF - can you see if any came in? I ahve also been keeping an eye on materails as they are starting to get used... I noticed an issue with head hair on a run... there seemed to be a pattern to the material that we repeating... It was only on the passes Groom has been doing on this system when testing long hairstyles. In generaal this is a good time to take tock and see if we need to refine our upcoming pahses and roadmap to support groom (hair) or Outfitting (Wardrobe) or Apperence (Skin) etc as we bring more materials online... also thinking ahead for Matter library to understand a bit more about the matter than just the look....
 
 ## Current picture
 
 - **Yes, refine the upcoming work. No new direct OMF request found in this sweep.** The new incoming request is [Wardrobe's blue Oxford shirting](261215_R_PlatformOxfordShirtingAsks.md). A reply to a question we sent, a need on someone else's roadmap and a request for Matter to deliver something are three different events.
+- **The lead adopted the order and asked for numbers** (RD-MUI-1). [The Roadmap](../Roadmap.md) now lists the four phases as seeded.
 - **Start with the visible hair fault.** Use the [long-hair comparison](261215_R_Spike_LongHairBands.md) to identify what needs fixing before changing the material or the cut. In parallel a maker can try a button finish and work toward a swatch. Skin pictures can already be tested on a matching wearer.
 - **Let a maker ask what this particular fabric is made of, how it was tested and what remains unknown.** The Oxford and the cuff make that useful immediately. A general simulation format can wait for evidence that one set of results travels.
 
@@ -32,11 +33,11 @@ The [long-hair spike](261215_R_Spike_LongHairBands.md) owns the measurements, li
 
 ## Pass 3 — Which work should move? (2026-12-15)
 
-**Decision affected** — where to narrow an existing entry and where a new outcome would justify its own phase. The [Roadmap](../Roadmap.md) has no active phase. The following is a proposal for the affected work only. No numbering or new priority over unrelated seeded work is implied.
+**Decision affected** — where to narrow an existing entry and where a new outcome would justify its own phase. The [Roadmap](../Roadmap.md) has no active phase. This pass proposed the sequence. [RD-MUI-1](#resolved) records the later direction to adopt it and assign numbers.
 
 **F-MUI-3 — What we know how to make.** Matter authors an article from a recipe and maps or constants, assembles MaterialX, then checks the result in the receiving tool. In [Phase32](../Phases/Complete/Phase32_StrandHair.md) the lead judged the strand look, seven colours and three tints, and noted thinness at some angles. [Phase33 D5](../Phases/Complete/Phase33_SkinFromPictures.md) put pictures on a wearer. [Phase35](../Phases/Complete/Phase35_SkinOnAProfile.md) records the lead's cheek, face and ear comparison. [OXS F-OXS-1](261215_R_PlatformOxfordShirtingAsks.md) identifies a generated woven article and its batch review. These establish working routes to visible materials. Matching a real cuff's bend in another tool remains unproved.
 
-**Proposed unnumbered outcomes, in order**
+**Original proposal, adopted and numbered in RD-MUI-1**
 
 - **Hair That Reads as Hair** — narrow the existing entry first to a long and a short cut retaining natural highlights through a change of view, without the transverse bands.
 - **Oxford Shirting at Scale** — a maker can turn a cuff, see its inside and button, and recognise the same weave at the same scale on reopening.
@@ -63,17 +64,29 @@ For other families carry the distinction forward, without requiring identical fi
 
 ## Resolved
 
-No new lead ruling. [RD-WWS-1](261214_R_WhereWeStand.md) established the known-good comparison first. The outcomes above are candidates. No change to ownership, the contract, phase order or ledger.
+[RD-WWS-1](261214_R_WhereWeStand.md) established the known-good comparison first.
+
+**RD-MUI-1 — Adopt the proposed order and number all four phases.** The lead, 2026-12-15, answering “Adopt this proposed order in the roadmap?” after the four outcomes were presented in order, said *“yes and number”*.
+
+**My reading.** The lead approved the sequence and numbering. The [Roadmap](../Roadmap.md) numbering rule supplies the next unused numbers after Phase35, in that order. The earlier order is at `1920405`. The first entry carries forward the existing hair work.
+
+- [Phase36 — Hair That Reads as Hair](../Phases/Phase36_HairThatReadsAsHair.md)
+- [Phase37 — Oxford Shirting at Scale](../Phases/Phase37_OxfordShirtingAtScale.md)
+- [Phase38 — Skin on the Current Body](../Phases/Phase38_SkinOnTheCurrentBody.md)
+- [Phase39 — Measured Fabric Behaviour](../Phases/Phase39_MeasuredFabricBehaviour.md)
+
+The decision leaves the cause of the bands, the choice of swatch, how to store measurements and the division of implementation work open. Discovery is a separate decision.
 
 ## Open questions
 
 - **Q-MUI-1** — which change moves the hair bands? [Q-LHB-1](261215_R_Spike_LongHairBands.md) is the smallest discriminating test.
-- **Q-MUI-2** — which outcomes warrant a Roadmap entry after that test? Keep plain article work in the standing batch where it fits.
+- **Q-MUI-2 — answered by RD-MUI-1.** All four outcomes have a place on the Roadmap. The Oxford phase includes the comparison across tools.
 - **Q-MUI-3** — can we pair a shareable swatch with measurements of its actual cuff construction? Until then the evidence is limited to the [Oxford reply](261215_R_PlatformOxfordShirtingAsks.md).
 
 ## Status
 
 - **Passes captured** — intake, hair comparison by reference, candidate order and material evidence, 2026-12-15.
+- **Ruled** — RD-MUI-1 in [Resolved](#resolved), 2026-12-15.
 - **Current direction** — isolate the visible defect first. One small independent follow-up is to log the fabric request with Oxford as its example. At this read M18 is taken and M19 is provisional. The ledger is a planning document. The only tool references found were documentation in `check_fixture_sync.py` and `run_all.py` about another row. I found no program reading or generating incoming rows.
-- **Open** — Q-MUI-1 to 3. No new asset, render, physical measurement, external reply, issue or seed.
-- **▶ Next** — the controlled comparison in [Long hair bands](261215_R_Spike_LongHairBands.md). Revisit the proposed order with its result.
+- **Open** — Q-MUI-1 and Q-MUI-3. All four phases are seeded. No new asset, render, physical measurement, external reply or issue.
+- **▶ Next** — [Hair That Reads as Hair](../Phases/Phase36_HairThatReadsAsHair.md) starts with the controlled comparison in [Long hair bands](261215_R_Spike_LongHairBands.md) when the lead opens discovery.

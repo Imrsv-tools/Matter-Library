@@ -61,4 +61,4 @@ The later lead ruling [RD-SNB-1](261211_R_SkinAndHairOnTheNewBody.md) supersedes
 - **Passes captured** — the notice of 2026-11-17 and the library's review of Q-SMK-1–3 on 2026-12-15.
 - **Current direction** — use Neutral to test pictures for the current layout. Keep the old methods as references and the old-layout build paused.
 - **Open** — readiness of a new set of pictures, tile handling end to end and independent checks of colour and scattering. See [Materials in use](261215_R_MaterialsInUse.md).
-- **▶ Next** — verify the revision of the first supplied set against the wearer before judging its look.
+- **▶ Next** — [Skin on the Current Body](../Phases/Phase38_SkinOnTheCurrentBody.md) checks the revision of the supplied pictures against the wearer before judging the look.
