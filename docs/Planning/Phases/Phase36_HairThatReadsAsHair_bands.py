@@ -1,6 +1,8 @@
 """SPIKE, Phase36. Measure warmed Studio stills at the long-hair spike's strips.
 
-Run with single, wrapped, bob or bob-wide, then label=png ... in comparison order.
+Run with a view from WINDOWS, then label=png ... in comparison order.
+Use unscaled desktop screenshots with the viewport in the right half for
+the reframed and matched views. See the phase record for label meanings.
 Use label+N=png for a vertical camera shift of N image rows downward.
 Output uses encoded RGB levels. Interpret against repeats and inspect the
 whole hairstyle. A small drop alone could also mean unlit or missing hair.
@@ -18,7 +20,21 @@ WINDOWS = {
     "bob": [(677, 68, [(610, 686, 647)]), (1160, 68, [(610, 686, 646)])],
     # A new edge below the original cheek window can masquerade as an improvement.
     "bob-wide": [(677, 68, [(540, 780, 647)]), (1160, 68, [(540, 780, 646)])],
+    # Reframed desktop views. Each reference row is the first default Natural peak.
+    "tie-profile": [(1254, 31, [(415, 712, 583)])],
+    "tie-rear": [(1460, 36, [(370, 795, 540)])],
+    "wrap-profile": [(1254, 31, [(415, 712, 568)])],
+    "wrap-rear": [(1460, 36, [(370, 795, 696)])],
+    "bob-front": [(1206, 40, [(550, 746, 734)]), (1610, 40, [(550, 746, 715)])],
+    "short-turn": [(1450, 45, [(300, 460, 320)])],
 }
+
+# Centre half of a named still in the right-hand 960 × 1080 desktop viewport.
+# Horizontal shift only. Use separate groups because the render paths differ.
+for style in ("single", "wrapped", "bob-wide"):
+    WINDOWS[f"matched-{style}"] = [
+        (x + 480, width, windows) for x, width, windows in WINDOWS[style]
+    ]
 
 
 def read(arg):
