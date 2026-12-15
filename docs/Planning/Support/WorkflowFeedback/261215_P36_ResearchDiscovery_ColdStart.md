@@ -12,11 +12,11 @@
 
 ## Items, ranked
 
-### 1 — The handoff question should name the new task explicitly `[doc-gap]`
+### 1 — I filed feedback before starting the offered session `[self-error-doc-could-prevent]`
 
-**Grounding.** I asked “Start Phase 36 execution, including the off-screen GPU tests on disposable copies?” The lead replied `$retro`. The retro command's step 0 takes the recommended choice. The Codex launcher requires an explicit request for a separate task. My question named the work but omitted the separate task, so I had to ask about the launch again. The handoff is in `3f1824f`.
+**Grounding.** I asked “Start Phase 36 execution, including the off-screen GPU tests on disposable copies?” The lead replied `$retro`. I treated the new task as a second decision, filed the retro and asked again. The lead replied “yes - that was literlly the first thign you should have done when we typed retro”. Step 0 already specified the order. I recorded the correction in `f1d2b06` and verified the execution thread was active.
 
-**Proposed fix.** Where a separate task is intended, ask “Start a new Codex task named ML_P36_E1 for `$execute 36`, including the off-screen tests on copies?” Keep a handoff awaiting launch until the launcher can act on the reply. A session name alone is no proof of a launch.
+**Proposed fix.** Make the new task explicit in the original offer. At handoff, apply step 0 first. Check for an existing thread, record the go-ahead, start the agreed task once and verify its thread ID before drafting feedback.
 
 **Where it'd live.** `.ai/agents/AgentMechanics.md`, the fresh session row.
 
@@ -48,5 +48,5 @@ None.
 
 ## Open questions
 
-- **Awaiting launch.** The next task is `ML_P36_E1`, first prompt `$execute 36`, from the [Phase36 Brief](../../Phases/Phase36_HairThatReadsAsHair.md). Its discovery record locates the private reproduction instructions. Start with fixed-exposure repeats. The repair owner is still unknown.
+- **Answered · 2026-12-15.** `ML_P36_E1` started with `$execute 36`. The [Phase36 handoff](../../Phases/Phase36_HairThatReadsAsHair.md#discovery-record--2026-12-15) records the lead's answer. The controlled comparison will determine who owns the repair.
 - **Refiner.** The old Roadmap wording flagged in backlog Open 10 is now historical context in Phase36's “Not now”. The live entry covers long and short strands.
