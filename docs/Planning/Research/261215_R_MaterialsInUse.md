@@ -7,7 +7,7 @@
 ## Current picture
 
 - **Yes, refine the upcoming work. No new direct OMF request found in this sweep.** The new incoming request is [Wardrobe's blue Oxford shirting](261215_R_PlatformOxfordShirtingAsks.md). A reply to a question we sent, a need on someone else's roadmap and a request for Matter to deliver something are three different events.
-- **The lead adopted the order and asked for numbers** (RD-MUI-1). [The Roadmap](../Roadmap.md) now lists the four phases as seeded.
+- **The lead adopted the order and asked for numbers** (RD-MUI-1). [The Roadmap](../Roadmap.md) lists the sequence. [Phase36](../Phases/Phase36_HairThatReadsAsHair.md) took up the hair comparison.
 - **Start with the visible hair fault.** Use the [long-hair comparison](261215_R_Spike_LongHairBands.md) to identify what needs fixing before changing the material or the cut. In parallel a maker can try a button finish and work toward a swatch. Skin pictures can already be tested on a matching wearer.
 - **Let a maker ask what this particular fabric is made of, how it was tested and what remains unknown.** The Oxford and the cuff make that useful immediately. A general simulation format can wait for evidence that one set of results travels.
 
@@ -33,7 +33,7 @@ The [long-hair spike](261215_R_Spike_LongHairBands.md) owns the measurements, li
 
 ## Pass 3 — Which work should move? (2026-12-15)
 
-**Decision affected** — where to narrow an existing entry and where a new outcome would justify its own phase. The [Roadmap](../Roadmap.md) has no active phase. This pass proposed the sequence. [RD-MUI-1](#resolved) records the later direction to adopt it and assign numbers.
+**Decision affected** — where to narrow an existing entry and where a new outcome would justify its own phase. The [Roadmap](../Roadmap.md) had no active phase when this pass proposed the sequence. [RD-MUI-1](#resolved) records the later direction to adopt it and assign numbers.
 
 **F-MUI-3 — What we know how to make.** Matter authors an article from a recipe and maps or constants, assembles MaterialX, then checks the result in the receiving tool. In [Phase32](../Phases/Complete/Phase32_StrandHair.md) the lead judged the strand look, seven colours and three tints, and noted thinness at some angles. [Phase33 D5](../Phases/Complete/Phase33_SkinFromPictures.md) put pictures on a wearer. [Phase35](../Phases/Complete/Phase35_SkinOnAProfile.md) records the lead's cheek, face and ear comparison. [OXS F-OXS-1](261215_R_PlatformOxfordShirtingAsks.md) identifies a generated woven article and its batch review. These establish working routes to visible materials. Matching a real cuff's bend in another tool remains unproved.
 
@@ -88,5 +88,5 @@ The decision leaves the cause of the bands, the choice of swatch, how to store m
 - **Passes captured** — intake, hair comparison by reference, candidate order and material evidence, 2026-12-15.
 - **Ruled** — RD-MUI-1 in [Resolved](#resolved), 2026-12-15.
 - **Current direction** — isolate the visible defect first. One small independent follow-up is to log the fabric request with Oxford as its example. At this read M18 is taken and M19 is provisional. The ledger is a planning document. The only tool references found were documentation in `check_fixture_sync.py` and `run_all.py` about another row. I found no program reading or generating incoming rows.
-- **Open** — Q-MUI-1 and Q-MUI-3. All four phases are seeded. No new asset, render, physical measurement, external reply or issue.
-- **▶ Next** — [Hair That Reads as Hair](../Phases/Phase36_HairThatReadsAsHair.md) starts with the controlled comparison in [Long hair bands](261215_R_Spike_LongHairBands.md) when the lead opens discovery.
+- **Open** — Q-MUI-1 and Q-MUI-3. This research produced no new asset, render, physical measurement, external reply or issue.
+- **▶ Next** — [Hair That Reads as Hair](../Phases/Phase36_HairThatReadsAsHair.md) has a brief as of 2026-12-15. Step 36.1 starts with repeated Studio captures at fixed exposure. The archived pair in [Long hair bands](261215_R_Spike_LongHairBands.md) changed exposure between draws.
