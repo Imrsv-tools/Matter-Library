@@ -1,6 +1,6 @@
 """SPIKE, Phase36. Measure warmed Studio stills at the long-hair spike's strips.
 
-Run with single, wrapped or bob, then label=png ... in comparison order.
+Run with single, wrapped, bob or bob-wide, then label=png ... in comparison order.
 Use label+N=png for a vertical camera shift of N image rows downward.
 Output uses encoded RGB levels. Interpret against repeats and inspect the
 whole hairstyle. A small drop alone could also mean unlit or missing hair.
@@ -16,6 +16,8 @@ WINDOWS = {
     "single": [(703, 31, [(260, 356, 307), (400, 480, 451), (520, 610, 568), (670, 760, 716)])],
     "wrapped": [(703, 31, [(260, 356, 334), (400, 480, 452), (520, 610, 598), (670, 760, 750)])],
     "bob": [(677, 68, [(610, 686, 647)]), (1160, 68, [(610, 686, 646)])],
+    # A new edge below the original cheek window can masquerade as an improvement.
+    "bob-wide": [(677, 68, [(540, 780, 647)]), (1160, 68, [(540, 780, 646)])],
 }
 
 
