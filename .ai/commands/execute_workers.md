@@ -4,17 +4,17 @@
 
 **Neither part reads the other's output** — or reads it only as a file whose exact shape the brief fixes, built against a stand-in, the real file a path argument. A part that fixes another's shape (a record, a schema) goes first; a source or a fact two parts need has ONE owner, named in both briefs before the launch.
 
-**A file shared only at the landing does not make two parts dependent.** Each worker builds in its own scratch copy and delivers a patch, or a reader and its test. **Where its output is GENERATED (records, a chart draft, an index), it delivers its code, with the outputs for comparison only:** the landing re-runs the writers in the project's order on the merged tree, twice (the second writes nothing), and compares file by file; a difference is a moved base or a finding. Additions to a shared list come as data, never a diff hunk; an appended block as its own file with the anchor it follows; an append point two parts both write is ordered in the briefs. You land them one at a time, and a shared table's rows are yours.
+**A file shared only at the landing does not make two parts dependent.** Each worker builds in its own scratch copy and delivers a patch, or a reader and its test. **Where its output is GENERATED (records, a chart draft, an index), it delivers its code, with the outputs for comparison only:** the landing re-runs the writers in the project's order on the merged tree, twice (the second writes nothing), and compares file by file; a difference is a moved base or a finding. Additions to a shared list come as data, never a diff hunk; an appended block as its own file with the anchor it follows; an append point two parts both write is ordered in the briefs. You land them one at a time (parts of ONE shared writer may land together: one order of its parts, the writer run until a run writes nothing, one gate set, each worker's figures still re-derived one by one), and a shared table's rows are yours.
 
 ## The brief
 
 **⛔ Before the launch, commit your own edits in every file of its set** — its diff is then its own.
 
-**You write the brief from output, not memory:** its ids, lists and counts are pasted, and each tool it names was run once on a rich input and once on each odd kind (count the kinds by script first: the one with no text, the one a status excludes, the one whose source states the opposite). It carries:
+**You write the brief from output, not memory:** its ids, lists and counts are pasted, and each tool it names was run once on a rich input and once on each odd kind (count the kinds by script first: the one with no text, the one a status excludes, the one whose source states the opposite; and for each field it is told to judge by, how many rows have it empty, printed in a call before the launch). It carries:
 
-- the part, its file set and its siblings', and the Brief lines that govern it;
+- the part, its file set and its siblings' — **each list or file two parts both append to, named, with the order they land in** — and the Brief lines that govern it;
 - the exact inputs — an input you are still editing is copied to a fixed path, and an instrument you hand it (a reader, a ruler) is first run on its inputs;
-- its machine budget, sized from the load at launch, and a share of any pool the workers draw on together (web searches, a rate limit);
+- its scratch folder, by its path (`LOCAL_DELTAS.md` says where; a `/tmp` that is memory is not scratch); its machine budget, sized from the load at launch, and a share of any pool the workers draw on together (web searches, a rate limit);
 - its checks per `execute.md` §Run economy 6, including the NEXT stage's reader on its own output, and the tests that read the records it extends;
 - **⛔ an isolated copy of every repository its writer can write INTO (the project's owner map lists them), every other one read-only, never the live clone;**
 - its own folder under the project's drafts home, never the session's job scratch;

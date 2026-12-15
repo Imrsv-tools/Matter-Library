@@ -188,6 +188,7 @@ landed: check `git merge-base --is-ancestor <sha> origin/main` in the upstream c
 start of each drain.**
 
 - *(2026-12-14: drains 5 and 6 pushed, `effbbf9` and `070a64b`.)*
+- **For upstream `workstation/README.md`** (2026-12-15, re-sync to `6283ef2`): it says to *copy* `apply_edits.py` and `agent_report.py` into each project, which no project here has done, so three carried rules pointed at a `LOCAL_DELTAS` row nobody wrote. This project names them in the clone instead (one copy, as OMF's plan for the Codex facts has it). Upstream picks one, and the carried rules could name the tool by its upstream path.
 - **For the upstream namer** (`workstation/claude/hooks/session_name.py`), not checked against its rewrite since: `--next "/research <Topic>"` from a phase session named the phase's next session, not `R_<Topic>` (P25); optionally teach it `/matter-batch`.
 - **A cross-repo session's retro** (MatterSitePipeline's question): friction with this repo's machinery is filed here; friction met in a sibling repo goes to that repo's inbox.
 - **The upstream clone is a shared tree too.** Another project's refiner committed into it mid-drain on 2026-10-11, and files prepared from the earlier tip were written over three of its changes and pushed; `d271d0c` restored them. **`git rev-parse HEAD` in the clone immediately before writing any file prepared from an earlier read of it** — `git status` cannot show a commit that has already landed.
