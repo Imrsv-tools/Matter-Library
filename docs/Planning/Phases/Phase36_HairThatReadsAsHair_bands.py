@@ -1,0 +1,64 @@
+"""SPIKE, Phase36. Measure warmed Studio stills at the long-hair spike's strips.
+
+Run with single, wrapped or bob, then label=png ... in comparison order.
+Use label+N=png for a vertical camera shift of N image rows downward.
+Output uses encoded RGB levels. Interpret against repeats and inspect the
+whole hairstyle. A small drop alone could also mean unlit or missing hair.
+"""
+import argparse
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+# x, width, half-open search windows with their historical peak rows.
+WINDOWS = {
+    "single": [(703, 31, [(260, 356, 307), (400, 480, 451), (520, 610, 568), (670, 760, 716)])],
+    "wrapped": [(703, 31, [(260, 356, 334), (400, 480, 452), (520, 610, 598), (670, 760, 750)])],
+    "bob": [(677, 68, [(610, 686, 647)]), (1160, 68, [(610, 686, 646)])],
+}
+
+
+def read(arg):
+    label, path = arg.split("=", 1)
+    name, _, shift = label.partition("+")
+    with Image.open(Path(path)) as im:
+        if im.size != (1920, 1080) or im.mode not in ("RGB", "RGBA"):
+            raise ValueError((name, im.size, im.mode))
+        return name, int(shift or 0), np.asarray(im)[:, :, :3]
+
+
+def drops(strip):
+    """Eight rows above minus eight rows below y, for every interior y."""
+    trace = strip.mean(axis=(1, 2))
+    sums = np.r_[0, trace.cumsum()]
+    return (2 * sums[8:-8] - sums[:-16] - sums[16:]) / 8
+
+
+def compare(style, frames):
+    print(style, "shift  strip-x  mean-absolute-RGB-change-from-first  old-row:drop/peak-row:drop")
+    for x, width, windows in WINDOWS[style]:
+        top, bottom = windows[0][0] - 8, windows[-1][1] + 8
+        reference = None
+        for label, shift, img in frames:
+            if top + shift < 0 or bottom + shift > len(img):
+                raise ValueError("Window outside image")
+            strip = img[top + shift:bottom + shift, x:x + width].astype(float)
+            if reference is None:
+                reference = strip
+            delta = np.abs(strip - reference).mean()
+            values = drops(strip)
+            cells = []
+            for lo, hi, old in windows:
+                offset = top + 8
+                peak = lo + int(values[lo - offset:hi - offset].argmax())
+                cells.append(f"{old+shift}:{values[old-offset]:.2f}/{peak+shift}:{values[peak-offset]:.2f}")
+            print(f"{label:14s} {shift:3d} {x:4d} {delta:6.2f}", *cells)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("style", choices=WINDOWS)
+    parser.add_argument("frames", nargs="+", type=read)
+    args = parser.parse_args()
+    compare(args.style, args.frames)
