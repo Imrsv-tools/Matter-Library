@@ -137,7 +137,7 @@ One page in the phase doc, **in the Glossary's words** — grep `docs/Glossary.m
 
 ## Where discovery commits land
 
-One repo, one commit, explicit paths. The phase doc and its Roadmap entry are the deliverable (opening Pass 1 makes both `ACTIVE` and moves the entry to `## Active` — `AgenticEngineering_Workflow.md` owns the transitions). **A new phase doc is untracked — `git add` it before its first explicit-path commit.** Read back with `git show --stat`.
+One repo, one commit, explicit paths. The phase doc and its Roadmap entry are the deliverable (opening Pass 1 makes both `ACTIVE` and moves the entry to `## Active` — `AgenticEngineering_Workflow.md` owns the transitions). **A new phase doc is untracked — `git add` it before its first explicit-path commit.** Read back with `git show --stat`. **Opened off a research doc the lead graduated** (`research.md` §Lead-directed graduation): the commit that makes the phase `ACTIVE` also rewrites that doc's Current picture and Status where they still name this discovery as next.
 
 ## Hand-off
 

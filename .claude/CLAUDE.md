@@ -25,6 +25,8 @@ See `../AGENTS.md` — canonical agent entry point. The Matter Library is **a co
 
 *(A `/plan` run read "you need to provide URLs for me to use on this ipad" as a request for a reading copy and published a themed page; the lead: "Not how this has ever worked... you write this back to the phase doc". The harness offers a publish tool that looks purpose-built for it.)*
 
+**A path outside the repo that the lead names is his to choose:** write it there, and in the same session leave a one-line pointer (the path and his words) in the unit's tracked doc — no second copy.
+
 ## The handback — HARD RULE
 
 **⛔ EVERY MESSAGE THAT ENDS A RUN, OR WAITS ON THE LEAD, ENDS IN THESE FIVE BEATS — EVERY VERB, EVERY STOP** (`.ai/AI_WorkingAgreement.md` §The handback owns the rules, and the three short messages that are not handbacks: a conversational answer, a reply to another session, a background notice; this is here because a rule read once, 300k tokens back, is not in front of you when you write the last message):
