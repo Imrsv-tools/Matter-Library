@@ -93,13 +93,15 @@ The viewer study can reuse these curves and colours. Cards use their own coverag
 
 - **36.1 and 36.2 · Screenshot verdict · 2026-12-15** · The lead said *“Yes looks fixed”* after receiving the before and after filenames for the single tie (`lfix` and `fixed`), wrapped tie (`wfix` and `wstatic`), bob (`bfix2` and `bstatic3`) and short side part (`svn_2` and `svna_2`). My reading is that the visible bands look resolved in the comparison. The live turns on a repaired build remain owed.
 
+- **36.1 and 36.2 · Studio handoff · 2026-12-15** · Asked “Shall I file the issue with the tested fix and reproduction steps?” the lead replied *“yes”*. I filed P41 in the platform tracker and verified the posted text. The report includes the temporary setting, reproduction steps and measurements. It contains no screenshots, logs or character files.
+
 ## Resume
 
 **36.1 and 36.2** · A process-only Studio shadow change removed the stripes in repeated stills and preserved moving highlights in sampled poses (F-P36-8 and F-P36-9). The lead accepted the appearance in the saved comparison. The installed build and materials remain unchanged. No sitting open. Private commands for the [probe](Phase36_HairThatReadsAsHair_bands.py) and [results](Phase36_HairThatReadsAsHair_bands.txt) are in `~/Documents/Unreal/Probes/ML_P36_E2/README.md` on the machine with Unreal.
 
 **Next for the turns**
 
-- Route P41 with the lead's permission. The local draft is `platform.md` beside the private README. Studio needs to check cost and coverage, choose a lasting renderer repair and identify the repaired build.
+- P41 is with Studio. Studio needs to check cost and coverage, choose a lasting renderer repair and identify the repaired build.
 - On fresh disposable copies in that build, repeat the warmed stills and desktop comparisons. Use the full cheek windows for the bob. Include Natural and Black on the bob and short cut. Check attachment, selection, the wheel turn and reversal. Open Studio for the lead only after that check.
 - Ask separately in order. Click 1, single then wrapped tie, owed. Click 2, settled bob, owed. Click 3, short side part, owed.
 
