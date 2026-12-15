@@ -89,17 +89,19 @@ The viewer study can reuse these curves and colours. Cards use their own coverag
 - **Scope** · In separate single-tie trials under `r.HairStrands.Voxelization.`, `Virtual.InvalidateEmptyPageIndex=0` (pages) retained bands and `GPUDriven=0` (cpu) cleared them once. This points to adaptive voxel sizing. The actual pitch, internal cause, frame time and memory cost remain unmeasured. Studio owns the choice of repair. The override ended with each test.
 - **Reproduction key** · In the [readings](Phase36_HairThatReadsAsHair_bands.txt), desktop suffixes `_0`, `_2` and `_4` mark start, full turn and return. With the camera stationary, body and hair turned from 0° through −42.5° to −85° and back on the ties, through 21° to 42° and back on the shorter cuts. In unscaled 1920 × 1080 screenshots, the right half of `matched-*` shows the centre half of the still (add 480 to x). Labels lfix, wfix and bfix use default shadows. The labels fixed, wstatic and bstatic and their repeats ending in 2 disable adaptive allocation. The closer views use lb, wrb, bvn and svn as defaults, lf, wrf, bvnf and svnf for 0.075 cm and lva, wva, bvna and svna for adaptive off. Replace n with k for Black. Each closer view uses the first default Natural peak as its reference row. A peak can be a curved highlight. Inspect the whole hairstyle through reversal.
 
+- **36.2 · F-P36-9 · The bob stripe can move at unchanged spacing.** On the requested retry I repeated the matched bob comparison in fresh processes. With defaults, the left peak moved from row 647 (bfix) to 700 (bfix2). The original row now read 1.31, but the wider search found 20.19 on the left and 11.32 on the right. With adaptive allocation off (bstatic3), the abrupt cuts disappeared again and the peaks were 4.64 and 5.31. I checked the marked strips, aligned difference and scripted turns. In the default desktop return I saw no such line (4.59 and 5.47). F-P36-6 still rules out the finer grid as a fix. The row shift alone cannot be attributed to changing spacing.
+
 ## Resume
 
-**36.1 and 36.2** · A process-only Studio shadow change removed the stripes in repeated stills and preserved moving highlights in sampled poses (F-P36-8). The installed build and materials remain unchanged. No sitting open. Private commands for the [probe](Phase36_HairThatReadsAsHair_bands.py) and [results](Phase36_HairThatReadsAsHair_bands.txt) are in `~/Documents/Unreal/Probes/ML_P36_E2/README.md` on the machine with Unreal.
+**36.1 and 36.2** · A process-only Studio shadow change removed the stripes in repeated stills and preserved moving highlights in sampled poses (F-P36-8 and F-P36-9). The installed build and materials remain unchanged. No sitting open. Private commands for the [probe](Phase36_HairThatReadsAsHair_bands.py) and [results](Phase36_HairThatReadsAsHair_bands.txt) are in `~/Documents/Unreal/Probes/ML_P36_E2/README.md` on the machine with Unreal.
 
 **Next for the turns**
 
 - Route P41 with the lead's permission. The local draft is `platform.md` beside the private README. Studio needs to check cost and coverage, choose a lasting renderer repair and identify the repaired build.
-- On fresh disposable copies in that build, repeat the warmed stills and desktop comparisons, including Natural and Black on the bob and short cut. Check attachment, selection, the wheel turn and reversal. Open Studio for the lead only after that check.
+- On fresh disposable copies in that build, repeat the warmed stills and desktop comparisons. Use the full cheek windows for the bob. Include Natural and Black on the bob and short cut. Check attachment, selection, the wheel turn and reversal. Open Studio for the lead only after that check.
 - Ask separately in order. Click 1, single then wrapped tie, owed. Click 2, settled bob, owed. Click 3, short side part, owed.
 
 **Found beside**
 
-- A bob repeat exhausted graphics memory while another renderer was active. Check free memory as well as the machine claim and use the launcher with crash reporting suppressed.
+- An earlier bob repeat exhausted graphics memory while another renderer was active. Both new launches completed. Check free memory as well as the machine claim and use the launcher with crash reporting suppressed.
 - Reading and changing the bound material directly in Studio isolated the colour controls (F-P36-5). The editor's empty camera slice (F-P36-3) does not obstruct these trials.
