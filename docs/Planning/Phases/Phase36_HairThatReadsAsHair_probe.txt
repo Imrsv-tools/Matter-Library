@@ -1,0 +1,32 @@
+Served HairStrand articles 7
+HairStrand_Auburn_Clean_Base_s001_v01
+HairStrand_Black_Clean_Base_s001_v01
+HairStrand_Blonde_Clean_Base_s001_v01
+HairStrand_Brown_Clean_Base_s001_v01
+HairStrand_DarkBrown_Clean_Base_s001_v01
+HairStrand_Grey_Clean_Base_s001_v01
+HairStrand_Natural_Clean_Base_s001_v01
+Parsed HairStrand_Natural HairStrand
+Parsed HairStrand_Natural_root_shade_1_root_warmth_0 HairStrand
+Parsed HairStrand_Natural_hair_variation_0_hair_warmth_0_roughness_variation_0 HairStrand
+Phase32 camera control
+  side candidates 10668
+  q outside=0
+  back outside=0
+  close outside=117599
+single Body True curves 38800 points 3453200
+  side candidates 0
+  cameras failed: attempt to get argmax of an empty sequence
+wrapped Body True curves 38800 points 3453200
+  side candidates 0
+  cameras failed: attempt to get argmax of an empty sequence
+bob Body True curves 32000 points 928000
+  side candidates 26572
+  q outside=0
+  back outside=0
+  close outside=402232
+short Body True curves 88433 points 1148141
+  side candidates 57817
+  q outside=0
+  back outside=0
+  close outside=286023
