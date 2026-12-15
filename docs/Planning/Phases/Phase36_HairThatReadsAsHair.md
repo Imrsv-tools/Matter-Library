@@ -1,6 +1,6 @@
 # Phase36 — Hair That Reads as Hair
 
-**Status:** ACTIVE · Discovery · BRIEF READY (2026-12-15) · **Risk lane:** build · **Look: yes**.
+**Status:** IN EXECUTION (2026-12-15) · **Risk lane:** build · **Look: yes**.
 
 ## Outcome
 
@@ -69,3 +69,15 @@ The viewer study can reuse these curves and colours. Cards use their own coverag
 - **Not run:** none (discovery closing checks).
 
 **Handoff · 2026-12-15.** Asked “Start Phase 36 execution, including the off-screen GPU tests on disposable copies?” the lead replied `$retro`. Asked again “Start a new Codex task for `$execute 36`?” the lead said “yes - that was literlly the first thign you should have done when we typed retro”. My reading is to start execution immediately, including the offered off-screen tests on copies under the shared machine claim. Discovery ran no GPU tests.
+
+## Execution · 2026-12-15
+
+- **Start** · `main` at `811a949`, clean after the discovery session's retro. The Brief and handoff stand. Search in session. 36.1 owns Studio trials under the machine claim. A worker prepares private bob and short control copies for 36.2 in parallel (report and checks only, context cost unmeasured). Their repaired turns wait on 36.1. No push or change to a consumer checkout.
+
+## Resume
+
+**36.1** · Baseline owed. On the machine with Unreal, use the discovery README above and disposable copies under `~/Documents/Unreal/Probes/ML_P36_E2/`. No sitting open.
+
+**Next for the turns** · Compare repeated warmed draws at fixed exposure, then isolate camera, casting light, shadow sampling and material contributions. Trace any edge that stays on the hair. Repair where proven and verify the character turn in Studio. Single and wrapped ties (click 1), settled bob (click 2) and short side part (click 3) all owe a live verdict. Check Natural and Black and run the applicable gates.
+
+**Found beside** · The empty close-up slice (F-P36-3) matters only if the editor comparison is needed.
