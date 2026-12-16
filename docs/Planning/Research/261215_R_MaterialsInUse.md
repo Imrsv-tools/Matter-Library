@@ -8,7 +8,7 @@
 
 - **Yes, refine the upcoming work. No new direct OMF request found in this sweep.** The new incoming request is [Wardrobe's blue Oxford shirting](261215_R_PlatformOxfordShirtingAsks.md). A reply to a question we sent, a need on someone else's roadmap and a request for Matter to deliver something are three different events.
 - **The lead adopted the order and asked for numbers** (RD-MUI-1). [The Roadmap](../Roadmap.md) lists the sequence. [Phase36](../Phases/Phase36_HairThatReadsAsHair.md) took up the hair comparison.
-- **Start with the visible hair fault.** Use the [long-hair comparison](261215_R_Spike_LongHairBands.md) to identify what needs fixing before changing the material or the cut. In parallel a maker can try a button finish and work toward a swatch. Skin pictures can already be tested on a matching wearer.
+- **Hair update · 2026-12-16.** The [long-hair comparison](261215_R_Spike_LongHairBands.md) led to a Studio shadow repair. The lead accepted the repaired images. The article and cut stayed the same. A maker can try a button finish and work toward a swatch. Skin pictures can already be tested on a matching wearer.
 - **Let a maker ask what this particular fabric is made of, how it was tested and what remains unknown.** The Oxford and the cuff make that useful immediately. A general simulation format can wait for evidence that one set of results travels.
 
 ## Pass 1 — What actually arrived? Audit, 2026-12-15
@@ -79,7 +79,7 @@ The decision leaves the cause of the bands, the choice of swatch, how to store m
 
 ## Open questions
 
-- **Q-MUI-1** — which change moves the hair bands? [Q-LHB-1](261215_R_Spike_LongHairBands.md) is the smallest discriminating test.
+- **Q-MUI-1 — answered 2026-12-16.** [Phase36, F-P36-10](../Phases/Phase36_HairThatReadsAsHair.md#execution--2026-12-16) verified that a fixed hair shadow grid in Studio cleared the bands.
 - **Q-MUI-2 — answered by RD-MUI-1.** All four outcomes have a place on the Roadmap. The Oxford phase includes the comparison across tools.
 - **Q-MUI-3** — can we pair a shareable swatch with measurements of its actual cuff construction? Until then the evidence is limited to the [Oxford reply](261215_R_PlatformOxfordShirtingAsks.md).
 
@@ -87,6 +87,6 @@ The decision leaves the cause of the bands, the choice of swatch, how to store m
 
 - **Passes captured** — intake, hair comparison by reference, candidate order and material evidence, 2026-12-15.
 - **Ruled** — RD-MUI-1 in [Resolved](#resolved), 2026-12-15.
-- **Current direction** — isolate the visible defect first. One small independent follow-up is to log the fabric request with Oxford as its example. At this read M18 is taken and M19 is provisional. The ledger is a planning document. The only tool references found were documentation in `check_fixture_sync.py` and `run_all.py` about another row. I found no program reading or generating incoming rows.
-- **Open** — Q-MUI-1 and Q-MUI-3. This research produced no new asset, render, physical measurement, external reply or issue.
-- **▶ Next** — [Hair That Reads as Hair](../Phases/Phase36_HairThatReadsAsHair.md) has a brief (`c9b47f9`, 2026-12-15). Step 36.1 starts with repeated Studio captures at fixed exposure. The archived pair in [Long hair bands](261215_R_Spike_LongHairBands.md) changed exposure between draws.
+- **Fabric follow-up** — log the fabric request with Oxford as its example. At this read M18 is taken and M19 is provisional. The ledger is a planning document. The only tool references found were documentation in `check_fixture_sync.py` and `run_all.py` about another row. I found no program reading or generating incoming rows.
+- **Open** — Q-MUI-3. This research produced no new asset, render, physical measurement, external reply or issue.
+- **▶ Next** — [Oxford Shirting at Scale](../Phases/Phase37_OxfordShirtingAtScale.md) follows the [Studio hair comparison](../Phases/Phase36_HairThatReadsAsHair.md#execution--2026-12-16).

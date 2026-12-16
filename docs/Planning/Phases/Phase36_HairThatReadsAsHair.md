@@ -27,7 +27,7 @@ Use the shadowed look-dev scene in desktop Studio on the machine with Unreal. I 
 ## Decisions that bind
 
 - **RD-P36-1 · Scope.** [RD-MUI-1](../Research/261215_R_MaterialsInUse.md#resolved) records *“yes and number”*. Asked to start Phase 36 discovery, the lead said *“yes”* (2026-12-15). My reading is to open this Brief. The repair depends on evidence.
-- **Q-P36-1 → F-P36-1, F-P36-2 and F-P36-3.** For [Q-LHB-1](../Research/261215_R_Spike_LongHairBands.md#open-questions) and Q-MUI-1, begin in Studio, keeping the article and groom (the supplied curves and widths) fixed. The graph reads no texture. The master shades the root once and varies colour and gloss by hair. Which intervention moves the bands is still open.
+- **Q-P36-1 → F-P36-1, F-P36-2 and F-P36-3.** For [Q-LHB-1](../Research/261215_R_Spike_LongHairBands.md#open-questions) and Q-MUI-1, begin in Studio, keeping the article and groom (the supplied curves and widths) fixed. The graph reads no texture. The master shades the root once and varies colour and gloss by hair. **Answered 2026-12-16** · The fixed hair shadow grid removed the bands (F-P36-8 to F-P36-10).
 - **Q-P36-2 → [RD-CMT-1](../Research/261027_R_CharacterMaterials.md#resolved)** (lead, *“1) yes”*). Matter owns the strand look, the groom maker supplies the hair and the platform draws it. [Phase32 D1–D7](Complete/Phase32_StrandHair.md#decisions-that-bind) stand. Keep the opaque HairStrand master, darker roots, individual variation, tint and roughness controls. Private heads and pictures stay off git.
 - **Q-P36-3 → RD-CMT-4** (same record, *“5) yes”*). Studio judges the look. The saved views show real strands where [Phase34](Complete/Phase34_KnownGoodMaterialsOnTheNewBody.md) saw a missing material. [Blender](../Research/261215_R_BlenderHair.md) helps compare shapes under different shading. It cannot settle the Studio result.
 
@@ -105,13 +105,19 @@ The viewer study can reuse these curves and colours. Cards use their own coverag
 
 - **36.1 and 36.2 · Review corrected · 2026-12-16** · I initially assigned *“Looks fixed”* to the ponytails and *“LOOKS.... FIXED”* to the bob. The lead clarified, *“I looked at ALL the images you listed and it LOOKS FIXED”*. My reading is that the verdict covers the single tie, wrapped tie, bob and short cut together. The files still matched the original captures byte for byte. I had asked about the same set repeatedly. The lead reviewed the images. I tested the Studio turns and reversals.
 
+## Outcome check · 2026-12-16
+
+- **Turn a character in Studio · met.** I verified selection, wheel input and reversal in all four copies. The logged body and hair angles agreed throughout each sampled turn and returned to zero.
+- **Natural highlights without bright bands on long and short hair · met on the tested styles.** The lead accepted both ponytails, the bob and the short cut together. F-P36-10 covers the moving highlights, the repeated stills and the Natural and Black controls. The lead's verdict covers the images. I performed the motion checks.
+- **Other findings** · P41 is done. The pre-existing editor camera limitation (F-P36-3) affects an optional comparison route. The Studio comparison ran directly. The interrupted tests were replaced by completed runs. The wider viewer and card work stays in [Not now](#not-now). No open correction to the Studio outcome remains.
+
 ## Resume
 
 **36.1 and 36.2** · The lead accepted the images for all three checks, including the short cut. Studio's defaults cleared the cuts in the [retest](Phase36_HairThatReadsAsHair_retest.txt). P41 is done. No change to a Matter material, master or runtime. The test instances have quit. Private commands for the [probe](Phase36_HairThatReadsAsHair_bands.py), comparisons and desktop copies are in `~/Documents/Unreal/Probes/ML_P36_E2/retest/README.md` on the machine with Unreal.
 
-**Next for the review**
+**Next for the phase**
 
-- No image verdict outstanding. Do not ask again about the same pictures. The wheel checks are the agent's evidence of motion. A personal live turn by the lead is unconfirmed.
+- Ready for the lead's decision to close and push. No image verdict outstanding. [Oxford Shirting at Scale](Phase37_OxfordShirtingAtScale.md) follows in the adopted order.
 
 **Found beside**
 

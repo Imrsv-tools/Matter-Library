@@ -5,7 +5,7 @@
 ## Current picture
 
 - **No evidence for a repeating texture.** I found bright horizontal bands across a tied tail and a similar abrupt change at cheek height on a bob in saved Studio views. These match the description. I cannot identify the exact frame the lead saw or say that short hair is clear.
-- First isolate Studio's treatment of the strands under light, holding the hair fixed. The archive establishes a difference between renderings. It cannot assign the fault to a particular shader, shadow method or import step.
+- **Update · 2026-12-16** · [Phase36, F-P36-10](../Phases/Phase36_HairThatReadsAsHair.md#execution--2026-12-16) verified that Studio's fixed hair shadow grid cleared the bands. The article, master and supplied hair stayed the same.
 
 ## Pass 1 — Could the library be tiling something? (2026-12-15)
 
@@ -121,7 +121,7 @@ No new ruling. [Phase32](../Phases/Complete/Phase32_StrandHair.md) and [M16](../
 
 ## Open questions
 
-**Q-LHB-1 — What moves the bands?** Proposed controlled test, one change per capture, returning to baseline between trials.
+**Q-LHB-1 — What moves the bands?** Answered by [Phase36](../Phases/Phase36_HairThatReadsAsHair.md#execution--2026-12-16). Disabling adaptive allocation for hair shadows cleared the bands. Neutralising root shading and strand variation left them in place. The original test plan follows.
 
 - Keep this tail and a short control fixed. Pin article, runtime, widths, camera, light, exposure, resolution, level of detail and sampling. Discard the first draw and repeat the baseline. Use casting lights ([Unreal learnings U26–27](../../Learnings/Unreal/Unreal.md)). Confirm the effect in Studio. The [editor strand view](../../../tools/parity/strands.py) can isolate parameters if it reproduces the effect.
 - Neutralise root shading and warmth together, then separately test zero strand variation. If one removes an edge, inspect U and Seed along continuous imported strands. Compare a constant hair shader with the same renderer and shadow settings.
@@ -131,5 +131,4 @@ No new ruling. [Phase32](../Phases/Complete/Phase32_StrandHair.md) and [M16](../
 ## Status
 
 - **Passes captured** — material inspection and matched image and curve measurements, 2026-12-15. The web leads used here were checked against the linked page. Unused leads stayed in the transcript.
-- **Current direction** — keep the article and curves fixed. Q-LHB-1 remains open. No shader edit, new render or lead verdict.
-- **▶ Next** — [Hair That Reads as Hair](../Phases/Phase36_HairThatReadsAsHair.md) takes up the fixed-light comparison. The owner of a repair depends on what moves the edge.
+- **Resolved · 2026-12-16** — [P41](../PlatformDependencies.md#from-the-matter-library-to-imrsv) is done. The lead accepted the images from the repaired Studio build. The [Phase36 record](../Phases/Phase36_HairThatReadsAsHair.md#execution--2026-12-16) covers the turn and reversal checks.
