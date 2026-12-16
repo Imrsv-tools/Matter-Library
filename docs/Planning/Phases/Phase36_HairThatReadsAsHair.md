@@ -104,15 +104,15 @@ The viewer study can reuse these curves and colours. Cards use their own coverag
 - **How to turn** · Scrolling over the selected body did nothing in this view. In Load Existing, open the copy, click Go to Audience, switch Gizmos off if blue and select the character in Scene Objects. Hold Ctrl and scroll on the number in Transform, row ROT, column Z. Each notch turns one degree. The cyan contour is the selection outline. The rough shirt neckline belongs to the test scene.
 
 - **36.1 · Click 1 · 2026-12-16** · Asked “Do the highlights follow both ponytails naturally throughout the turn?” the lead replied *“Looks fixed”*. I read this as a pass for the single and wrapped ties on the repaired Studio build.
+- **36.2 · Click 2 · 2026-12-16** · Asked “Are the hard lines gone from both cheeks and temples?” the lead replied *“LOOKS.... FIXED”*. I read this as a pass for the bob.
 
 ## Resume
 
-**36.1 · Click 1 passed** for both ponytails. **36.2 · ▶ SCAFFOLD COMPLETE — sitting owed.** P41 is done. Studio's defaults cleared the cuts in the [retest](Phase36_HairThatReadsAsHair_retest.txt). No change to a Matter material, master or runtime. The test instances have quit. Private commands for the [probe](Phase36_HairThatReadsAsHair_bands.py), comparisons and desktop copies are in `~/Documents/Unreal/Probes/ML_P36_E2/retest/README.md` on the machine with Unreal.
+**36.1 · Click 1 passed** for both ponytails. **36.2 · Click 2 passed** for the bob. **Click 3 · ▶ SCAFFOLD COMPLETE — sitting owed** for the short cut. P41 is done. Studio's defaults cleared the cuts in the [retest](Phase36_HairThatReadsAsHair_retest.txt). No change to a Matter material, master or runtime. The test instances have quit. Private commands for the [probe](Phase36_HairThatReadsAsHair_bands.py), comparisons and desktop copies are in `~/Documents/Unreal/Probes/ML_P36_E2/retest/README.md` on the machine with Unreal.
 
 **Next for the turns**
 
-- Click 2 owed. Give the exact name and absolute paths as plain text in the terminal. On the lead's go, open desktop Studio under the machine claim. Turn the settled bob from 0° to 42° and back. Check both sides at cheek height and above the temples.
-- Click 3 owed separately. Repeat with the short cut and check the crown and above the ear. Record each verdict in the lead's words.
+- Click 3 owed. Give the exact name and absolute paths as plain text in the terminal. On the lead's go, open desktop Studio under the machine claim. Turn the short cut from 0° to 42° and back. Watch the shine on individual hairs at the crown and above the ear. Record the lead's verdict.
 
 **Found beside**
 
