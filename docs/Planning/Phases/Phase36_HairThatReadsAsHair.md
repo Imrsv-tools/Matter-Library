@@ -95,17 +95,25 @@ The viewer study can reuse these curves and colours. Cards use their own coverag
 
 - **36.1 and 36.2 · Studio handoff · 2026-12-15** · Asked “Shall I file the issue with the tested fix and reproduction steps?” the lead replied *“yes”*. I filed P41 in the platform tracker and verified the posted text. The report includes the temporary setting, reproduction steps and measurements. It contains no screenshots, logs or character files.
 
+## Execution · 2026-12-16
+
+- **36.1 and 36.2 · F-P36-10 · The installed Studio defaults reproduce the repair.** The lead said *“Studio did its part”*. I took that as the cue to retest [P41](../PlatformDependencies.md#from-the-matter-library-to-imrsv). Fresh launches read adaptive allocation off from system settings and spacing 0.3 cm from the engine default, with no hair overrides. I verified the scene, groom, article, master, tint, lights and exposure against each earlier run.
+- **Warmed stills** · In [the repeated measurements](Phase36_HairThatReadsAsHair_retest.txt), the peak drop over rows 400–479 went from 43.42 to 5.69 on the single tie and 44.40 to 4.43 on the wrapped tie. Across rows 540–779 the bob went from 20.19 to 4.64 on the left and 11.32 to 5.32 on the right. I checked the marked rows and the aligned differences against both the old defaults and the pictures the lead accepted. The old cuts disappeared. The differences from the accepted stills were about the size of repeat variation.
+- **Reading the results** · The [strip probe](Phase36_HairThatReadsAsHair_bands.py) uses the earlier labels and desktop suffixes above. The new defaults are qfs and resingle, qfw and rewrap, qfb and rebob in separate launches. For normal exposure, reside and rewide show the ties, rebn and rebk the bob, resn and resk the short cut (n Natural, k Black). The last lines compare mean absolute RGB differences over the same 840 × 920 crop from (540, 60). The pairs are old default versus accepted, accepted versus repeat, and accepted versus new default. The bob uses bfix2 and bstatic3 as shown to the lead.
+- **Desktop turns** · The scripted checks passed for both ties in Natural and the bob and short cut in Natural and Black. I saw the sheen move over strands through reversal. The dark cheek on Black still gives little information by itself. With the same compositions in Natural on an isolated desktop, I selected each character and sent wheel events through Studio's rotation control. Body and attached hair turned together to −85° on each tie and 42° on each shorter cut, then back to 0°. Each completed run left its saved scene byte-identical. I excluded an interrupted wrapped turn and repeated it.
+- **How to turn** · Scrolling over the selected body did nothing in this view. In Load Existing, open the copy, click Go to Audience, switch Gizmos off if blue and select the character in Scene Objects. Hold Ctrl and scroll on the number in Transform, row ROT, column Z. Each notch turns one degree. The cyan contour is the selection outline. The rough shirt neckline belongs to the test scene.
+
 ## Resume
 
-**36.1 and 36.2** · A process-only Studio shadow change removed the stripes in repeated stills and preserved moving highlights in sampled poses (F-P36-8 and F-P36-9). The lead accepted the appearance in the saved comparison. The installed build and materials remain unchanged. No sitting open. Private commands for the [probe](Phase36_HairThatReadsAsHair_bands.py) and [results](Phase36_HairThatReadsAsHair_bands.txt) are in `~/Documents/Unreal/Probes/ML_P36_E2/README.md` on the machine with Unreal.
+**36.1 and 36.2 · ▶ SCAFFOLD COMPLETE — sitting owed.** P41 is done. Studio's defaults cleared the cuts in the [retest](Phase36_HairThatReadsAsHair_retest.txt). No change to a Matter material, master or runtime. The lead accepted the earlier screenshots. No live verdict yet. The test instances have quit. Private commands for the [probe](Phase36_HairThatReadsAsHair_bands.py), comparisons and desktop copies are in `~/Documents/Unreal/Probes/ML_P36_E2/retest/README.md` on the machine with Unreal.
 
 **Next for the turns**
 
-- P41 is with Studio. Studio needs to check cost and coverage, choose a lasting renderer repair and identify the repaired build.
-- On fresh disposable copies in that build, repeat the warmed stills and desktop comparisons. Use the full cheek windows for the bob. Include Natural and Black on the bob and short cut. Check attachment, selection, the wheel turn and reversal. Open Studio for the lead only after that check.
-- Ask separately in order. Click 1, single then wrapped tie, owed. Click 2, settled bob, owed. Click 3, short side part, owed.
+- Click 1 owed. Give the exact names and absolute paths as plain text in the terminal. On the lead's go, open desktop Studio under the machine claim. Use the rotation control above for the single and wrapped ties. Scroll down from profile to rear, then back. Watch below the tie for a hard line across the strands.
+- Click 2 owed separately. Turn the settled bob from the front to three quarters and back. Check the cheeks and temples.
+- Click 3 owed separately. Repeat with the short cut and check the crown and above the ear. Record each verdict in the lead's words.
 
 **Found beside**
 
-- An earlier bob repeat exhausted graphics memory while another renderer was active. Both new launches completed. Check free memory as well as the machine claim and use the launcher with crash reporting suppressed.
+- An earlier bob repeat exhausted graphics memory while another renderer was active. Check free memory as well as the machine claim and use the launcher with crash reporting suppressed.
 - Reading and changing the bound material directly in Studio isolated the colour controls (F-P36-5). The editor's empty camera slice (F-P36-3) does not obstruct these trials.

@@ -1,0 +1,105 @@
+single shift  strip-x  mean-absolute-RGB-change-from-first  old-row:drop/peak-row:drop
+lfix             0  703   0.00 307:19.17/307:19.17 451:4.49/420:43.42 568:5.71/597:29.42 716:14.93/716:14.93
+fixed            0  703  10.62 307:-0.79/272:2.02 451:-0.79/403:5.69 568:4.62/586:5.70 716:-0.95/754:4.05
+fixed2           0  703  10.62 307:-0.78/272:2.02 451:-0.79/403:5.69 568:4.62/586:5.70 716:-0.95/754:4.05
+qfs              0  703  10.61 307:-0.78/272:2.06 451:-0.78/403:5.69 568:4.62/586:5.70 716:-0.94/754:4.03
+resingle         0  703  10.62 307:-0.78/272:2.02 451:-0.79/403:5.69 568:4.62/586:5.71 716:-0.95/754:4.05
+
+wrapped shift  strip-x  mean-absolute-RGB-change-from-first  old-row:drop/peak-row:drop
+wfix             0  703   0.00 334:-1.33/307:28.23 452:41.08/450:44.40 598:18.94/598:18.94 750:13.34/746:17.13
+wstatic          0  703  11.58 334:-2.91/268:2.78 452:-0.87/477:4.43 598:4.42/563:7.78 750:1.60/716:2.89
+wstatic2         0  703  11.58 334:-2.91/268:2.78 452:-0.86/477:4.43 598:4.42/563:7.77 750:1.61/716:2.89
+qfw              0  703  11.58 334:-2.91/268:2.78 452:-0.87/477:4.44 598:4.42/563:7.76 750:1.59/716:2.89
+rewrap           0  703  11.58 334:-2.91/268:2.78 452:-0.86/477:4.43 598:4.42/563:7.78 750:1.61/716:2.90
+
+bob-wide shift  strip-x  mean-absolute-RGB-change-from-first  old-row:drop/peak-row:drop
+bfix             0  677   0.00 647:15.70/647:15.70
+bfix2            0  677  16.59 647:1.31/700:20.19
+bstatic          0  677  17.59 647:-0.01/720:4.63
+bstatic2         0  677  17.59 647:-0.01/720:4.64
+bstatic3         0  677  17.59 647:-0.01/720:4.64
+qfb              0  677  17.59 647:-0.02/683:4.63
+rebob            0  677  17.59 647:-0.02/720:4.64
+bfix             0 1160   0.00 646:14.51/646:14.51
+bfix2            0 1160   8.98 646:4.13/697:11.32
+bstatic          0 1160  10.06 646:1.49/739:5.31
+bstatic2         0 1160  10.06 646:1.50/739:5.31
+bstatic3         0 1160  10.06 646:1.50/739:5.31
+qfb              0 1160  10.06 646:1.49/739:5.31
+rebob            0 1160  10.06 646:1.49/739:5.32
+
+matched-single shift  strip-x  mean-absolute-RGB-change-from-first  old-row:drop/peak-row:drop
+fixed_4          0 1183   0.00 307:-0.14/272:1.60 451:-0.84/403:4.68 568:4.29/570:5.15 716:-1.80/755:4.49
+fixed2_4         0 1183   1.43 307:-0.27/272:1.73 451:-0.66/403:4.44 568:4.47/570:5.24 716:-1.67/755:4.49
+qfs_4            0 1183   1.60 307:-0.18/272:1.74 451:-0.90/403:4.40 568:4.10/570:4.84 716:-1.72/755:4.31
+resingle_4       0 1183   1.57 307:-0.12/272:1.71 451:-0.68/403:4.43 568:4.27/570:5.21 716:-1.49/755:4.80
+
+matched-wrapped shift  strip-x  mean-absolute-RGB-change-from-first  old-row:drop/peak-row:drop
+wstatic_4        0 1183   0.00 334:-2.65/268:2.41 452:-1.10/477:2.73 598:3.31/562:5.58 750:1.63/752:2.32
+wstatic2_4       0 1183   1.29 334:-2.62/268:2.47 452:-1.38/440:2.68 598:3.33/563:5.49 750:1.48/752:2.06
+qfw_4            0 1183   1.48 334:-2.60/264:2.41 452:-1.11/441:2.75 598:3.38/562:5.61 750:1.29/752:2.37
+rewrap_4         0 1183   1.65 334:-2.71/268:2.52 452:-0.83/477:2.88 598:2.58/562:5.77 750:1.98/752:2.81
+
+matched-bob-wide shift  strip-x  mean-absolute-RGB-change-from-first  old-row:drop/peak-row:drop
+bstatic_4        0 1157   0.00 647:0.22/779:4.33
+bstatic2_4       0 1157   2.26 647:0.41/683:4.46
+bstatic3_4       0 1157   3.33 647:0.68/685:4.47
+qfb_4            0 1157   2.54 647:0.14/685:4.63
+rebob_4          0 1157   2.44 647:0.21/684:4.77
+bstatic_4        0 1640   0.00 646:1.56/739:5.46
+bstatic2_4       0 1640   1.69 646:1.67/739:5.38
+bstatic3_4       0 1640   2.72 646:1.64/739:5.28
+qfb_4            0 1640   1.88 646:1.79/739:5.34
+rebob_4          0 1640   1.89 646:1.62/739:5.44
+
+tie-profile shift  strip-x  mean-absolute-RGB-change-from-first  old-row:drop/peak-row:drop
+lva_0            0 1254   0.00 583:8.43/583:8.43
+lva_4            0 1254   1.92 583:8.59/583:8.59
+reside_0         0 1254   0.12 583:8.42/583:8.42
+reside_4         0 1254   2.08 583:8.96/582:9.01
+
+tie-rear shift  strip-x  mean-absolute-RGB-change-from-first  old-row:drop/peak-row:drop
+lva_2            0 1460   0.00 540:7.16/540:7.16
+reside_2         0 1460   1.66 540:7.33/540:7.33
+
+wrap-profile shift  strip-x  mean-absolute-RGB-change-from-first  old-row:drop/peak-row:drop
+wva_0            0 1254   0.00 568:9.03/568:9.03
+wva_4            0 1254   2.44 568:9.43/568:9.43
+rewide_0         0 1254   2.15 568:9.29/568:9.29
+rewide_4         0 1254   2.10 568:9.10/568:9.10
+
+wrap-rear shift  strip-x  mean-absolute-RGB-change-from-first  old-row:drop/peak-row:drop
+wva_2            0 1460   0.00 696:12.23/696:12.23
+rewide_2         0 1460   2.95 696:12.41/696:12.41
+
+bob-front shift  strip-x  mean-absolute-RGB-change-from-first  old-row:drop/peak-row:drop
+bvna_0           0 1206   0.00 734:10.21/734:10.21
+bvna_4           0 1206   7.29 734:10.67/734:10.67
+rebn_0           0 1206   4.09 734:10.63/734:10.63
+rebn_4           0 1206   4.47 734:10.69/734:10.69
+bvna_0           0 1610   0.00 715:5.24/714:5.31
+bvna_4           0 1610   3.95 715:5.68/714:5.71
+rebn_0           0 1610   1.87 715:5.89/715:5.89
+rebn_4           0 1610   1.96 715:5.62/715:5.62
+
+bob-front shift  strip-x  mean-absolute-RGB-change-from-first  old-row:drop/peak-row:drop
+bvka_0           0 1206   0.00 734:0.09/550:1.51
+bvka_4           0 1206   0.13 734:0.08/550:1.52
+rebk_0           0 1206   0.15 734:0.09/550:1.49
+rebk_4           0 1206   0.14 734:0.10/550:1.52
+bvka_0           0 1610   0.00 715:0.88/565:9.35
+bvka_4           0 1610   0.50 715:0.90/565:9.06
+rebk_0           0 1610   0.43 715:0.91/565:9.31
+rebk_4           0 1610   0.57 715:0.89/565:8.89
+
+short-turn shift  strip-x  mean-absolute-RGB-change-from-first  old-row:drop/peak-row:drop
+svna_2           0 1450   0.00 320:3.92/356:4.12
+resn_2           0 1450   0.34 320:3.95/356:4.10
+
+short-turn shift  strip-x  mean-absolute-RGB-change-from-first  old-row:drop/peak-row:drop
+svka_2           0 1450   0.00 320:3.89/323:6.39
+resk_2           0 1450   2.35 320:4.12/323:6.62
+
+single pre vs approved 3.093 approved repeat 0.076 approved vs repaired 0.076
+wrapped pre vs approved 4.048 approved repeat 0.06 approved vs repaired 0.06
+bob-wide pre vs approved 4.589 approved repeat 0.173 approved vs repaired 0.175
