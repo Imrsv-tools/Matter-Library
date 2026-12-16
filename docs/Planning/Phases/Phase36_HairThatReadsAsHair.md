@@ -8,7 +8,7 @@ A Creator can turn a character in Studio and see natural highlights on long and 
 
 ## First human test
 
-Use the shadowed look-dev scene in desktop Studio on the machine with Unreal. I prepare disposable copies, check the installed build, frame the hair and prove that the whole character turns with the hair attached. I open Studio and give the lead each copy's name as listed. The lead opens that composition, selects the character and turns it with the wheel over the selection, then reverses the turn.
+Use the shadowed look-dev scene in desktop Studio on the machine with Unreal. I prepare disposable copies, check the installed build, frame the hair and prove that the whole character turns with the hair attached. I open Studio and give the lead each copy's name as listed. The lead opens that composition, clicks Go to Audience, switches Gizmos off and selects the character. In Transform, hold Ctrl and scroll over the number in row ROT, column Z, then reverse the turn.
 
 | Click | Where to look | What the lead can say |
 |---|---|---|
@@ -103,14 +103,15 @@ The viewer study can reuse these curves and colours. Cards use their own coverag
 - **Desktop turns** · The scripted checks passed for both ties in Natural and the bob and short cut in Natural and Black. I saw the sheen move over strands through reversal. The dark cheek on Black still gives little information by itself. With the same compositions in Natural on an isolated desktop, I selected each character and sent wheel events through Studio's rotation control. Body and attached hair turned together to −85° on each tie and 42° on each shorter cut, then back to 0°. Each completed run left its saved scene byte-identical. I excluded an interrupted wrapped turn and repeated it.
 - **How to turn** · Scrolling over the selected body did nothing in this view. In Load Existing, open the copy, click Go to Audience, switch Gizmos off if blue and select the character in Scene Objects. Hold Ctrl and scroll on the number in Transform, row ROT, column Z. Each notch turns one degree. The cyan contour is the selection outline. The rough shirt neckline belongs to the test scene.
 
+- **36.1 · Click 1 · 2026-12-16** · Asked “Do the highlights follow both ponytails naturally throughout the turn?” the lead replied *“Looks fixed”*. I read this as a pass for the single and wrapped ties on the repaired Studio build.
+
 ## Resume
 
-**36.1 and 36.2 · ▶ SCAFFOLD COMPLETE — sitting owed.** P41 is done. Studio's defaults cleared the cuts in the [retest](Phase36_HairThatReadsAsHair_retest.txt). No change to a Matter material, master or runtime. The lead accepted the earlier screenshots. No live verdict yet. The test instances have quit. Private commands for the [probe](Phase36_HairThatReadsAsHair_bands.py), comparisons and desktop copies are in `~/Documents/Unreal/Probes/ML_P36_E2/retest/README.md` on the machine with Unreal.
+**36.1 · Click 1 passed** for both ponytails. **36.2 · ▶ SCAFFOLD COMPLETE — sitting owed.** P41 is done. Studio's defaults cleared the cuts in the [retest](Phase36_HairThatReadsAsHair_retest.txt). No change to a Matter material, master or runtime. The test instances have quit. Private commands for the [probe](Phase36_HairThatReadsAsHair_bands.py), comparisons and desktop copies are in `~/Documents/Unreal/Probes/ML_P36_E2/retest/README.md` on the machine with Unreal.
 
 **Next for the turns**
 
-- Click 1 owed. Give the exact names and absolute paths as plain text in the terminal. On the lead's go, open desktop Studio under the machine claim. Use the rotation control above for the single and wrapped ties. Scroll down from profile to rear, then back. Watch below the tie for a hard line across the strands.
-- Click 2 owed separately. Turn the settled bob from the front to three quarters and back. Check the cheeks and temples.
+- Click 2 owed. Give the exact name and absolute paths as plain text in the terminal. On the lead's go, open desktop Studio under the machine claim. Turn the settled bob from 0° to 42° and back. Check both sides at cheek height and above the temples.
 - Click 3 owed separately. Repeat with the short cut and check the crown and above the ear. Record each verdict in the lead's words.
 
 **Found beside**
