@@ -11,9 +11,7 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 ==================================================================================
 ## Active
 
-### Phase36 — Hair That Reads as Hair — ACTIVE
-**Outcome:** A Creator can turn a character in Studio and see natural highlights on long and short hair without bright bands crossing the strands.
-- `docs/Planning/Phases/Phase36_HairThatReadsAsHair.md`
+*No active phase.*
 
 *Material-making runs as a standing process outside the phase line: `/matter-batch` over the wish list.*
 *(**Held 2026-10-14 until Phase15 – 19 are done** — done 2026-10-15, when Phase19 closed — Phase15 – 18 since RD-DS-8 took The Library Service out of the line; the lead: "get the entire chain established recategorized, documented and working correctly before we add more materials", RD-DS-7.)*
@@ -49,7 +47,7 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 
 - `docs/Planning/Phases/Phase31_RigOnWindows.md`
 
-*The lead adopted the sequence from [Materials in use](Research/261215_R_MaterialsInUse.md#resolved) on 2026-12-15. Phase36 is active. Oxford Shirting at Scale follows it.*
+*The lead adopted the sequence from [Materials in use](Research/261215_R_MaterialsInUse.md#resolved) on 2026-12-15. Oxford Shirting at Scale follows Phase36.*
 
 ### Phase37 — Oxford Shirting at Scale — SEEDED
 **Outcome:** A maker can reopen a blue Oxford sleeve in another tool and see the weave at the same scale on both sides of the reinforced cuff, beside a contrasting button.
@@ -312,3 +310,7 @@ Lightweight phase guide. Three sections: **`## Active`** (live work) → **`## F
 **Outcome:** a character's skin drawn by an Unreal app glows by the skin's own measure and keeps its pores while it glows, steady as the camera moves; stones, eyes and the mouth draw as they do today.
 - `docs/Planning/Phases/Complete/Phase35_SkinOnAProfile.md`
 *Closed with the three darkest skins still on the lighter skins' glow colour; the lead: "looks good", then "all seven pass" in the platform's app.*
+
+### Phase36 — Hair That Reads as Hair — COMPLETE *(2026-12-16)*
+**Outcome:** A Creator can turn a character in Studio and see natural highlights on long and short hair without bright bands crossing the strands.
+- `docs/Planning/Phases/Complete/Phase36_HairThatReadsAsHair.md`

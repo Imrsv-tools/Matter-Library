@@ -5,7 +5,7 @@
 ## Current picture
 
 - **No evidence for a repeating texture.** I found bright horizontal bands across a tied tail and a similar abrupt change at cheek height on a bob in saved Studio views. These match the description. I cannot identify the exact frame the lead saw or say that short hair is clear.
-- **Update · 2026-12-16** · [Phase36, F-P36-10](../Phases/Phase36_HairThatReadsAsHair.md#execution--2026-12-16) verified that Studio's fixed hair shadow grid cleared the bands. The article, master and supplied hair stayed the same.
+- **Update · 2026-12-16** · [Phase36, F-P36-10](../Phases/Complete/Phase36_HairThatReadsAsHair.md#execution--2026-12-16) verified that Studio's fixed hair shadow grid cleared the bands. The article, master and supplied hair stayed the same.
 
 ## Pass 1 — Could the library be tiling something? (2026-12-15)
 
@@ -34,7 +34,7 @@
 | Bob, front, image left | 647 | 22.91 | 17.14 | −0.11 | 1.15 | 4181 | 1990 |
 | Bob, front, image right | 646 | 19.47 | 13.50 | 0.30 | 1.28 | 4591 | 2691 |
 
-The wrapped case at row 334 changes sign between Studio captures. [Phase36 discovery, F-P36-2](../Phases/Phase36_HairThatReadsAsHair.md#what-we-found) confirmed an exposure change between draws. This pair cannot establish frame-to-frame instability. On the bob an additional Blender hair shader gave 1.48 and 0.82 at the two rows. A Studio view before settling gave −5.17 and −11.71 there. The latter changes geometry, so shape and self-shadowing remain live possibilities.
+The wrapped case at row 334 changes sign between Studio captures. [Phase36 discovery, F-P36-2](../Phases/Complete/Phase36_HairThatReadsAsHair.md#what-we-found) confirmed an exposure change between draws. This pair cannot establish frame-to-frame instability. On the bob an additional Blender hair shader gave 1.48 and 0.82 at the two rows. A Studio view before settling gave −5.17 and −11.71 there. The latter changes geometry, so shape and self-shadowing remain live possibilities.
 
 **F-LHB-3.** Source and reopened points and widths matched exactly for each measured case. I projected the supplied control polygons through the recorded camera and matched strand indices four pixels either side of the row. At the single tie's row 568 the mean change in 3D segment direction was 1.31°, against 1.35° and 1.28° sixteen rows above and below. Most strands there were already beyond the nominal root ramp. At row 716 every matching strand was. A common break in the submitted paths or one shared root transition is a poor explanation for all these edges.
 
@@ -121,7 +121,7 @@ No new ruling. [Phase32](../Phases/Complete/Phase32_StrandHair.md) and [M16](../
 
 ## Open questions
 
-**Q-LHB-1 — What moves the bands?** Answered by [Phase36](../Phases/Phase36_HairThatReadsAsHair.md#execution--2026-12-16). Disabling adaptive allocation for hair shadows cleared the bands. Neutralising root shading and strand variation left them in place. The original test plan follows.
+**Q-LHB-1 — What moves the bands?** Answered by [Phase36](../Phases/Complete/Phase36_HairThatReadsAsHair.md#execution--2026-12-16). Disabling adaptive allocation for hair shadows cleared the bands. Neutralising root shading and strand variation left them in place. The original test plan follows.
 
 - Keep this tail and a short control fixed. Pin article, runtime, widths, camera, light, exposure, resolution, level of detail and sampling. Discard the first draw and repeat the baseline. Use casting lights ([Unreal learnings U26–27](../../Learnings/Unreal/Unreal.md)). Confirm the effect in Studio. The [editor strand view](../../../tools/parity/strands.py) can isolate parameters if it reproduces the effect.
 - Neutralise root shading and warmth together, then separately test zero strand variation. If one removes an edge, inspect U and Seed along continuous imported strands. Compare a constant hair shader with the same renderer and shadow settings.
@@ -131,4 +131,4 @@ No new ruling. [Phase32](../Phases/Complete/Phase32_StrandHair.md) and [M16](../
 ## Status
 
 - **Passes captured** — material inspection and matched image and curve measurements, 2026-12-15. The web leads used here were checked against the linked page. Unused leads stayed in the transcript.
-- **Resolved · 2026-12-16** — [P41](../PlatformDependencies.md#from-the-matter-library-to-imrsv) is done. The lead accepted the images from the repaired Studio build. The [Phase36 record](../Phases/Phase36_HairThatReadsAsHair.md#execution--2026-12-16) covers the turn and reversal checks.
+- **Resolved · 2026-12-16** — [P41](../PlatformDependencies.md#from-the-matter-library-to-imrsv) is done. The lead accepted the images from the repaired Studio build. The [Phase36 record](../Phases/Complete/Phase36_HairThatReadsAsHair.md#execution--2026-12-16) covers the turn and reversal checks.

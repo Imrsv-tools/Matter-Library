@@ -1,0 +1,54 @@
+2026-12-15 — uv run --frozen tools/validators/run_all.py --strict
+Tool test results and lane summary
+
+  [PASS] blender/addons/imrsv_lcd_export/test_lcd_portable.py
+  [PASS] blender/addons/imrsv_lcd_export/test_lcd_sparse.py
+  [PASS] blender/addons/imrsv_lcd_export/test_lcd_transform.py
+  [PASS] blender/addons/imrsv_lcd_export/test_scale_view_rules.py
+  [PASS] tools/compressors/test_check_role_formats.py
+  [PASS] tools/compressors/test_encode_cache.py
+  [PASS] tools/compressors/test_hdri_cube.py
+  [PASS] tools/conformance/test_check_facing.py
+  [PASS] tools/conformance/test_check_lcd_carrier.py
+  [PASS] tools/conformance/test_codec_ab.py
+  [PASS] tools/conformance/test_export_selection.py
+  [PASS] tools/converters/fit/test_gen_skin_shine.py
+  [PASS] tools/converters/fit/test_merge_makeup.py
+  [PASS] tools/converters/test_wishlist.py
+  [PASS] tools/parity/test_makeup_layout.py
+  [PASS] tools/releases/test_build_snapshot.py
+  [PASS] tools/releases/test_serve_compressed.py
+  [PASS] tools/thumbnails/test_thumbnails.py
+  [PASS] tools/validators/test_g8_size.py
+  [PASS] tools/validators/test_hdri.py
+  [PASS] tools/validators/test_stale_staging.py
+
+=== SUMMARY ===
+  grammar: PASS
+  materials: PASS
+  manifest: PASS
+  determinism: PASS
+  recipe: PASS
+  catalog_freshness: PASS
+  catalog_validation: PASS
+  provenance_gate: PASS
+  no_projection_guard: PASS
+  asset_library_current: PASS
+  compression_negative: PASS
+  compression: PASS
+  staging: PASS
+  approval_gate: PASS
+  freeze_lock: PASS
+  approval_binds_freeze: PASS
+  release_verify: PASS
+  activation: PASS
+  tool_tests: PASS
+19 of 19 lanes run: 19 PASS, 0 SKIP, 0 FAIL (--strict: a SKIP fails the run)
+OVERALL: ALL PASS — every lane ran
+
+Studio was running, so the activation test skipped the offline recovery switch.
+2026-12-16 — .venv/bin/python -IB tools/validators/run_all.py --only activation
+After Studio quit, on a disposable install
+
+  [PASS] break-glass: normal activate REJECTS unapproved + recover needs --confirm; un-approved release recovered via audited break-glass
+  activation: PASS
