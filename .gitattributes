@@ -11,3 +11,6 @@ library/provenance/sources/**/*.png filter=lfs diff=lfs merge=lfs -text
 *.mtlx text eol=lf
 library/releases/*.json text eol=lf
 library/releases/*.yaml text eol=lf
+# A makeup piece's record is served and packed as it is on disk (platform #553): LF, so a Windows and
+# a Linux Build pack the same Library file.
+MatterLibrary/makeup/*.json text eol=lf

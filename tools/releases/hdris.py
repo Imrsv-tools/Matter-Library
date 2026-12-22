@@ -86,7 +86,7 @@ def on_disk(root: Path = REPO) -> list[dict]:
     when ``published_drop_variant`` is unset), source_id, version, path (the source file) and
     record ({} if none; keyed by the source id)."""
     folder = root / HDRIS
-    files = sorted(p for p in folder.iterdir() if p.is_file()) if folder.is_dir() else []
+    files = sorted((p for p in folder.iterdir() if p.is_file()), key=lambda p: p.name) if folder.is_dir() else []
     drop = settings(root).get("published_drop_variant")
     out = []
     for hdr in files:

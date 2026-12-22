@@ -94,7 +94,7 @@ def articles(materials: Path = MATERIALS) -> list[dict]:
     and (Phase16) its contributor and licence as its own file declares them ("" when it does not:
     an absent field means not known yet, never a guess, RD-WS-1)."""
     rows, release = [], released()
-    for mtlx in sorted(materials.rglob("*.mtlx")):
+    for mtlx in sorted(materials.rglob("*.mtlx"), key=lambda p: p.parts):  # Paths fold case on Windows only (#553)
         rel = mtlx.relative_to(materials).with_suffix("").as_posix()
         m = VERSION_RE.match(rel)
         mid, ver = (m["leaf"], m["ver"]) if m else (rel, "v01")

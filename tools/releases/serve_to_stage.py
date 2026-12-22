@@ -169,7 +169,7 @@ def working_tree_pieces() -> list[dict]:
     catalog-relative paths (served through the ``makeup`` and ``textures`` links). A picture the
     record names and the disk does not hold refuses the serve, as a missing payload does."""
     entries = []
-    for p in sorted(PIECES.glob("*.json")) if PIECES.is_dir() else []:
+    for p in sorted(PIECES.glob("*.json"), key=lambda p: p.name) if PIECES.is_dir() else []:
         rec = json.loads(p.read_text(encoding="utf-8"))
         name = rec["name"]
         parts = name.split("_")                     # Makeup_<Kind>_<Variant>_vNN (RD-P26-8)
