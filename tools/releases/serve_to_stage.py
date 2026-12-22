@@ -77,7 +77,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shutil
 import signal
 import socket
 import subprocess
@@ -96,10 +95,9 @@ import groups as G  # noqa: E402  (Phase15: the groups and each group's taxonomy
 sys.path.insert(0, str(HERE))
 import hdris as H  # noqa: E402  (the HDRI list, default and thumbnail recipe: Phase14)
 import atomic_write as AW  # noqa: E402
-sys.path.insert(0, str(REPO / "tools" / "compressors"))
-# material_thumbnails (Phase17), compress_textures (the release's .dds) and hdri_cube (#424) need
-# Pillow and numpy, so each is imported where the serve uses it: Stage's mirror check imports this
-# module for working_tree_catalog() alone, under a python3 that may have neither (platform #451).
+# The folder-building (release_folder.py) needs Pillow and numpy and is imported where the serve
+# uses it: Stage's mirror check imports this module for working_tree_catalog() alone, under a
+# python3 that may have neither (platform #451).
 
 DEV = "matterlib-dev"
 SERVED_RELEASE = "0.1.0"
@@ -211,191 +209,8 @@ def working_tree_hdris() -> tuple[list[dict], str | None]:
     return entries, H.default(listed)
 
 
-DEV_HDRI_STAGING = REPO / "library" / "staging" / DEV / "hdris"   # gitignored (library/staging/)
-
-
-def stamp_hdris(dev: Path, listed: list[dict], cubes: list[Path]) -> int:
-    """Phase16 (RD-P16-12): the dev install serves a stamped copy of each HDRI, in place of
-    Phase14's link into the checkout, so the repo keeps Poly Haven's bytes. Each copy is remade
-    only when stale (H.stamp_stale); one the checkout no longer holds is removed. Beside them, a
-    link to each staged file of ``cubes``, by its name; any other file is removed. The first time,
-    the copies are built beside the link and swapped in, so a reader never finds the folder empty.
-    Returns how many were (re)stamped."""
-    out = dev / "hdris"
-    build = dev / "hdris.stamping" if out.is_symlink() else out
-    build.mkdir(exist_ok=True)
-    want, made = {c.name for c in cubes}, 0
-    for h in listed:
-        f, dst = H.facts(h), build / f"{h['identity']}.hdr"    # the published name (RD-LBL-5)
-        want.add(dst.name)
-        if H.stamp_stale(h["path"], dst, f):
-            H.stamp(h["path"], dst, f)
-            made += 1
-    for p in build.iterdir():
-        if (p.is_file() or p.is_symlink()) and p.name not in want:
-            p.unlink()
-    for target in cubes:
-        link_ = build / target.name
-        if not (link_.is_symlink() and link_.resolve() == target.resolve()):
-            link_.unlink(missing_ok=True)
-            link_.symlink_to(target)
-    if build != out:
-        out.unlink()                  # the link only: never what it points at
-        build.rename(out)
-    return made
-
-
-def cube_jobs(listed: list[dict]) -> list[tuple[Path, Path]]:
-    """Each HDRI and its cube's path in the dev staging tree (#424)."""
-    import compress_textures as CT
-    return [(h["path"], Path(h["identity"] + CT.OUT_EXT)) for h in listed]
-
-
-def build_cubes(listed: list[dict], staging: Path = None, encoder=None) -> str:
-    """--cubes: bring the dev staging tree's BC6H cubes up to date with the checkout's HDRIs, before
-    the serve (minutes a sky the cache does not hold; hours for the library the first time). Returns
-    the line it prints."""
-    import compress_textures as CT
-    staging, encoder = staging or DEV_HDRI_STAGING, encoder or CT.PINNED
-    if not encoder.ready():
-        print("hdris  WARNING: --cubes without the pinned compressor: no cube built", file=sys.stderr)
-        return "no cube built"
-    st = CT.stage(cube_jobs(listed), staging, encoder)
-    for m in st["missed"]:
-        print(f"hdris  no cube for {m}", file=sys.stderr)
-    return f"{st['made']} cube(s) built, {len(st['missed'])} failed, in {staging}"
-
-
-def serve_hdris(dev: Path, cubes: bool, listed: list[dict] = None, staging: Path = None, encoder=None) -> str:
-    """Serve the checkout's HDRIs, stamped; with ``cubes`` (--compressed), each one's BC6H cube sibling
-    (#424) beside it, when the encode cache holds it for the .hdr as it is. Nothing is built here
-    (that is --cubes, build_cubes), so a deploy never waits on the encoder; a sky without its cube
-    is served as its .hdr alone. Returns the line the serve prints."""
-    import compress_textures as CT
-    listed = H.on_disk() if listed is None else listed
-    staging = staging or DEV_HDRI_STAGING
-    staged = [staging / rel for rel in
-              CT.stage(cube_jobs(listed), staging, encoder or CT.PINNED, build=False)["staged"]] if cubes else []
-    note = f"{len(staged)} of {len(listed)} cube(s) served from {staging}" if cubes else "no cubes"
-    stamped = stamp_hdris(dev, listed, staged)
-    return f"{stamped} stamped in {dev / 'hdris'}; {note}"
-
-
-def make_thumbnails(dev: Path, entries: list[dict]) -> int:
-    """A 2:1 JPEG per HDRI in the runtime (never in git: RD-MP-6), remade when stale. A picture no
-    entry names any more is removed."""
-    made, want = 0, set()
-    source = {h["id"]: h["path"] for h in H.on_disk()}   # published id -> source file
-    for e in entries:
-        src, dst = source[e["id"]], dev / e["thumbnail_path"]
-        want.add(dst.name)
-        if H.stale(src, dst):
-            H.thumbnail(src, dst)
-            made += 1
-    folder = dev / "thumbnails" / "hdris"
-    for p in folder.iterdir() if folder.is_dir() else []:
-        if p.is_file() and p.name not in want:
-            p.unlink()
-    return made
-
-
 def write_atomic(path: Path, text: str) -> None:
     AW.write_bytes(path, text.encode("utf-8"))
-
-
-def link(path: Path, target: Path) -> None:
-    if path.is_symlink() or path.exists():
-        if path.is_symlink() and path.resolve() == target.resolve():
-            return
-        if not path.is_symlink():
-            raise SystemExit(f"refusing to replace a real directory: {path}")
-        path.unlink()
-    path.symlink_to(target, target_is_directory=True)
-
-
-DEV_STAGING = REPO / "library" / "staging" / DEV / "textures"     # gitignored (library/staging/)
-
-
-def is_link_farm(folder: Path) -> bool:
-    """A real folder holding nothing but links (and folders of them): what --compressed builds,
-    and so safe to remove. Anything else is refused, never deleted."""
-    if folder.is_symlink() or not folder.is_dir():
-        return False
-    for root, dirs, files in os.walk(folder):
-        for name in files + [d for d in dirs if (Path(root) / d).is_symlink()]:
-            if not (Path(root) / name).is_symlink():
-                return False
-    return True
-
-
-def discard(path: Path) -> None:
-    """Remove a link, or a folder holding nothing but links; refuse anything else. Never touches
-    what a link points at."""
-    if path.is_symlink():
-        path.unlink()
-    elif path.exists():
-        if not is_link_farm(path):
-            raise SystemExit(f"refusing to remove a folder that holds more than links: {path}")
-        shutil.rmtree(path)     # unlinks the links; never follows one
-
-
-def farm_textures(dev: Path, src_root: Path, staging: Path, staged: list[Path], local: Path = None,
-                  name: str = "textures") -> None:
-    """``dev/<name>`` (``textures``; ``materials`` while there are local test articles) as a real folder of links: one per file of ``src_root`` (and of
-    ``local``, the local test files) and one per ``staged`` .dds (relative to ``staging``) beside its PNG, built aside and swapped in, so a
-    reader never finds it empty. The plain link or an earlier farm it replaces is removed, never
-    what either points at."""
-    out, build, old = dev / name, dev / f"{name}.building", dev / f"{name}.old"
-    for stale in (build, old):
-        discard(stale)
-    for root in filter(None, (src_root, local)):
-        for src in sorted(root.rglob("*")):
-            if src.is_file():
-                dst = build / src.relative_to(root)
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                if dst.is_symlink():
-                    raise SystemExit(f"a local test file has the name of a library file: {src}")
-                dst.symlink_to(src)
-    for rel in staged:
-        (build / rel).symlink_to(staging / rel)
-    build.mkdir(parents=True, exist_ok=True)      # an empty source still serves a folder
-    if out.is_symlink() or out.exists():
-        if not out.is_symlink() and not is_link_farm(out):
-            raise SystemExit(f"refusing to replace a real directory: {out}")
-        out.rename(old)
-    build.rename(out)
-    discard(old)
-
-
-def serve_textures(dev: Path, compressed: bool, src_root: Path = None, staging: Path = None,
-                   encoder=None, local: Path = None, complete: bool = False) -> str:
-    """Serve the checkout's textures (and ``local``'s, the local test articles'): the plain link, or with --compressed the folder of links
-    with each PNG's .dds. With ``complete``, a PNG left without its .dds stops the serve. Returns the line the serve prints."""
-    import compress_textures as CT
-    src_root = src_root or SOURCE / "textures"
-    staging = staging or DEV_STAGING
-    encoder = encoder or CT.PINNED
-    if compressed:
-        if encoder.ready():
-            st = CT.stage([j for r in (src_root, local) if r for j in CT.tree_sources(r)], staging, encoder)
-            farm_textures(dev, src_root, staging, st["staged"], local)
-            for m in st["missed"]:
-                print(f"textures  no .dds for {m}", file=sys.stderr)
-            if complete and st["missed"]:
-                raise SystemExit(f"textures  {len(st['missed'])} PNG(s) without their .dds: the release must carry each one's")
-            return (f"textures  {len(st['staged'])} .dds served beside their PNGs ({st['made']} written, "
-                    f"{st['kept']} up to date, {st['removed']} removed, {len(st['missed'])} without) "
-                    f"from {staging}")
-        print("textures  WARNING: --compressed without the pinned compressor: serving the PNGs only "
-              "(every texture takes the raw path)", file=sys.stderr)
-    if local:
-        farm_textures(dev, src_root, staging, [], local)
-        return f"textures  links to {src_root} and {local} (no .dds)"
-    out = dev / "textures"
-    if not out.is_symlink():
-        discard(out)        # an earlier compressed serve's farm; link() keeps a link to the same place
-    link(out, src_root)
-    return f"textures  linked to {src_root} (no .dds)"
 
 
 def stage_pids(runtime: Path) -> list[int]:
@@ -459,55 +274,6 @@ def view(composition: Path, lib: Path) -> None:
     print(f"view   USDLiveView on {composition}")
 
 
-def serve_release(dev: Path, compressed: bool, pack: bool = False) -> dict:
-    """The dev release folder ``dev`` made from the working tree, its catalog last: materials,
-    textures (with ``compressed``, their .dds), makeup pieces, thumbnails and HDRIs (with
-    ``compressed``, each one's cube when the dev staging tree holds it up to date), plus this
-    machine's test articles (``LOCAL``). Returns the catalog.
-
-    With ``pack`` (pack_library.py), only what the checkout holds: no test articles and no cubes
-    (a machine that built them would pack other bytes than one that did not), the .dds staged in
-    ``<dev>.dds`` beside ``dev`` rather than in the serve's ``DEV_STAGING``, and every PNG must get
-    its .dds."""
-    local = None if pack else LOCAL
-    staging = dev.with_name(f"{dev.name}.dds") if pack else DEV_STAGING
-    dev.mkdir(parents=True, exist_ok=True)
-    articles = local_entries(local) if local else []
-    if articles:
-        farm_textures(dev, SOURCE / "materials", local, [], local / "materials", name="materials")
-    else:
-        if not (dev / "materials").is_symlink():
-            discard(dev / "materials")        # an earlier serve's folder of links
-        link(dev / "materials", SOURCE / "materials")
-    print(serve_textures(dev, compressed, staging=staging, local=local / "textures" if articles else None,
-                         complete=pack))
-    catalog = working_tree_catalog()
-    catalog["materials"] += articles
-    if articles:
-        print("local  test articles, this machine only: " + ", ".join(e["display_name"] for e in articles))
-    if catalog.get("pieces"):
-        link(dev / "makeup", PIECES)      # Phase26: the piece records, live like the materials
-    import material_thumbnails as MT
-    mt = MT.serve(dev, catalog["materials"], SOURCE)
-    for e in articles:         # a test article's own picture, made by hand beside it
-        pic = local / "thumbnails" / f"{Path(e['payload_path']).stem}.jpg"
-        if pic.is_file():
-            shutil.copy2(pic, dev / MT.FOLDER / pic.name)
-            e["thumbnail_path"] = f"{MT.FOLDER}/{pic.name}"
-    print(f"thumbnails  {mt['local'] + mt['published']} materials pictured ({mt['local']} from this "
-          f"machine's masters, {mt['published']} from {mt['tag'] or 'no published snapshot'}), "
-          f"{mt['none']} without; {mt['made']} made in {dev / MT.FOLDER}")
-    if catalog.get("hdris"):
-        served = serve_hdris(dev, compressed and not pack)
-        made = make_thumbnails(dev, catalog["hdris"])
-        print(f"hdris  {len(catalog['hdris'])} served, default {catalog['default_hdri']}; "
-              f"{served}; {made} thumbnail(s) made in {dev / 'thumbnails' / 'hdris'}")
-    write_atomic(dev / f"{DEV}.catalog.json", json.dumps(catalog, indent=2, sort_keys=True) + "\n")
-    if catalog.get("pieces"):
-        print(f"pieces {len(catalog['pieces'])} makeup pieces: " + ", ".join(e["id"] for e in catalog["pieces"]))
-    return catalog
-
-
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Serve the working tree to a local Stage runtime.")
     ap.add_argument("--runtime", default=os.environ.get("IMRSV_STAGE_RUNTIME"),
@@ -546,10 +312,11 @@ def main(argv=None) -> int:
         backup.unlink()
         print(f"served {json.loads(selector.read_text())['active_release']} again")
     else:
+        import release_folder as RF   # it imports this module, for the catalog
         dev = lib / "releases" / DEV
         if args.cubes:
-            print("hdris  " + build_cubes(H.on_disk()))
-        catalog = serve_release(dev, args.compressed)
+            print("hdris  " + RF.build_cubes(H.on_disk()))
+        catalog = RF.dev_install(dev, args.compressed)
         current = json.loads(selector.read_text()).get("active_release") if selector.exists() else None
         if current != DEV:
             backup.write_text(selector.read_text() if selector.exists()

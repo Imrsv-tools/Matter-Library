@@ -135,14 +135,15 @@ takes the id from here, never computes its own.
 **The id:** `matterlib-dev-<tag>` when the checkout stands on a `v*` tag, else `matterlib-dev-<12-digit commit>`. A
 checkout with uncommitted changes, untracked files too, packs nothing. Only a tag's Library file is uploaded.
 
-**What it holds:** the dev release as `serve_to_stage.py --compressed` serves it (each texture's `.dds` beside its
-PNG), without a machine's local test articles and without HDRI cubes. A material's thumbnail is its picture in
+**What it holds:** a self-contained release folder of the checkout (`tools/releases/release_folder.py`, platform
+#562): the dev release `serve_to_stage.py --compressed` serves, as real files, each texture's `.dds` beside its PNG
+(a PNG without one packs nothing), without a machine's local test articles and without HDRI cubes. A material's thumbnail is its picture in
 the published dev snapshot `tools/releases/thumbnail-snapshot.txt` names, not the newest one, so a tag packs to the
 same content on every run; only a machine with the Blender masters (never CI) takes its own fresh master first.
 
 **The format:** `MatterLibrary-<id>.txz` beside `MatterLibrary-<id>.txz.sha256` (`<sha256>  <name>`):
 
-- one tar (PAX) of real files, links followed, holding one top folder `<id>/`;
+- one tar (PAX) of real files, holding one top folder `<id>/`;
 - the catalog renamed to `<id>/<id>.catalog.json`, so it installs as `releases/<id>/` (the layout above); the
   catalog's own `release` field, which compositions pin, is left as it is;
 - entries in name order, owned by nobody (uid and gid 0, no names), dated 0;

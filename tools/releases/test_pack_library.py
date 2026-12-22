@@ -3,7 +3,7 @@
 
     uv run tools/releases/test_pack_library.py        exit 0 = PASS
 
-A small release folder of links stands in for a served one, so no encoder is needed.
+A small release folder stands in for a made one, so no encoder is needed.
 """
 import hashlib
 import subprocess
@@ -61,11 +61,10 @@ with tempfile.TemporaryDirectory() as tmp:
 
 with tempfile.TemporaryDirectory() as tmp:
     tmp = Path(tmp)
-    source, dev = tmp / "checkout", tmp / "matterlib-dev"
-    (source / "textures" / "wood").mkdir(parents=True)
-    (source / "textures" / "wood" / "Oak_basecolor.png").write_bytes(b"png")
+    dev = tmp / "matterlib-dev"
+    (dev / "textures" / "wood").mkdir(parents=True)
+    (dev / "textures" / "wood" / "Oak_basecolor.png").write_bytes(b"png")
     (dev / "thumbnails").mkdir(parents=True)
-    (dev / "textures").symlink_to(source / "textures", target_is_directory=True)
     (dev / "thumbnails" / "Oak.jpg").write_bytes(b"jpg")
     (dev / "matterlib-dev.catalog.json").write_text('{"release": "0.1.0"}\n')
 
@@ -85,7 +84,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         "matterlib-dev-v0.1.0/thumbnails",
                         "matterlib-dev-v0.1.0/thumbnails/Oak.jpg"],
               "one top folder <id>/, in name order, the catalog renamed to <id>.catalog.json")
-        check(all(m.isdir() or m.isfile() for m in members), "links followed: only folders and files")
+        check(all(m.isdir() or m.isfile() for m in members), "only folders and files")
         check(all(m.mtime == 0 and m.uid == 0 and m.gid == 0 and not m.uname and not m.gname for m in members),
               "dated 0, owned by nobody")
         check(tar.extractfile("matterlib-dev-v0.1.0/matterlib-dev-v0.1.0.catalog.json").read()
@@ -93,11 +92,6 @@ with tempfile.TemporaryDirectory() as tmp:
     again = P.pack(dev, "matterlib-dev-v0.1.0", tmp / "again")
     check(again.read_bytes() == file.read_bytes(), "the same folder packs to the same bytes")
 
-    (dev / "broken").symlink_to(tmp / "nowhere")
-    check("link to nothing" in (refused(lambda: P.pack(dev, "x", tmp / "bad")) or ""),
-          "a link to nothing is refused")
-    check(not list((tmp / "bad").glob("*")), "and leaves no file behind")
-    (dev / "broken").unlink()
     (dev / "matterlib-dev.catalog.json").unlink()
     check("not a release" in (refused(lambda: P.pack(dev, "x", tmp / "bad")) or ""),
           "a folder without its catalog is refused")
