@@ -33,8 +33,9 @@ What it does, in ``$IMRSV_STAGE_RUNTIME/MatterLibrary/`` (or ``--runtime``):
 
 ``--compressed`` serves each texture's block-compressed ``.dds`` beside its PNG, as a staged
 release carries them, for a runtime that binds them (the IMRSV platform's Studio, #249). The
-``.dds`` are built into ``library/staging/matterlib-dev/textures/`` (gitignored; only a PNG whose
-``.dds`` is missing or older is compressed), never into the checkout, and
+``.dds`` are staged into ``library/staging/matterlib-dev/textures/`` (gitignored) through the
+encode cache (``compress_textures.stage``: only a PNG the cache does not hold is compressed), never
+into the checkout, and
 ``releases/matterlib-dev/textures`` becomes a real folder of links: one per file of the checkout's
 ``MatterLibrary/textures/`` and one per ``.dds``. A changed PNG is still live through its link,
 but its ``.dds`` is stale until the next serve, and a new PNG needs a serve. Without the pinned
@@ -43,10 +44,10 @@ from an earlier compressed serve is replaced by the plain link again.
 
 ``--compressed`` also serves each HDRI's BC6H cube sibling (#424, ``hdri_cube.py``) as
 ``releases/matterlib-dev/hdris/<identity>.dds`` beside its stamped ``.hdr``: a link into
-``library/staging/matterlib-dev/hdris/``. Only ``--cubes`` builds a cube that is missing or older
-than its ``.hdr`` (about 7 minutes a sky at the pinned encoder under emulation, so a first
-``--cubes`` serve of the whole library takes hours); without it such a sky is served as its ``.hdr``
-alone, so a deploy never waits on the encoder. A sky whose cube fails is served as its ``.hdr``
+``library/staging/matterlib-dev/hdris/``, written from the encode cache. Only ``--cubes`` builds a
+cube the cache does not hold for the ``.hdr`` as it is (about 7 minutes a sky at the pinned encoder
+under emulation, so a first ``--cubes`` serve of the whole library takes hours); without it such a
+sky is served as its ``.hdr`` alone, so a deploy never waits on the encoder. A sky whose cube fails is served as its ``.hdr``
 alone, and without ``--compressed`` no cube is served.
 
 **Local test articles** (Phase33 D1): an article under ``MatterLibrary/local/materials/`` with its
@@ -82,7 +83,6 @@ import socket
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -212,9 +212,6 @@ def working_tree_hdris() -> tuple[list[dict], str | None]:
 
 
 DEV_HDRI_STAGING = REPO / "library" / "staging" / DEV / "hdris"   # gitignored (library/staging/)
-# Cubes built at once: each is one encoder run that threads its own BC6H work, and each holds a sky
-# and its cube in memory (about 1 GB at peak), so two keep the cores busy without crowding them.
-CUBE_WORKERS = 2
 
 
 def stamp_hdris(dev: Path, listed: list[dict], cubes: list[Path]) -> int:
@@ -254,29 +251,31 @@ def cube_jobs(listed: list[dict]) -> list[tuple[Path, Path]]:
     return [(h["path"], Path(h["identity"] + CT.OUT_EXT)) for h in listed]
 
 
-def build_cubes(listed: list[dict], staging: Path = None, build=None, encoder_ok=None) -> str:
+def build_cubes(listed: list[dict], staging: Path = None, encoder=None) -> str:
     """--cubes: bring the dev staging tree's BC6H cubes up to date with the checkout's HDRIs, before
-    the serve (minutes a sky; hours for the library the first time). Returns the line it prints."""
+    the serve (minutes a sky the cache does not hold; hours for the library the first time). Returns
+    the line it prints."""
     import compress_textures as CT
-    import hdri_cube as HC
-    staging = staging or DEV_HDRI_STAGING
-    if not (CT._check_encoder() if encoder_ok is None else encoder_ok):
+    staging, encoder = staging or DEV_HDRI_STAGING, encoder or CT.PINNED
+    if not encoder.ready():
         print("hdris  WARNING: --cubes without the pinned compressor: no cube built", file=sys.stderr)
         return "no cube built"
-    st = stage_dev(cube_jobs(listed), staging, build or HC.build_cube_dds, CUBE_WORKERS)
+    st = CT.stage(cube_jobs(listed), staging, encoder)
     for m in st["missed"]:
         print(f"hdris  no cube for {m}", file=sys.stderr)
     return f"{st['made']} cube(s) built, {len(st['missed'])} failed, in {staging}"
 
 
-def serve_hdris(dev: Path, cubes: bool, listed: list[dict] = None, staging: Path = None) -> str:
+def serve_hdris(dev: Path, cubes: bool, listed: list[dict] = None, staging: Path = None, encoder=None) -> str:
     """Serve the checkout's HDRIs, stamped; with ``cubes`` (--compressed), each one's BC6H cube sibling
-    (#424) beside it, when the dev staging tree holds it up to date. Nothing is built here (that
-    is --cubes, build_cubes), so a deploy never waits on the encoder; a sky without its cube is
-    served as its .hdr alone. Returns the line the serve prints."""
+    (#424) beside it, when the encode cache holds it for the .hdr as it is. Nothing is built here
+    (that is --cubes, build_cubes), so a deploy never waits on the encoder; a sky without its cube
+    is served as its .hdr alone. Returns the line the serve prints."""
+    import compress_textures as CT
     listed = H.on_disk() if listed is None else listed
     staging = staging or DEV_HDRI_STAGING
-    staged = [staging / rel for src, rel in cube_jobs(listed) if up_to_date(src, staging / rel)] if cubes else []
+    staged = [staging / rel for rel in
+              CT.stage(cube_jobs(listed), staging, encoder or CT.PINNED, build=False)["staged"]] if cubes else []
     note = f"{len(staged)} of {len(listed)} cube(s) served from {staging}" if cubes else "no cubes"
     stamped = stamp_hdris(dev, listed, staged)
     return f"{stamped} stamped in {dev / 'hdris'}; {note}"
@@ -315,77 +314,6 @@ def link(path: Path, target: Path) -> None:
 
 
 DEV_STAGING = REPO / "library" / "staging" / DEV / "textures"     # gitignored (library/staging/)
-
-
-def compress_png(src: Path, dst: Path, src_root: Path) -> str | None:
-    """One PNG's .dds, as the release's: its role's format, the full mip chain, then the release's
-    own check of the file. Returns why it could not be made, else None."""
-    import compress_textures as CT
-    try:
-        _, bc = CT.classify(src, src_root)
-    except CT.ClassifyError as e:
-        return str(e)
-    w, h = CT.png_dims(src)
-    mips = CT.full_miplevels(w, h)
-    if not CT.compress_one(src, dst, bc, mips):
-        return f"the compressor failed ({bc})"
-    good, detail = CT.validate_output({"dst": str(dst), "w": w, "h": h, "mips": mips, "bc": bc})
-    return None if good else detail
-
-
-# Encoder processes run at once: each is one texture, and the encoder threads only its BC7 work,
-# so the small BC4/BC5 maps and each process's start-up leave cores idle when run one by one.
-ENCODE_WORKERS = max(1, (os.cpu_count() or 2) // 2)
-
-
-def up_to_date(src: Path, dds: Path) -> bool:
-    """A staged .dds made from src as it is now: there, and no older than it."""
-    return dds.is_file() and dds.stat().st_mtime >= src.stat().st_mtime
-
-
-def stage_dev(jobs: list[tuple[Path, Path]], staging: Path, make, workers: int) -> dict:
-    """Bring a dev staging tree's .dds up to date with their sources: each job is a source and its
-    .dds's path in ``staging``; a .dds missing or older than its source is made (``make(src, dst)``
-    returns None, or a reason it cannot), a .dds no job names is removed. A source that cannot be
-    made (a texture with no role in its name, a failed check, a sky the encoder fails on) is
-    reported and served without one: a texture takes the raw path, a sky its .hdr alone. Returns
-    the counts, the misses and the staged .dds (relative paths)."""
-    import compress_textures as CT
-    want, todo, kept = set(), [], 0
-    for src, rel in jobs:
-        dst = staging / rel
-        want.add(rel)       # a miss's .dds is unlinked below, so the orphan sweep never sees it
-        if up_to_date(src, dst):
-            kept += 1
-        else:
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            todo.append((src, dst, rel))
-
-    def one(job):
-        """One source, settled on its own: a failure (a reason, or an exception such as a
-        malformed PNG) leaves no .dds behind, whatever the other jobs do, so a failed file is
-        never kept as up to date by the next serve."""
-        src, dst, _ = job
-        try:
-            why = make(src, dst)
-        except Exception as e:       # one bad source must not stop the rest or skip their cleanup
-            why = f"{type(e).__name__}: {e}"
-        if why is not None:
-            dst.unlink(missing_ok=True)
-        return why
-
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        whys = list(pool.map(one, todo))
-    missed = [f"{rel.with_suffix(src.suffix)}: {why}"
-              for (src, _, rel), why in zip(todo, whys) if why is not None]
-    removed = 0
-    for dds in sorted(staging.rglob("*" + CT.OUT_EXT)) if staging.is_dir() else []:
-        if dds.relative_to(staging) not in want:
-            dds.unlink()
-            removed += 1
-    staged = sorted(rel for rel in want if (staging / rel).is_file())
-    return {"made": len(todo) - len(missed), "kept": kept, "removed": removed, "missed": missed,
-            "staged": staged}
 
 
 def is_link_farm(folder: Path) -> bool:
@@ -440,26 +368,22 @@ def farm_textures(dev: Path, src_root: Path, staging: Path, staged: list[Path], 
 
 
 def serve_textures(dev: Path, compressed: bool, src_root: Path = None, staging: Path = None,
-                   compress=compress_png, encoder_ok=None, local: Path = None, complete: bool = False) -> str:
+                   encoder=None, local: Path = None, complete: bool = False) -> str:
     """Serve the checkout's textures (and ``local``'s, the local test articles'): the plain link, or with --compressed the folder of links
     with each PNG's .dds. With ``complete``, a PNG left without its .dds stops the serve. Returns the line the serve prints."""
     import compress_textures as CT
     src_root = src_root or SOURCE / "textures"
     staging = staging or DEV_STAGING
+    encoder = encoder or CT.PINNED
     if compressed:
-        ok = CT._check_encoder() if encoder_ok is None else encoder_ok
-        if ok:
-            roots = [r for r in (src_root, local) if r]
-            jobs = [(src, src.relative_to(r).with_suffix(CT.OUT_EXT)) for r in roots for src in CT.discover(r)]
-            st = stage_dev(jobs, staging,
-                           lambda src, dst: compress(src, dst, next(r for r in roots if src.is_relative_to(r))),
-                           ENCODE_WORKERS)
+        if encoder.ready():
+            st = CT.stage([j for r in (src_root, local) if r for j in CT.tree_sources(r)], staging, encoder)
             farm_textures(dev, src_root, staging, st["staged"], local)
             for m in st["missed"]:
                 print(f"textures  no .dds for {m}", file=sys.stderr)
             if complete and st["missed"]:
                 raise SystemExit(f"textures  {len(st['missed'])} PNG(s) without their .dds: the release must carry each one's")
-            return (f"textures  {len(st['staged'])} .dds served beside their PNGs ({st['made']} compressed, "
+            return (f"textures  {len(st['staged'])} .dds served beside their PNGs ({st['made']} written, "
                     f"{st['kept']} up to date, {st['removed']} removed, {len(st['missed'])} without) "
                     f"from {staging}")
         print("textures  WARNING: --compressed without the pinned compressor: serving the PNGs only "
