@@ -125,6 +125,36 @@ The contract for an install root (any consumer that installs Matter releases sid
 
 ---
 
+## The Library file
+
+*(Added 2026-12-22, platform #558.)* A dev snapshot of the library as **one file**, the one a Studio Build carries
+or downloads. This repo makes every Library file, and nothing else does: `tools/releases/pack_library.py` packs one
+from a checkout, and `.github/workflows/release.yml` packs and uploads the one of each pushed `v*` tag. A consumer
+takes the id from here, never computes its own.
+
+**The id:** `matterlib-dev-<tag>` when the checkout stands on a `v*` tag, else `matterlib-dev-<12-digit commit>`. A
+checkout with uncommitted changes, untracked files too, packs nothing. Only a tag's Library file is uploaded.
+
+**What it holds:** the dev release as `serve_to_stage.py --compressed` serves it (each texture's `.dds` beside its
+PNG), without a machine's local test articles and without HDRI cubes. A material's thumbnail is its picture in
+the published dev snapshot `tools/releases/thumbnail-snapshot.txt` names, not the newest one, so a tag packs to the
+same content on every run; only a machine with the Blender masters (never CI) takes its own fresh master first.
+
+**The format:** `MatterLibrary-<id>.txz` beside `MatterLibrary-<id>.txz.sha256` (`<sha256>  <name>`):
+
+- one tar (PAX) of real files, links followed, holding one top folder `<id>/`;
+- the catalog renamed to `<id>/<id>.catalog.json`, so it installs as `releases/<id>/` (the layout above); the
+  catalog's own `release` field, which compositions pin, is left as it is;
+- entries in name order, owned by nobody (uid and gid 0, no names), dated 0;
+- compressed by `xz -T0 -6`.
+
+**In the bucket** (Hetzner Object Storage, the one Studio's Builds and download page use): `matterlib/<id>/` holds
+the file and its `.sha256`, the `.sha256` uploaded last. An id is uploaded once: the same checksum again uploads
+nothing, a different one fails. A dev snapshot no Studio Build names (no `build.json` under `studio/`), other than
+the one just uploaded, and that nothing went up to for a day is removed by the next upload.
+
+---
+
 ## Rollback vs Pilot recovery
 
 Two distinct operations on the selector — never conflated:

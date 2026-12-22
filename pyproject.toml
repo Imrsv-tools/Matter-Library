@@ -21,7 +21,11 @@ dependencies = [
     "PyYAML>=6",
     "numpy>=1.26",
     "Pillow>=10",
+    "boto3>=1.45",  # tools/releases/upload_library.py: the bucket the Library files go to
 ]
+
+[dependency-groups]
+dev = ["moto[s3]>=5.2"]  # test_upload_library.py: a bucket in memory
 
 [tool.uv]
 # A tools tree, not an installable package: uv only builds the environment.
