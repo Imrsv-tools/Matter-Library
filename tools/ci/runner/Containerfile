@@ -1,0 +1,60 @@
+# The Matter Library's own CI runner (platform #558): a GitHub Actions runner in a container, for this
+# repository's workflows alone (runner group `matter-library`, label `matter-library`).
+#
+# Why a container of its own: this repository is public, and a self-hosted runner runs the code a workflow
+# checks out. The Studio runners' group refuses public repositories; this one runs apart from them, as its own
+# user, with nothing of the host's mounted but its two volumes (/identity: the runner's registration;
+# /cache: LFS objects, the encode cache and the pinned snapshot's thumbnails).
+#
+# Everything a job needs is pinned here, and only here: the base image and uv by digest, each download by URL
+# and sha256. Built and started by setup-runner.sh.
+
+FROM docker.io/library/ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+
+ARG RUNNER_VERSION=2.339.1
+ARG RUNNER_SHA256=54f810059f43463d2caf9d57fec2fc04fab8f57fd207c6d77be57ff7f07ba11f
+ARG ENCODER_URL=https://github.com/GPUOpen-Tools/compressonator/releases/download/V4.5.52/compressonatorcli-4.5.52-Linux.tar.gz
+ARG ENCODER_SHA256=70c9cdb27a19875df03766f349864951a749a44c0f5c001c33903944465f6b97
+ARG MAGICK_URL=https://github.com/ImageMagick/ImageMagick/releases/download/7.1.2-38/ImageMagick-7.1.2-38-portable-Q16-HDRI-linux-x64.tar.xz
+ARG MAGICK_SHA256=a9be9e5cffddb10d037efa72929cc2f165d01d40efceb783855493eff307ebcd
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl git git-lfs jq xz-utils python3 libgomp1 \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f /uv /uvx /usr/local/bin/
+
+# The pinned texture encoder (Stage's and this repository's tools read COMPRESSONATORCLI)
+RUN curl -fsSL "$ENCODER_URL" -o /tmp/encoder.tar.gz \
+ && echo "$ENCODER_SHA256  /tmp/encoder.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/encoder.tar.gz -C /opt \
+ && rm /tmp/encoder.tar.gz
+ENV COMPRESSONATORCLI=/opt/compressonatorcli-4.5.52-Linux/compressonatorcli
+
+# ImageMagick 7 (the HDRI thumbnails need `magick`; Ubuntu's ImageMagick 6 has none)
+RUN mkdir /opt/magick \
+ && curl -fsSL "$MAGICK_URL" -o /tmp/magick.tar.xz \
+ && echo "$MAGICK_SHA256  /tmp/magick.tar.xz" | sha256sum -c - \
+ && tar -xJf /tmp/magick.tar.xz -C /opt/magick --strip-components=1 \
+ && rm /tmp/magick.tar.xz
+ENV PATH=/opt/magick/bin:$PATH
+
+# LFS objects and uv's downloads live on the cache volume, so a job fetches only what a new commit adds
+RUN git config --system lfs.storage /cache/lfs
+ENV UV_CACHE_DIR=/cache/uv
+
+RUN useradd --create-home --shell /bin/bash runner
+# The volumes' mount points, the runner's: a new named volume takes their owner (copy-up)
+RUN install -d -o runner -g runner /identity /cache
+WORKDIR /home/runner/actions-runner
+RUN curl -fsSL "https://github.com/actions/runner/releases/download/v$RUNNER_VERSION/actions-runner-linux-x64-$RUNNER_VERSION.tar.gz" -o /tmp/runner.tar.gz \
+ && echo "$RUNNER_SHA256  /tmp/runner.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/runner.tar.gz \
+ && rm /tmp/runner.tar.gz \
+ && ./bin/installdependencies.sh \
+ && rm -rf /var/lib/apt/lists/* \
+ && chown -R runner:runner /home/runner
+
+COPY --chmod=755 entrypoint.sh /usr/local/bin/entrypoint.sh
+USER runner
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

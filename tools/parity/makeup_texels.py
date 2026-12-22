@@ -47,10 +47,11 @@ OUTPUTS = ("colour", "rest")    # the probe's outputs: the colour; (colour cover
 def decoded(src: Path, work: Path) -> Path:
     """The picture as the release ships it: encoded to its .dds (through the encode cache) and its
     top mip decoded back, as a PNG of the source's own channels (a coverage's one, a stamp's four)."""
-    _, bc = CT.classify(src, src.parent)
-    dds, tga, png = work / f"{src.stem}.dds", work / f"{src.stem}.tga", work / f"{src.stem}.png"
-    if not CT.compress_one(src, dds, bc, CT.full_miplevels(*CT.png_dims(src))):
-        raise SystemExit(f"cannot encode {src}")
+    root = work / "dds" / src.stem      # a folder each: stage removes any .dds it was not given
+    dds, tga, png = root / f"{src.stem}.dds", work / f"{src.stem}.tga", work / f"{src.stem}.png"
+    st = CT.stage([(src, Path(dds.name))], root)
+    if st["missed"]:
+        raise SystemExit(f"cannot encode {src}: {st['missed'][0]}")
     CT.decode(dds, tga)
     rgba = np.asarray(Image.open(tga).convert("RGBA"))
     one = Image.open(src).mode == "L"

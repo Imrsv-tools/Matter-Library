@@ -380,7 +380,7 @@ def run_staging(root: Path) -> bool:
     import tempfile as _tf
     staging_root = Path(_tf.mkdtemp(prefix="mtc_stage_"))
     try:
-        ok, records = sr.build(root, version, staging_root)
+        ok, staged = sr.build(root, version, staging_root)
         if not ok:
             print("  [FAIL] staging build errored (see above)")
             return False
@@ -389,7 +389,7 @@ def run_staging(root: Path) -> bool:
             print(f"  [FAIL] {e}")
         good = not errs
         if good:
-            print(f"  [PASS] {version}: {len(records)} textures staged as a complete "
+            print(f"  [PASS] {version}: {len(staged)} textures staged as a complete "
                   f"{{png, dds}} snapshot")
         return good
     finally:

@@ -12,7 +12,9 @@ Assembles a self-contained, deterministic per-release snapshot of its textures a
 Each HDRI the lock lists is staged under its published name (RD-LBL-5), at the release catalog's
 own payload and thumbnail paths, so the folder installs as the release root.
 
-The ``.dds`` are offline-compressed release DERIVATIVES (compress_textures.py, 60sq2.4),
+The ``.dds`` are offline-compressed release DERIVATIVES (compress_textures.py, 60sq2.4; staged
+through its encode cache, ``stage``, as the dev serve's are, so a cube the dev serve built is not
+built again),
 NEVER written back into the authored ``MatterLibrary/textures`` source tree (Phase 60sq2
 invariant #3: the uncompressed source stays the open material source of truth AND the
 deployed-path RED fixture, by construction). The PNG is copied alongside so the staging
@@ -55,11 +57,8 @@ sys.path.insert(0, str(_HERE.parent / "compressors"))
 sys.path.insert(0, str(_HERE.parent / "validators"))
 sys.path.insert(0, str(_HERE))
 import compress_textures as ct  # noqa: E402
-import hdri_cube as hc  # noqa: E402
 import source_provenance as sp  # noqa: E402
-import validate_manifest as vm  # noqa: E402
 import hdris as H  # noqa: E402
-import serve_to_stage as sts  # noqa: E402  (stage_dev and the dev cubes: one cube builder for both)
 import yaml  # noqa: E402
 
 _MATTERLIB = "MatterLibrary"
@@ -86,63 +85,18 @@ def release_hdris(repo_root: Path, version: str, only: str | None = None) -> lis
     return [r for r in rows if not only or only.lower() in str(r["path"]).lower()]
 
 
-def _hdri_paths(out: Path, row: dict) -> tuple[Path, Path, Path]:
-    """A staged HDRI's .hdr, cube .dds and thumbnail: the release catalog's paths (#426)."""
-    hdr = out / "hdris" / f"{row['identity']}{vm.HDRI_EXT}"
-    return hdr, hdr.with_suffix(ct.OUT_EXT), out / "thumbnails" / "hdris" / f"{row['identity']}.jpg"
-
-
-def _cube(src: Path, dst: Path) -> None:
-    """An HDRI's cube: the dev staging tree's copy when it is up to date with src (the same
-    builder made it), else built (minutes a sky)."""
-    dev = sts.DEV_HDRI_STAGING / dst.name
-    if sts.up_to_date(src, dev):
-        shutil.copy2(dev, dst)
-    else:
-        hc.build_cube_dds(src, dst)
-
-
-def stage_hdris(repo_root: Path, version: str, out: Path, only: str | None = None) -> list[str]:
-    """Stage each HDRI the lock lists into the release folder ``out``: its stamped copy (as the dev
-    serve stamps it), its BC6H cube (``stage_dev``, as the dev serve's: CUBE_WORKERS at once) and
-    its thumbnail. Returns the HDRIs whose cube could not be made, each with why."""
-    rows = release_hdris(repo_root, version, only)
-    for row in rows:
-        hdr, _, jpg = _hdri_paths(out, row)
-        H.stamp(row["path"], hdr, H.facts(row))
-        H.thumbnail(row["path"], jpg)
-    return sts.stage_dev(sts.cube_jobs(rows), out / "hdris", _cube, sts.CUBE_WORKERS)["missed"]
-
-
-def verify_hdris(repo_root: Path, version: str, out: Path, only: str | None = None) -> list[str]:
-    """What is wrong with the release folder ``out``'s HDRIs ([] when nothing): each listed HDRI's
-    stamped .hdr says its facts, its cube is valid, its thumbnail is there."""
-    errs = []
-    for row in release_hdris(repo_root, version, only):
-        hdr, dds, jpg = _hdri_paths(out, row)
-        if not hdr.is_file():
-            errs.append(f"missing staged HDRI: {hdr.name}")
-        elif not H.stamp_says(hdr, H.facts(row)):
-            errs.append(f"staged HDRI {hdr.name}: its stamp does not say {row['source_id']}'s facts")
-        _, _, height = vm.read_hdr_header(row["path"])
-        problems = hc.validate_cube_dds(dds, min(height, hc.MAX_FACE)) if dds.is_file() else ["missing"]
-        if problems:
-            errs.append(f"staged cube {dds.name}: {'; '.join(problems)}")
-        if not jpg.is_file():
-            errs.append(f"missing staged thumbnail: {jpg.name}")
-    return errs
-
-
 def _source_root(repo_root: Path) -> Path:
     return repo_root / _MATTERLIB / "textures"
 
 
 def build(repo_root: Path, version: str, staging_root: Path | None = None,
-          only: str | None = None) -> tuple[bool, list[dict]]:
-    """(Re)build the staging tree for ``version``. Returns (ok, [compress record...]).
+          only: str | None = None, encoder=ct.PINNED) -> tuple[bool, list[Path]]:
+    """(Re)build the staging tree for ``version``. Returns (ok, the staged .dds, relative to textures/).
 
-    Clean rebuild: the release's staging subtree is removed first so a dropped source
-    texture cannot leave a stale ``.dds`` behind (determinism / completeness)."""
+    The textures are rebuilt afresh (their folder is removed first, so a dropped source texture
+    cannot leave a stale ``.dds`` behind); the HDRIs are brought up to date (``hdris.serve``: a
+    stamped copy, cube or thumbnail made from the source as it is is kept, one no HDRI names is
+    removed), so a rebuild does not remake every sky."""
     repo_root = repo_root.resolve()
     src_root = _source_root(repo_root)
     if not src_root.exists():
@@ -151,29 +105,26 @@ def build(repo_root: Path, version: str, staging_root: Path | None = None,
     staging_root = (staging_root or default_staging_root(repo_root)).resolve()
     out = release_root(staging_root, version)
     dst = out / "textures"
-    # Clean rebuild of THIS release's subtree only (siblings — other releases — untouched).
-    if out.exists():
-        shutil.rmtree(out)
+    if dst.exists():
+        shutil.rmtree(dst)
     dst.mkdir(parents=True, exist_ok=True)
 
     # .dds derivatives (mirrors src subtree, .png -> .dds).
     # Exactly the textures this release's lock names (Phase03), never every PNG on disk.
-    ok, records = ct.compress_tree(src_root, dst, only=only,
-                                   sources=sp.release_textures(repo_root, version))
+    sources = ct.tree_sources(src_root, only, sp.release_textures(repo_root, version))
+    st = ct.stage(sources, dst, encoder)
+    for m in st["missed"]:
+        print(f"  [FAIL] no .dds for {m}")
 
     # PNG siblings — self-contained snapshot (copied verbatim from the shipped source).
-    for rec in records:
-        src = Path(rec["src"])
-        rel = src.relative_to(src_root)
-        png_dst = dst / rel
-        png_dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, png_dst)
+    for src, rel in sources:
+        shutil.copy2(src, (dst / rel).with_suffix(ct.SRC_EXT))
 
     # HDRIs (#426): stamped, each with its cube and thumbnail.
-    missed = stage_hdris(repo_root, version, out, only)
+    missed = H.serve(release_hdris(repo_root, version, only), out, out / "hdris", encoder)["missed"]
     for m in missed:
         print(f"  [FAIL] no cube for {m}")
-    return ok and not missed, records
+    return not st["missed"] and not missed, st["staged"]
 
 
 def verify(repo_root: Path, version: str, staging_root: Path | None = None,
@@ -198,7 +149,7 @@ def verify(repo_root: Path, version: str, staging_root: Path | None = None,
                if not only or only.lower() in str(p).lower()]
     if not sources:
         return [f"no source textures discovered under {src_root}"]
-    errs.extend(verify_hdris(repo_root, version, out, only))
+    errs.extend(H.check(release_hdris(repo_root, version, only), out))
     for src in sources:
         rel = src.relative_to(src_root)
         png_dst = dst / rel
@@ -209,7 +160,7 @@ def verify(repo_root: Path, version: str, staging_root: Path | None = None,
             errs.append(f"missing staged .dds: {rel.with_suffix(ct.OUT_EXT)}")
             continue
         try:
-            role, bc = ct.classify(src, src_root)
+            role, bc = ct.classify(src.relative_to(src_root))
         except ct.ClassifyError as e:
             errs.append(f"cannot classify {rel}: {e}")
             continue
@@ -234,13 +185,8 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     if args.cmd == "build":
-        if not ct._check_encoder():
-            return 1
-        ok, records = build(args.repo_root, args.version, args.staging_root, args.only)
-        for rec in records:
-            good, detail = ct.validate_output(rec)
-            print(f"  [{'PASS' if good else 'FAIL'}] {Path(rec['dst']).name}: {detail}")
-            ok = ok and good
+        ok, staged = build(args.repo_root, args.version, args.staging_root, args.only)
+        print(f"  {len(staged)} .dds staged, each checked when it was encoded")
         staging = (args.staging_root or default_staging_root(args.repo_root.resolve())).resolve()
         print(f"staged release {args.version} -> {release_root(staging, args.version)}")
         print("RESULT:", "ALL PASS" if ok else "FAILURES")

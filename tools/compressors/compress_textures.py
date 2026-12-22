@@ -29,9 +29,8 @@ Role -> BC format (frozen, Phase 60sq2 §5 / plan 60sq2.4):
 All outputs carry the full mip chain (``-miplevels <full>``).
 
 Usage:
-  compress_textures.py <src-textures-root> <out-root> [--only <substr>] [--dry-run]
+  compress_textures.py <src-textures-root> <out-root> [--only <substr>]   # stage, every .dds checked
   compress_textures.py --determinism <src-textures-root>   # byte-identical re-run gate
-  compress_textures.py --validate <src-textures-root> <out-root>  # structural+semantic
   compress_textures.py --determinism --fresh <src-textures-root>  # trust no earlier proof
 
 The encode cache (2026-11-15): every encode is kept in ``library/dds_cache/`` (git-ignored) under
@@ -40,6 +39,12 @@ there instead of encoded again. The determinism gate proves each cache entry onc
 the same bytes) and trusts that proof afterwards; ``--fresh`` re-proves every texture with two new
 encodes and also compares them with the cached one. Deleting the cache is always safe.
 
+Staging (``stage``, platform #561) is how every release folder gets its ``.dds``: the dev serve,
+the Library file's pack and an approved release's staging alike. It brings a list of sources (PNG
+textures, and HDRIs whose cube sibling is wanted) up to date under a root through the encode cache,
+so whether a ``.dds`` is current is decided by content alone. The encoder is its one seam
+(``Pinned``; a test passes a stand-in).
+
 Exit 0 iff every discovered source texture compressed to a byte-valid, correctly
 formatted, mip-complete ``.dds``.
 """
@@ -47,6 +52,7 @@ formatted, mip-complete ``.dds``.
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import json
 import os
@@ -55,6 +61,8 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 # Pinned encoder — Phase 60sq2 Discovery 4 (compressonatorcli V4.5.52, AMD 2024, MIT core).
@@ -119,19 +127,20 @@ class ClassifyError(ValueError):
     pass
 
 
-def classify(src: Path, src_root: Path) -> tuple[str, str]:
-    """Return (role_token, bc_format) for a source texture, from suffix then dir."""
-    stem = src.stem.lower()
+def classify(rel: Path) -> tuple[str, str]:
+    """(role_token, bc_format) of the texture at ``rel`` under its root (its .png or .dds path),
+    from its name's role token, else a role folder on its path."""
+    stem = rel.stem.lower()
     for token, bc in ROLE_TOKENS:
         # match the token as a whole underscore-delimited segment
         if token in stem.split("_") or ("_" + token + "_") in ("_" + stem + "_"):
             role = "metalness" if token in ("metalness", "metallic") else token
             return role, bc
-    rel_parts = {p.lower() for p in src.relative_to(src_root).parts}
+    rel_parts = {p.lower() for p in rel.parts}
     for seg, bc in ROLE_DIRS:
         if seg in rel_parts:
             return seg.rstrip("s"), bc  # "masks" -> "mask", "overlays" -> "overlay"
-    raise ClassifyError(f"cannot classify role for {src.relative_to(src_root)}")
+    raise ClassifyError(f"cannot classify role for {rel.with_suffix(SRC_EXT)}")
 
 
 def png_dims(src: Path) -> tuple[int, int]:
@@ -215,12 +224,20 @@ def _cache_key(src_sha: str, bc: str, miplevels: int) -> str:
     return hashlib.sha256("\0".join([src_sha, PINNED_VERSION] + _flags(bc, miplevels)).encode()).hexdigest()
 
 
-def _cache_read(key: str) -> tuple[dict, bytes] | None:
+def _cache_entry(key: str, cache: Path) -> dict | None:
+    """key's cache record ({dds_sha256, proven}), unchecked against its .dds, or None."""
+    try:
+        return json.loads((cache / f"{key}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _cache_read(key: str, cache: Path) -> tuple[dict, bytes] | None:
     """key's cache entry and its .dds bytes, or None. The bytes are read once and checked against
     the entry's hash, so what a caller writes out is what was checked, even if another session
     replaces the entry meanwhile. An entry whose .dds does not have its recorded hash (damaged, or
     overwritten mid-read) is removed and reads as absent."""
-    meta, dds = CACHE_DIR / f"{key}.json", CACHE_DIR / f"{key}.dds"
+    meta, dds = cache / f"{key}.json", cache / f"{key}.dds"
     if not meta.exists():
         return None
     try:
@@ -240,36 +257,145 @@ def _put(dst: Path, data: bytes) -> None:
     dst.write_bytes(data)
 
 
-def _cache_write(key: str, dds: Path, digest: str, proven: bool) -> None:
-    """Keep dds (whose sha256 is digest) as key's entry, each file written whole; the .json goes
-    last, so it names a whole .dds."""
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    AW.write_bytes(CACHE_DIR / f"{key}.dds", dds.read_bytes())
-    AW.write_bytes(CACHE_DIR / f"{key}.json", json.dumps({"dds_sha256": digest, "proven": proven}).encode())
+def _cache_write(key: str, data: bytes, digest: str, proven: bool, cache: Path) -> None:
+    """Keep data (a .dds whose sha256 is digest) as key's entry, each file written whole; the .json
+    goes last, so it names a whole .dds."""
+    cache.mkdir(parents=True, exist_ok=True)
+    AW.write_bytes(cache / f"{key}.dds", data)
+    AW.write_bytes(cache / f"{key}.json", json.dumps({"dds_sha256": digest, "proven": proven}).encode())
 
 
-def compress_one(src: Path, dst: Path, bc: str, miplevels: int, dry_run: bool = False,
-                 cache: bool = True) -> bool:
-    """Encode src into dst, or copy an earlier encode of the same bytes, encoder version and flags
-    from the encode cache; a new encode is kept there, unproven, unless src changed while it was
-    encoded (another session editing it): that output is not the key's. cache=False encodes and
-    keeps nothing."""
-    if dry_run:
-        print("  [DRY] " + " ".join(_cmd(src, dst, bc, miplevels)))
-        return True
-    if not cache:
-        return _encode(src, dst, bc, miplevels)
+# ---------------------------------------------------------------------------
+# Staging: sources brought up to date as .dds under a root, through the encode cache
+# ---------------------------------------------------------------------------
+HDR_EXT = ".hdr"                                        # a source whose .dds is its cube sibling
+TEXTURE_WORKERS = max(1, (os.cpu_count() or 2) // 2)    # the encoder is itself threaded
+CUBE_WORKERS = 2                                        # a cube needs about 1 GB at its peak
+
+
+class Pinned:
+    """The encoder a staging encodes through: the pinned compressonatorcli, and for an HDRI's cube
+    ``hdri_cube.build_cube_dds`` (which encodes with it); ``cache`` is where its encodes are kept
+    (the encode cache). A stand-in for tests has the same four members and a cache of its own."""
+
+    def __init__(self, cache: Path):
+        self.cache = cache
+
+    def ready(self) -> bool:
+        return _check_encoder()
+
+    def texture(self, src: Path, dst: Path, bc: str, mips: int) -> None:
+        """dst: src encoded and checked (its size, mips and format). Raises when it cannot."""
+        if not _encode(src, dst, bc, mips):
+            raise RuntimeError("compressonatorcli failed")
+        w, h = png_dims(src)
+        good, detail = validate_output({"dst": str(dst), "w": w, "h": h, "mips": mips, "bc": bc})
+        if not good:
+            raise RuntimeError(f"its .dds failed the check: {detail}")
+
+    def cube(self, hdr: Path, dst: Path) -> None:
+        """dst: hdr's cube sibling, built and checked. Raises when it cannot."""
+        import hdri_cube   # numpy, only where a cube is built
+        hdri_cube.build_cube_dds(hdr, dst)
+
+
+PINNED = Pinned(CACHE_DIR)
+
+
+@functools.cache
+def _cube_recipe() -> str:
+    return sha256(Path(__file__).with_name("hdri_cube.py"))
+
+
+def _source_key(src: Path, rel: Path) -> tuple[str, str, str | None, int | None]:
+    """(src's sha256, its encode's cache key, bc, mips); a cube's key also holds its builder's code,
+    so a change to how a cube is made is another key. bc and mips are None for a cube."""
     src_sha = sha256(src)
-    key = _cache_key(src_sha, bc, miplevels)
-    hit = _cache_read(key)
-    if hit:
-        _put(dst, hit[1])
-        return True
-    if not _encode(src, dst, bc, miplevels):
-        return False
-    if sha256(src) == src_sha:
-        _cache_write(key, dst, sha256(dst), proven=False)
-    return True
+    if src.suffix.lower() == HDR_EXT:
+        key = hashlib.sha256("\0".join([src_sha, PINNED_VERSION, "cube", _cube_recipe()]).encode()).hexdigest()
+        return src_sha, key, None, None
+    _, bc = classify(rel)
+    mips = full_miplevels(*png_dims(src))
+    return src_sha, _cache_key(src_sha, bc, mips), bc, mips
+
+
+def stage(sources: list[tuple[Path, Path]], root: Path, encoder=PINNED, build: bool = True) -> dict:
+    """Bring each source up to date as a .dds under ``root``. A source is (file, its .dds's path
+    under root): a PNG texture, encoded in its role's format with every mip, or an .hdr, whose .dds
+    is its cube. Whether a .dds is current is decided by content alone: its source's bytes, the
+    encoder's version and the flags key an entry of the encoder's cache, and a .dds that holds the
+    entry's bytes is kept, else it is written from the entry; a source the cache does not hold is
+    encoded (``encoder.ready()`` checked once, at the first) and kept there, unless it changed while
+    it was encoded. With ``build`` False nothing is encoded: what the cache does not hold is missed.
+
+    A source that fails leaves no .dds behind, whatever the others do, and a .dds under root that no
+    source names is removed. Textures go TEXTURE_WORKERS at a time, cubes CUBE_WORKERS.
+    Returns {made, kept, removed, missed: ["<rel, with its source's suffix>: <why>"], staged: [rel...]}."""
+    ready, lock = [], threading.Lock()
+
+    def encoder_ready() -> bool:
+        with lock:
+            if not ready:
+                ready.append(encoder.ready())
+            return ready[0]
+
+    def one(job) -> str:
+        """'kept', 'made' or why it failed."""
+        src, rel = job
+        dst = root / rel
+        try:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            src_sha, key, bc, mips = _source_key(src, rel)
+            entry = _cache_entry(key, encoder.cache)
+            if entry and dst.is_file() and sha256(dst) == entry.get("dds_sha256"):
+                return "kept"     # dst holds the entry's bytes: the cache's own need not be read
+            hit = _cache_read(key, encoder.cache)
+            if hit is None:
+                if not build:
+                    raise RuntimeError("not in the encode cache (build it)")
+                if not encoder_ready():
+                    raise RuntimeError("the pinned encoder is missing")
+                with tempfile.TemporaryDirectory(dir=dst.parent, prefix=".encoding-") as tmp:
+                    out = Path(tmp) / dst.name
+                    encoder.cube(src, out) if bc is None else encoder.texture(src, out, bc, mips)
+                    if sha256(src) != src_sha:   # edited meanwhile: served, but not the key's encode
+                        os.replace(out, dst)
+                        return "made"
+                    data = out.read_bytes()
+                    digest = hashlib.sha256(data).hexdigest()
+                    _cache_write(key, data, digest, proven=False, cache=encoder.cache)
+                hit = {"dds_sha256": digest}, data    # what was encoded, whatever another worker caches
+            AW.write_bytes(dst, hit[1])
+            return "made"
+        except Exception as e:       # one bad source must not stop the rest or skip their cleanup
+            dst.unlink(missing_ok=True)
+            return str(e) if isinstance(e, (RuntimeError, ClassifyError)) else f"{type(e).__name__}: {e}"
+
+    cubes = [j for j in sources if j[0].suffix.lower() == HDR_EXT]
+    textures = [j for j in sources if j[0].suffix.lower() != HDR_EXT]
+    results = {}
+    for jobs, workers in ((textures, TEXTURE_WORKERS), (cubes, CUBE_WORKERS)):
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            results.update(zip((rel for _, rel in jobs), pool.map(one, jobs)))
+    want = set(results)
+    removed = 0
+    for dds in sorted(root.rglob("*" + OUT_EXT)) if root.is_dir() else []:
+        if dds.relative_to(root) not in want:
+            dds.unlink()
+            removed += 1
+    outcomes = list(results.values())
+    return {"made": outcomes.count("made"), "kept": outcomes.count("kept"), "removed": removed,
+            "missed": [f"{rel.with_suffix(src.suffix)}: {results[rel]}" for src, rel in sources
+                       if results[rel] not in ("made", "kept")],
+            "staged": sorted(rel for rel, why in results.items() if why in ("made", "kept"))}
+
+
+def tree_sources(src_root: Path, only: str | None = None, sources: list[Path] | None = None) -> list[tuple[Path, Path]]:
+    """``stage``'s sources for every PNG under src_root (or exactly ``sources``, e.g. one release's),
+    each .dds at the PNG's place under the root it is staged into."""
+    picked = discover(src_root, only) if sources is None else \
+        [p for p in sources if not only or only.lower() in str(p).lower()]
+    return [(p, p.relative_to(src_root).with_suffix(OUT_EXT)) for p in picked]
 
 
 def prove_one(src: Path, dst: Path, bc: str, miplevels: int, fresh: bool = False) -> tuple[bool, str, bool]:
@@ -280,7 +406,7 @@ def prove_one(src: Path, dst: Path, bc: str, miplevels: int, fresh: bool = False
     source that changed while it was encoded FAILs, and nothing is kept: run again."""
     src_sha = sha256(src)
     key = _cache_key(src_sha, bc, miplevels)
-    hit = _cache_read(key)
+    hit = _cache_read(key, PINNED.cache)
     entry = hit[0] if hit else None
     if entry and entry["proven"] and not fresh:
         _put(dst, hit[1])
@@ -298,42 +424,12 @@ def prove_one(src: Path, dst: Path, bc: str, miplevels: int, fresh: bool = False
         return False, "the source changed while it was encoded (another session editing it?): run again", False
     if entry and entry["dds_sha256"] != got:
         return False, ("NON-DETERMINISTIC: differs from an earlier run's encode "
-                       f"(if the encoder was reinstalled, delete {CACHE_DIR})"), False
+                       f"(if the encoder was reinstalled, delete {PINNED.cache})"), False
     if again_sha is not None and again_sha != got:
         return False, "NON-DETERMINISTIC: two encodes differ", False
-    _cache_write(key, dst, got, proven=True)
+    _cache_write(key, dst.read_bytes(), got, proven=True, cache=PINNED.cache)
     return True, ("byte-identical (encoded twice)" if again_sha is not None
                   else "byte-identical with an earlier run's encode"), False
-
-
-def compress_tree(src_root: Path, out_root: Path, only: str | None = None, dry_run: bool = False,
-                  sources: list[Path] | None = None, prove: bool = False,
-                  fresh: bool = False) -> tuple[bool, list[dict]]:
-    """Compress every source texture (or exactly `sources`, e.g. one release's); return (ok, [record...]).
-    prove: each texture passes the determinism gate too (prove_one, with fresh)."""
-    records: list[dict] = []
-    ok = True
-    picked = discover(src_root, only) if sources is None else \
-        [p for p in sources if not only or only.lower() in str(p).lower()]
-    for src in picked:
-        try:
-            role, bc = classify(src, src_root)
-        except ClassifyError as e:
-            print(f"  [SKIP] {e}")
-            ok = False
-            continue
-        w, h = png_dims(src)
-        mips = full_miplevels(w, h)
-        rel = src.relative_to(src_root).with_suffix(OUT_EXT)
-        dst = out_root / rel
-        good, how, cached = prove_one(src, dst, bc, mips, fresh) if prove else \
-            (compress_one(src, dst, bc, mips, dry_run), "", False)
-        if good and not dry_run:
-            print(f"  [OK]   {src.relative_to(src_root)}  role={role} fmt={bc} {w}x{h} mips={mips}")
-        records.append({"src": str(src), "dst": str(dst), "role": role, "bc": bc,
-                        "w": w, "h": h, "mips": mips, "ok": good, "how": how, "cached": cached})
-        ok = ok and good
-    return ok, records
 
 
 def prove_tree(src_root: Path, only: str | None = None, fresh: bool = False) -> bool:
@@ -342,9 +438,19 @@ def prove_tree(src_root: Path, only: str | None = None, fresh: bool = False) -> 
     run_all.py's compression lane and by --determinism."""
     with tempfile.TemporaryDirectory(prefix="mtc_det_", ignore_cleanup_errors=True) as t:
         out = Path(t)
-        ok, recs = compress_tree(src_root, out, only=only, prove=True, fresh=fresh)
-        if not ok and all(rec["ok"] for rec in recs):
-            print("  [FAIL] a texture could not be compressed (see above)")
+        ok, recs = True, []
+        for src, rel in tree_sources(src_root, only):
+            try:
+                _, bc = classify(rel)
+            except ClassifyError as e:
+                print(f"  [SKIP] {e}")
+                ok = False
+                continue
+            w, h = png_dims(src)
+            mips = full_miplevels(w, h)
+            good, how, cached = prove_one(src, out / rel, bc, mips, fresh)
+            recs.append({"dst": str(out / rel), "bc": bc, "w": w, "h": h, "mips": mips,
+                         "ok": good, "how": how, "cached": cached})
         for rec in recs:
             good, detail = validate_output(rec) if rec["ok"] else (False, rec["how"])
             print(f"  [{'PASS' if good else 'FAIL'}] {Path(rec['dst']).relative_to(out)}: "
@@ -430,26 +536,13 @@ def _check_encoder() -> bool:
 
 
 def cmd_compress(args) -> int:
-    if not args.dry_run and not _check_encoder():
-        return 1
-    ok, records = compress_tree(Path(args.src_root), Path(args.out_root),
-                                only=args.only, dry_run=args.dry_run)
-    print("RESULT:", "ALL PASS" if ok else "FAILURES")
-    return 0 if ok else 1
-
-
-def cmd_validate(args) -> int:
-    ok, records = compress_tree(Path(args.src_root), Path(args.out_root), only=args.only)
-    if not ok:
-        print("RESULT: FAILURES (compression)")
-        return 1
-    all_ok = True
-    for rec in records:
-        good, detail = validate_output(rec)
-        print(f"  [{'PASS' if good else 'FAIL'}] {Path(rec['dst']).name}: {detail}")
-        all_ok = all_ok and good
-    print("RESULT:", "ALL PASS" if all_ok else "FAILURES")
-    return 0 if all_ok else 1
+    st = stage(tree_sources(Path(args.src_root), args.only), Path(args.out_root))
+    for m in st["missed"]:
+        print(f"  [FAIL] {m}")
+    print(f"  {len(st['staged'])} staged ({st['made']} written, {st['kept']} up to date), "
+          f"{len(st['missed'])} failed, {st['removed']} removed")
+    print("RESULT:", "ALL PASS" if not st["missed"] else "FAILURES")
+    return 0 if not st["missed"] else 1
 
 
 def cmd_determinism(args) -> int:
@@ -465,10 +558,7 @@ def main(argv=None) -> int:
     ap.add_argument("--determinism", action="store_true",
                     help="determinism gate: two encodes of each texture give the same bytes (a texture "
                          "proven before is copied from the encode cache)")
-    ap.add_argument("--validate", action="store_true",
-                    help="compress then structurally+semantically validate every .dds")
     ap.add_argument("--only", default=None, help="restrict to sources whose path contains this substring")
-    ap.add_argument("--dry-run", action="store_true", help="print compressonatorcli commands, do not run")
     ap.add_argument("src_root", help="source texture tree root (e.g. MatterLibrary/textures)")
     ap.add_argument("out_root", nargs="?", default=None, help="output .dds root (omit for --determinism)")
     ap.add_argument("--fresh", action="store_true",
@@ -482,10 +572,6 @@ def main(argv=None) -> int:
 
     if args.determinism:
         return cmd_determinism(args)
-    if args.validate:
-        if not args.out_root:
-            ap.error("--validate requires out_root")
-        return cmd_validate(args)
     if not args.out_root:
         ap.error("out_root is required (or use --determinism)")
     return cmd_compress(args)
