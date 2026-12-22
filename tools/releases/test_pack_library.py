@@ -92,6 +92,14 @@ with tempfile.TemporaryDirectory() as tmp:
     again = P.pack(dev, "matterlib-dev-v0.1.0", tmp / "again")
     check(again.read_bytes() == file.read_bytes(), "the same folder packs to the same bytes")
 
+    print("== a Library file already packed ==")
+    check(P.already_packed("matterlib-dev-v0.1.0", tmp / "out") == file, "one matching its .sha256 is taken")
+    check(P.already_packed("matterlib-dev-v0.2.0", tmp / "out") is None, "another id is not")
+    Path(f"{again}.sha256").unlink()
+    check(P.already_packed("matterlib-dev-v0.1.0", tmp / "again") is None, "one without its .sha256 is not")
+    file.write_bytes(file.read_bytes()[:-1])
+    check(P.already_packed("matterlib-dev-v0.1.0", tmp / "out") is None, "one that does not match it is not")
+
     (dev / "matterlib-dev.catalog.json").unlink()
     check("not a release" in (refused(lambda: P.pack(dev, "x", tmp / "bad")) or ""),
           "a folder without its catalog is refused")
