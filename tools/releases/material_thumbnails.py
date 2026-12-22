@@ -11,10 +11,15 @@ has no field.
 
 1. this machine's master, ``library/thumbnails/<identity>/<view>.png``, when its record was made
    from the article and the Blender masters now on disk; else
-2. the newest published dev snapshot's picture (``matterlib-*-dev.*`` on GitHub), downloaded once
-   into ``library/thumbnails/_published/<tag>/`` and checked against the site file's ``sha256``.
+2. the picture in the published dev snapshot ``PINNED`` names (a ``matterlib-*-dev.*`` pre-release
+   on GitHub), downloaded once into ``library/thumbnails/_published/<tag>/`` and checked against
+   the site file's ``sha256``. The snapshot is named in the commit, never "the newest", so one
+   commit serves the same pictures whenever it is served: a Library file packed from a tag
+   (``pack_library.py``) is the same file on every run. A material that snapshot has no picture of
+   has no thumbnail.
 
-Offline with no master, a material simply has no picture yet; the serve goes on.
+A snapshot that cannot be had (offline before its pictures are cached, a picture missing or not
+matching its ``sha256``) stops the serve.
 """
 
 from __future__ import annotations
@@ -22,7 +27,6 @@ from __future__ import annotations
 import hashlib
 import io
 import json
-import re
 import sys
 import urllib.request
 from pathlib import Path
@@ -44,7 +48,8 @@ FOLDER = "thumbnails/materials"
 THUMBS = REPO / "library" / "thumbnails"
 PUBLISHED = THUMBS / "_published"
 REPO_SLUG = "Imrsv-tools/Matter-Library"
-DEV_TAG = re.compile(r"^matterlib-\d+\.\d+\.\d+-dev\.\d+$")
+# The published dev snapshot the pictures come from; moved on by a commit when a newer one is published.
+PINNED = HERE / "thumbnail-snapshot.txt"
 VIEW_ORDER = tuple(T.VIEW_ORDER) + tuple(T.CHARACTER_VIEWS)
 
 
@@ -74,26 +79,29 @@ def _get(url: str) -> bytes:
         return r.read()
 
 
-def published_sources() -> tuple[str | None, dict[str, Path]]:
-    """(tag, identity -> cached picture) from the newest published dev snapshot. Each picture is
-    downloaded once and refused unless it matches the site file's sha256. (None, {}) offline."""
+def _cached(dst: Path, url: str, sha256: str | None = None) -> None:
+    """dst downloaded from url unless it is there already (and matches sha256, when given)."""
+    if dst.is_file() and (sha256 is None or hashlib.sha256(dst.read_bytes()).hexdigest() == sha256):
+        return
     try:
-        rels = json.loads(_get(f"https://api.github.com/repos/{REPO_SLUG}/releases?per_page=30"))
+        data = _get(url)
     except OSError as e:
-        print(f"thumbnails: no published snapshot reachable ({e}); this machine's masters only")
-        return None, {}
-    rels = [r for r in rels if DEV_TAG.match(r["tag_name"]) and not r["draft"]]
-    if not rels:
-        return None, {}
-    rel = max(rels, key=lambda r: r["created_at"])
-    tag, assets = rel["tag_name"], {a["name"]: a["browser_download_url"] for a in rel["assets"]}
+        raise SystemExit(f"thumbnails: cannot download {url} ({e}); the pinned snapshot is in {PINNED}")
+    if sha256 is not None and hashlib.sha256(data).hexdigest() != sha256:
+        raise SystemExit(f"thumbnails: {url} does not match its sha256 in the snapshot's site file")
+    AW.write_bytes(dst, data)
+
+
+def published_sources() -> tuple[str, dict[str, Path]]:
+    """(tag, identity -> cached picture) from the pinned dev snapshot. Each picture is downloaded
+    once and refused unless it matches the site file's sha256."""
+    tag = PINNED.read_text(encoding="utf-8").strip()
+    base = f"https://github.com/{REPO_SLUG}/releases/download/{tag}"
     cache = PUBLISHED / tag
     cache.mkdir(parents=True, exist_ok=True)
     site_name = f"{tag}.site.json"
-    site_path = cache / site_name
-    if not site_path.is_file():
-        site_path.write_bytes(_get(assets[site_name]))
-    site = json.loads(site_path.read_text(encoding="utf-8"))
+    _cached(cache / site_name, f"{base}/{site_name}")
+    site = json.loads((cache / site_name).read_text(encoding="utf-8"))
     out = {}
     for m in site["materials"]:
         pics = {p["view"]: p for p in m.get("pictures", []) if p["role"] == "thumbnail"}
@@ -101,16 +109,8 @@ def published_sources() -> tuple[str | None, dict[str, Path]]:
         if not v:
             continue
         p = pics[v]
-        dst = cache / p["file"]
-        if not dst.is_file() or hashlib.sha256(dst.read_bytes()).hexdigest() != p["sha256"]:
-            if p["file"] not in assets:
-                continue
-            data = _get(assets[p["file"]])
-            if hashlib.sha256(data).hexdigest() != p["sha256"]:
-                print(f"thumbnails: {p['file']} does not match its sha256 in {site_name}; skipped")
-                continue
-            dst.write_bytes(data)
-        out[m["identity"]] = dst
+        out[m["identity"]] = dst = cache / p["file"]
+        _cached(dst, f"{base}/{p['file']}", p["sha256"])
     return tag, out
 
 

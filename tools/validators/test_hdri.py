@@ -6,6 +6,7 @@ freeze guard. Every red case asserts its REASON, not only that it failed.
     uv run tools/validators/test_hdri.py        exit 0 = PASS
 """
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -153,8 +154,9 @@ with tempfile.TemporaryDirectory() as tmp:
     src.write_bytes(header() + pixels)
     before = src.read_bytes()
     H.stamp(src, dst, f)
-    want = {**f, "credit": {k: v for k, v in f["credit"].items() if k != "edited_from"}}
-    check(H.read_stamp(dst) == want, "a stamped header reads back as the facts")
+    sha = H.source_sha256(src)
+    want = {**f, "credit": {k: v for k, v in f["credit"].items() if k != "edited_from"}, "source_sha256": sha}
+    check(H.read_stamp(dst) == want, "a stamped header reads back as the facts and the source's sha256")
     check(src.read_bytes() == before, "the source is untouched (the repo keeps its bytes)")
     out = dst.read_bytes()
     check(out.split(b"\n\n", 1)[1] == before.split(b"\n\n", 1)[1],
@@ -165,12 +167,19 @@ with tempfile.TemporaryDirectory() as tmp:
           "a fact with several values repeats its key")
     check(vm.check_hdri(dst) == vm.check_hdri(src),
           "the stamped copy passes the HDRI check exactly as its source does")
-    check(not H.stamp_stale(src, dst, f), "a fresh stamp is not stale")
+    check(H.stamp_current(sha, dst, f), "a fresh stamp is current")
+    check(H.source_sha256(dst) == sha, "a stamped copy has its source's sha256 (its MATTER_ lines left out)")
     again = Path(tmp) / "again.hdr"
     H.stamp(dst, again, f)
     check(again.read_bytes() == out, "stamping a stamped file replaces its MATTER_ lines (idempotent)")
     renamed = {**f, "credit": {**f["credit"], "title": "Another Title"}}
-    check(H.stamp_stale(src, dst, renamed), "a changed record makes the stamp stale, with no clock")
+    check(not H.stamp_current(sha, dst, renamed), "a changed record makes the stamp stale, with no clock")
+    old = dst.stat().st_mtime - 3600
+    src.write_bytes(header() + bytes(reversed(range(256))) * 64)
+    os.utime(src, (old, old))      # replaced by an older file, as `cp -p` or `rsync -t` leaves it
+    check(not H.stamp_current(H.source_sha256(src), dst, f),
+          "a source replaced by other pixels with an older time makes the stamp stale")
+    src.write_bytes(before)
     try:
         H.stamp(src, dst, {**f, "contributor": "two\nlines"})
         check(False, "a value with a line break is refused")
@@ -213,9 +222,11 @@ def fake_cube(hdr: Path, dst: Path) -> None:
         fh.truncate(148 + 6 * HC._mip_bytes(size))
 
 
-def fake_thumb(hdr: Path, dst: Path) -> None:
+def fake_thumb(hdr: Path, dst: Path, sha: str | None = None) -> None:
+    """A JPEG of no pixels whose comment names what it was made from, as hdris.thumbnail's does."""
+    made_from = f"{sha or H.source_sha256(hdr)} {H.RECIPE}".encode()
     dst.parent.mkdir(parents=True, exist_ok=True)
-    dst.write_bytes(b"jpeg")
+    dst.write_bytes(b"\xff\xd8\xff\xfe" + (len(made_from) + 2).to_bytes(2, "big") + made_from + b"\xff\xd9")
 
 
 print("== a release with HDRIs: stage, freeze, activate, promote (#426) ==")
@@ -243,50 +254,68 @@ with tempfile.TemporaryDirectory() as tmp:
         prc.project_to_string(lock, root / "MatterLibrary" / "materials"))
     staging = root / "library" / "staging" / "matterlib-9.1.0"
 
-    dev = root / "library" / "staging" / "matterlib-dev" / "hdris"
-    builders = (sr.hc.build_cube_dds, sr.H.thumbnail, sr.sts.DEV_HDRI_STAGING)
-    sr.hc.build_cube_dds, sr.H.thumbnail, sr.sts.DEV_HDRI_STAGING = fake_cube, fake_thumb, dev
-    try:
-        check(sr.stage_hdris(root, "9.1.0", staging) == [], "staging the release's HDRIs misses no cube")
-        fake_cube(src, dev / "IndustrialSunset02_v01.dds")
-        with (dev / "IndustrialSunset02_v01.dds").open("r+b") as fh:
-            fh.seek(200)
-            fh.write(b"dev")                       # tell the dev cube from a fresh one
+    class Cubes:
+        """The pinned encoder's stand-in for cubes (fake_cube), with an encode cache of its own."""
+        cache, built = root / "dds_cache", []
 
-        def no_encoder(hdr, dst):
-            raise RuntimeError("the encoder ran")
-        sr.hc.build_cube_dds = no_encoder
+        def ready(self):
+            return True
+
+        def cube(self, hdr, dst):
+            self.built.append(hdr.name)
+            fake_cube(hdr, dst)
+
+    cubes = Cubes()
+    listed = sr.release_hdris(root, "9.1.0")
+
+    def stage_hdris(folder, encoder):
+        """The HDRIs of an approved release's staging (stage_release.build)."""
+        return H.serve(listed, folder, folder / "hdris", encoder)
+
+    thumbnail, H.thumbnail = H.thumbnail, fake_thumb
+    try:
+        check(stage_hdris(staging, cubes)["missed"] == [] and cubes.built,
+              "staging the release's HDRIs misses no cube")
+        cubes.built.clear()
+        again = stage_hdris(staging, cubes)
+        check((again["stamped"], again["pictured"], cubes.built) == (0, 0, []),
+              f"a second staging remakes nothing that is current: {again}")
         reused = root / "reused"
-        check(sr.stage_hdris(root, "9.1.0", reused) == []
+        check(stage_hdris(reused, cubes)["missed"] == [] and not cubes.built
               and (reused / "hdris" / "IndustrialSunset02_v01.dds").read_bytes()
-              == (dev / "IndustrialSunset02_v01.dds").read_bytes(),
-              "an up-to-date dev cube is staged as it is, with no encoder run")
-        (dev / "IndustrialSunset02_v01.dds").unlink()
-        missed = sr.stage_hdris(root, "9.1.0", root / "failed")
-        check(len(missed) == 1 and "the encoder ran" in missed[0] and not (root / "failed" / "hdris" / "IndustrialSunset02_v01.dds").exists(),
+              == (staging / "hdris" / "IndustrialSunset02_v01.dds").read_bytes(),
+              "a cube built before (by a serve or a release) is staged from the encode cache, with no encoder run")
+
+        class Failing(Cubes):
+            cache = root / "empty_cache"
+
+            def cube(self, hdr, dst):
+                raise RuntimeError("the encoder failed")
+        missed = stage_hdris(root / "failed", Failing())["missed"]
+        check(len(missed) == 1 and "the encoder failed" in missed[0] and not (root / "failed" / "hdris" / "IndustrialSunset02_v01.dds").exists(),
               "a cube the encoder fails on is reported as missed, and no file is left for it")
     finally:
-        sr.hc.build_cube_dds, sr.H.thumbnail, sr.sts.DEV_HDRI_STAGING = builders
+        H.thumbnail = thumbnail
     hdr, dds = staging / "hdris" / "IndustrialSunset02_v01.hdr", staging / "hdris" / "IndustrialSunset02_v01.dds"
     jpg = staging / "thumbnails" / "hdris" / "IndustrialSunset02_v01.jpg"
     check(hdr.is_file() and dds.is_file() and jpg.is_file(),
           "staging writes each listed HDRI by its published name: the stamped .hdr, its cube and its thumbnail")
     check(H.read_stamp(hdr).get("id") == "IndustrialSunset02" and H.read_stamp(hdr).get("licence") == "CC0-1.0",
           "the staged .hdr is stamped with the HDRI's facts, as the dev serve stamps it")
-    check(sr.verify_hdris(root, "9.1.0", staging) == [], "a complete HDRI staging verifies clean")
+    check(H.check(listed, staging) == [], "a complete HDRI staging verifies clean")
     good_hdr = hdr.read_bytes()
     H.stamp(src, hdr, {**H.read_stamp(hdr), "licence": "CC-BY-4.0"})
-    check(any("stamp" in e for e in sr.verify_hdris(root, "9.1.0", staging)),
+    check(any("stamp" in e for e in H.check(listed, staging)),
           "a staged .hdr whose stamp says other than the HDRI's facts fails verify, for its stamp")
     hdr.write_bytes(good_hdr)
     good_dds = dds.read_bytes()
     with dds.open("r+b") as fh:
         fh.truncate(1000)
-    check(any("cube" in e for e in sr.verify_hdris(root, "9.1.0", staging)),
+    check(any("cube" in e for e in H.check(listed, staging)),
           "a broken cube fails verify, for its cube")
     dds.write_bytes(good_dds)
     jpg.unlink()
-    check(any("thumbnail" in e for e in sr.verify_hdris(root, "9.1.0", staging)),
+    check(any("thumbnail" in e for e in H.check(listed, staging)),
           "a missing thumbnail fails verify")
     fake_thumb(src, jpg)
 

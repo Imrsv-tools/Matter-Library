@@ -113,8 +113,8 @@ def derive_hdri_entry(hdri: dict) -> dict:
         "version": version,
         "status": hdri["status"],
         "creator_selectable": bool(hdri.get("creator_selectable", True)),
-        "payload_path": f"hdris/{hid}_{version}.hdr",
-        "thumbnail_path": f"thumbnails/hdris/{hid}_{version}.jpg",
+        "payload_path": H.payload_path(f"{hid}_{version}"),
+        "thumbnail_path": H.thumbnail_path(f"{hid}_{version}"),
     }
 
 

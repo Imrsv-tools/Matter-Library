@@ -69,7 +69,7 @@ def check_library(library: Path, table: dict[str, str]) -> tuple[int, list[str]]
             checked += 1
             where = f"{mtlx.relative_to(library)}: {node} binds {picture.name}"
             try:
-                _, got = CT.classify(picture, Path(picture.anchor))
+                _, got = CT.classify(picture)
             except CT.ClassifyError:
                 problems.append(f"{where}, which the compressor cannot classify; the table wants {expected}")
                 continue
