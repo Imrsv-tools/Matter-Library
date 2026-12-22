@@ -24,10 +24,10 @@ authoring in the consumer application" [Experience](../Experience/Experience_Mat
 
 | Path | Role |
 |---|---|
-| `assemble_mtlx.py` | the **[Assembler](../../Glossary.md)** — a `MaterialSpec` → OpenPBR 1.39 single-file `.mtlx` (MaterialX Python SDK), deterministic |
+| `assemble_mtlx.py` | the **[Assembler](../../Glossary.md)** — a `Recipe` → OpenPBR 1.39 single-file `.mtlx` (MaterialX Python SDK), deterministic |
 | `build_proof_subset.py` | driver: assembles every recipe in `recipes/` to its `.mtlx` under `MatterLibrary/materials/` |
-| `recipes/*.json` | the **reproducible per-article inputs** (one recipe per article), authored against `recipe.schema.json` |
-| `recipe.schema.json` | the recipe contract (JSON Schema): every allowed key, its type and enums (Phase03) |
+| `recipes/*.json` | the **reproducible per-article inputs** (one recipe per article), authored against `recipe.py` |
+| `recipe.py` | the recipe: every field with its type, its enum or range and its default; `load` reads one; its verdict is the **recipe** gates: G1 unknown keys, G2 types and rules, G3 taxonomy, G5 path agreement, G6 physical plausibility, G7 layer assignment (what hangs together, the master's rules), G8 a fitted picture against its part mesh, G9 scale fit |
 | `lookup_physically_based.py` | grounds recipe constants in the CC0 Physically Based database and prints the recipe's `sources` record (Phase03) |
 | `import_ambientcg.py` | imports one ambientCG (CC0) material as a base texture set, with its provenance record and CREDITS row (Phase03) |
 | `tileable.py` | seamless noise, wrap-around normals and overlay/mask packing for procedural textures (Phase03) |
@@ -47,7 +47,6 @@ authoring in the consumer application" [Experience](../Experience/Experience_Mat
 | `check_determinism.py` | byte-stable re-assembly check (and optional regen-matches-committed) |
 | `check_fixture_sync.py` | cross-repo check that a consumer's fixture copy of the runtime catalog + payloads is byte-current. **Not a `run_all.py` lane since 2026-09-23** (see below); a standalone tool, run with `--fixture-root` |
 | `source_provenance.py` | computes the shipped-source-set sha256 used as `evidence.sha256` for third-party (ambientCG) textures; `release_textures()` names the texture files a release's lock covers |
-| `validate_recipe.py` | the **recipe** guards: G1 unknown keys, G2 schema, G3 taxonomy, G5 path agreement, G6 physical plausibility, G7 layer assignment (Phase03) |
 | `run_all.py` | orchestrator — the **[structural gate](../../Glossary.md)**; lanes listed below |
 | `fixtures/grammar_cases.json` | identity-grammar regression fixture (must-pass / must-fail) |
 | `fixtures/*.lock.yaml` | RED manifest fixtures (dangling id, missing provenance, under-promoted coverage, shallow evidence) |
@@ -61,7 +60,7 @@ authoring in the consumer application" [Experience](../Experience/Experience_Mat
 | `materials` | `validate_material.py` over every `MatterLibrary/materials/**.mtlx` |
 | `manifest` | `validate_manifest.py` over the newest `library/releases/*.lock.yaml` |
 | `determinism` | every recipe assembles byte-identically twice |
-| `recipe` | `validate_recipe.py` over every recipe (G1–G3, G5–G7), and every RED recipe fixture rejected by its own guard (Phase03) |
+| `recipe` | `recipe.py`'s verdict over every recipe (G1–G3, G5–G9), and every RED recipe fixture rejected by its own gate (Phase03) |
 | `catalog_freshness` | each committed `*.catalog.json` is byte-current with, and deterministic from, its lockfile |
 | `catalog_validation` | the projector rejects a manifest with dangling ids |
 | `provenance_gate` | promotion-metadata RED fixtures are rejected (missing provenance, under-promoted coverage, shallow evidence) |

@@ -14,9 +14,10 @@ Each lane reports PASS, FAIL or SKIP (a surface or tool not present, with the re
   2. per-material            — validate_material.py over MatterLibrary/materials/**.mtlx
   3. manifest                — validate_manifest.py over the newest library/releases/*.lock.yaml
   4. determinism             — recipe .mtlx assembly byte-stability
-  4b. recipe                 — validate_recipe.py over every recipe (G1 keys, G2 schema,
-                               G3 taxonomy, G5 path, G6 plausibility, G7 layers) + the RED
-                               fixtures/recipes/*.json, each rejected by its own guard
+  4b. recipe                 — recipe.py's verdict over every recipe (G1 keys, G2 types,
+                               G3 taxonomy, G5 path, G6 plausibility, G7 layers, G8 fitted
+                               pictures, G9 scale fit) + the RED fixtures/recipes/*.json, each
+                               rejected by its own gate
   5. catalog freshness/valid — projected runtime catalog is byte-current + rejects dangling ids
   6. provenance / projection — promotion-metadata gates + no-runtime-projection guard
   6b. asset library current  — the COMMITTED blender/asset_library/MatterLibrary.blend carries
@@ -67,8 +68,8 @@ sys.path.insert(0, str(HERE.parent / "releases"))
 
 import validate_material as vm        # noqa: E402
 import validate_manifest as vman      # noqa: E402
-import validate_recipe as vr          # noqa: E402
-from assemble_mtlx import assemble, MaterialSpec  # noqa: E402
+import recipe                         # noqa: E402
+from assemble_mtlx import assemble    # noqa: E402
 import project_runtime_catalog as prc  # noqa: E402
 import compress_textures as ct        # noqa: E402
 import validate_approval as va        # noqa: E402
@@ -125,15 +126,14 @@ def run_manifest(root: Path) -> bool:
 
 
 def run_determinism(root: Path) -> bool:
-    recipes = sorted((root / "tools" / "converters" / "recipes").glob("*.json")) \
-        if (root / "tools" / "converters" / "recipes").exists() else []
+    recipes = sorted((root / "tools" / "converters" / "recipes").glob("*.json"))
     if not recipes:
         print("== determinism == (skip: no tools/converters/recipes/*.json)")
         return SKIP
     print("== determinism ==")
     ok = True
     for r in recipes:
-        spec = MaterialSpec.from_dict(json.loads(r.read_text(encoding="utf-8")))
+        spec = recipe.load(r)
         stable = assemble(spec) == assemble(spec)
         print(f"  [{'PASS' if stable else 'FAIL'}] {spec.name}: {'byte-stable' if stable else 'NON-DETERMINISTIC'}")
         ok = ok and stable
@@ -174,8 +174,7 @@ def run_recipe(root: Path) -> bool:
         print("== recipe == (skip: no tools/converters/recipes/*.json)")
         return SKIP
     print("== recipe ==")
-    schema = vr.load_schema()
-    ok = vr.main([str(r) for r in recipes]) == 0
+    ok = recipe.main([str(r) for r in recipes]) == 0
     fxdir = HERE / "fixtures" / "recipes"
     found = {p.name for p in fxdir.glob("*.json")}
     for name in sorted(set(RECIPE_FIXTURES) | found):
@@ -184,7 +183,7 @@ def run_recipe(root: Path) -> bool:
             print(f"  [FAIL] fixture {name}: {'not registered in RECIPE_FIXTURES' if guard is None else 'missing'}")
             ok = False
             continue
-        errs = vr.check_recipe(json.loads((fxdir / name).read_text(encoding="utf-8")), schema)
+        errs = recipe.verdict(json.loads((fxdir / name).read_text(encoding="utf-8")))
         hit = any(e.startswith(guard + " ") for e in errs)
         print(f"  [{'PASS' if hit else 'FAIL'}] RED {name}: "
               + (f"rejected by {guard}" if hit else f"NOT rejected by {guard} (got {errs or 'no error'})"))

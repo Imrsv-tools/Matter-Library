@@ -23,15 +23,14 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import groups as G  # Phase15: the groups and Character's taxonomy (same folder)
+import recipe as R
 
 REPO =Path(__file__).resolve().parents[2]
 MATERIALS = REPO / "MatterLibrary" / "materials"
-RECIPES = REPO / "tools" / "converters" / "recipes"
 RELEASE_CATALOG = REPO / "library" / "releases" / "matterlib-0.1.0.catalog.json"   # read only
 VERSION_RE = re.compile(r"^(?P<leaf>.+)_(?P<ver>v\d+)$")
 SCALE_RE = re.compile(r"_(s\d+|sUKN)$")  # the same rule as project_runtime_catalog.SCALE_RE
 SYSTEM = {"IMRSV_MissingMaterial"}
-STATUSES = ("draft", "candidate", "approved", "deprecated", "retired")
 
 
 def metadata_of(mtlx: Path) -> dict:
@@ -79,13 +78,10 @@ def released() -> dict:
 
 def status_of(stem: str, key: tuple, release: dict) -> str:
     """The recipe's status; else the release's, for an article in it; else draft."""
-    recipe = RECIPES / f"{stem}.json"
-    status = None
-    if recipe.is_file():
-        status = json.loads(recipe.read_text(encoding="utf-8")).get("status")
-    status = status or release.get(key, "draft")
-    if status not in STATUSES:
-        raise ValueError(f"{recipe}: status {status!r} is not one of {STATUSES}")
+    recipe = R.find(stem)
+    status = (recipe and recipe.status) or release.get(key, "draft")
+    if status not in R.STATUSES:
+        raise ValueError(f"{stem}: status {status!r} is not one of {R.STATUSES}")
     return status
 
 

@@ -1,7 +1,7 @@
 # A row's reference sheet — what a recipe needs, in one read
 
 Kept beside `/matter-generate` so a row starts from this page and not from the specs
-(`MasterSet.md` 50 KB, `Identity.md` 17 KB, `Taxonomy.md` 11 KB, `recipe.schema.json` 11 KB). It
+(`MasterSet.md` 50 KB, `Identity.md` 17 KB, `Taxonomy.md` 11 KB, `recipe.py` 34 KB). It
 restates their rules and never overrules them: open the spec a section names only for a question
 this page does not answer. **Matches the specs as of 2026-10-16.**
 
@@ -24,7 +24,7 @@ overlay cap, the Creator ports, and the overlays and masks on disk. Run it once 
 | `Emissive` | LEDs, neon, virtual lights | `emission_color`, `emission_luminance`; both as ports **always** |
 | `system` | reserved for `IMRSV_MissingMaterial`; no article declares it | — |
 
-**Common to every recipe** (`recipe.schema.json`; any other key is refused): `name`, `path`, `master`, `domain`, `class`, `scale_tag`, `meters_per_tile`, `lcd_ports`, `contributor` (`"MatterBot"` for the library's own), `_comment`, `sources`. A batch row adds `status: draft`, `summary` (one public line, 160 chars at most), `search_words` (lowercase, synonyms in), `origin` (`scan`, `procedural` or `measured`, plus `agent-drafted`), and `label` only where the name the tokens derive reads badly. A colour is a `"r, g, b"` string in linear sRGB. A Character article (`group`, `species`, `part`, `fits`) is not a Matter row; Phase15 and Phase18 rule it.
+**Common to every recipe** (`recipe.py`'s `Recipe`; any other key is refused): `name`, `path`, `master`, `domain`, `class`, `scale_tag`, `meters_per_tile`, `lcd_ports`, `contributor` (`"MatterBot"` for the library's own), `_comment`, `sources`. A batch row adds `status: draft`, `summary` (one public line, 160 chars at most), `search_words` (lowercase, synonyms in), `origin` (`scan`, `procedural` or `measured`, plus `agent-drafted`), and `label` only where the name the tokens derive reads badly. A colour is a `"r, g, b"` string in linear sRGB. A Character article (`group`, `species`, `part`, `fits`) is not a Matter row; Phase15 and Phase18 rule it.
 
 `lcd_ports` (the list: `rules`): the UV ports only with textures; a deposit's `overlayN_color` with its density.
 

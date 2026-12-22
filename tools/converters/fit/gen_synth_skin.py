@@ -68,6 +68,7 @@ sys.path.insert(0, str(REPO / "tools" / "parity" / "scene"))
 sys.path.insert(0, str(HERE))
 import build_character as bc  # noqa: E402
 import gen_skin_maps as gsm  # noqa: E402
+import recipe  # noqa: E402  (on sys.path via gen_skin_maps)
 import make_kits  # noqa: E402
 
 MESH = gsm.MESH
@@ -567,15 +568,13 @@ def ear_paint(flat, subject: str, H: dict, W: dict | None = None) -> dict:
     """The subject's ear gradient written into ``flat`` (the atlas's linear albedo, texels × 3) in place:
     the ear's level is its root ring's (the head skin it joins) times the skin model's colour of each
     texel's borrowed regions over the plain face's. Returns a report; a subject without ``ear`` is an error."""
-    import gen_skin_maps as gm  # noqa: PLC0415
     parts = SUBJECTS[subject].get("ear")
     if parts is None:
         raise SystemExit(f"{subject} has no ear regions")
     W = ear_weights(H) if W is None else W
     L = Lut()
     m0 = L.use(subject)
-    rec = json.loads((gm.RECIPES / f"Skin_{subject}_Clean_Base_s001_v01.json").read_text())
-    reach = np.array([float(x) for x in rec["subsurface_radius_scale"].split(",")])
+    reach = np.array(recipe.rgb(recipe.load(recipe.path(f"Skin_{subject}_Clean_Base_s001_v01")).subsurface_radius_scale))
     T = SUBJECTS[subject]["face"]
 
     def col(v):
@@ -929,8 +928,8 @@ def fields(parts: bool = True) -> dict:
     J = joints()
     scale = {}
     for roman in ("I", "II", "III", "IV", "V", "VI"):
-        r = json.loads((gsm.RECIPES / f"Skin_Fitzpatrick{roman}_Clean_Base_s001_v01.json").read_text())
-        scale[roman] = [float(x) for x in r["subsurface_radius_scale"].split(",")]
+        r = recipe.load(recipe.path(f"Skin_Fitzpatrick{roman}_Clean_Base_s001_v01"))
+        scale[roman] = recipe.rgb(r.subsurface_radius_scale)
     out = {"scatter_scale": scale, "P": P, "N": Nr, "cv": cv, "cover": cover, "reg": reg, "masks": masks, "J": J}
     if parts:
         out["parts"] = body_parts(P, J)

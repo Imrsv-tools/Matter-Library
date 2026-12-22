@@ -116,7 +116,7 @@
 
 | Term | Definition |
 |---|---|
-| **Recipe** | The per-article JSON (`tools/converters/recipes/`) an article is generated from. Articles are generated, not hand-edited. → `docs/specs/Tooling/AuthoringHarness.md` |
+| **Recipe** | The per-article JSON (`tools/converters/recipes/`) an article is generated from. Articles are generated, not hand-edited. Its fields (types, ranges, defaults) and the gates G1–G9 it must pass are `tools/converters/recipe.py`'s; `recipe.load` reads one. → `docs/specs/Tooling/AuthoringHarness.md` |
 | **Assembler** | The deterministic MaterialX-SDK script (`tools/converters/assemble_mtlx.py`) that writes an article from its recipe and textures. → `docs/specs/Tooling/AuthoringHarness.md` |
 | **Authoring Golden Path** | The reference pipeline for *making* materials: generate a tileable albedo → decompose to PBR maps → assemble the `.mtlx` (+ QC). Distinct from the Creator Golden Path. → `docs/specs/Authoring/AuthoringGoldenPath.md` |
 | **De-light / tileability** | The two QC checks on generated textures: baked-in lighting removed, and seamless at 2×2 / 3×3 tiling. → `docs/specs/Authoring/AuthoringGoldenPath.md` |

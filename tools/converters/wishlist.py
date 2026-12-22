@@ -4,7 +4,7 @@
     uv run tools/converters/wishlist.py next [N]           the next N rows to work (redo first, then proving order)
     uv run tools/converters/wishlist.py show <name>
     uv run tools/converters/wishlist.py brief <name> [--no-pb]   a row's start: the job, disk, gate, scale, same matter, layers, nearest, PB
-    uv run tools/converters/wishlist.py rules             the closed sets a recipe is checked against, from the validators
+    uv run tools/converters/wishlist.py rules             the closed sets a recipe is checked against, from recipe.py
     uv run tools/converters/wishlist.py mark <name> <state> [--why TEXT] [--batch ID] [--name NEW]
     uv run tools/converters/wishlist.py verdict <name>     the rig's Moved verdict per slider, from its scorecard
     uv run tools/converters/wishlist.py keep <name>        the lead keeps it: row kept, recipe status set (below)
@@ -34,11 +34,13 @@ from pathlib import Path
 
 import yaml
 
+import masters as M
+import recipe as R
+from recipe import RECIPES
+
 REPO = Path(__file__).resolve().parents[2]
 LIST = REPO / "library" / "wishlist.yaml"
-RECIPES = REPO / "tools" / "converters" / "recipes"
 PARITY = REPO / "library" / "parity"
-sys.path.insert(0, str(REPO / "tools" / "validators"))   # validate_recipe's tables (imported lazily)
 MATERIALS = REPO / "MatterLibrary" / "materials"
 SHARED = REPO / "MatterLibrary" / "textures" / "shared"
 STATES = ("queued", "built", "stuck", "kept", "redo")
@@ -173,10 +175,10 @@ def nearest_recipe(row: Row, recipes: Path = RECIPES) -> Path | None:
     domain, _, cls = (row.slot or "/").partition("/")
     ranked = []
     for f in sorted(recipes.glob("*.json")):
-        d = json.loads(f.read_text(encoding="utf-8"))
-        if f.stem != row.name and d.get("master") == row.master and d.get("group", "matter") == "matter":
-            ranked.append(((d.get("domain") == domain and d.get("class") == cls, d.get("domain") == domain,
-                            d.get("status") in ("approved", "candidate")), f))
+        r = R.load(f)
+        if f.stem != row.name and r.master == row.master and r.group in (None, "matter"):
+            ranked.append(((r.domain == domain and r.klass == cls, r.domain == domain,
+                            r.status in ("approved", "candidate")), f))
     return max(ranked, key=lambda kf: kf[0])[1] if ranked else None    # max keeps the first of a tie
 
 
@@ -211,8 +213,7 @@ def scale_line(row: Row, recipe: dict | None, off_tag: bool) -> str:
 
 
 def gate_line(recipe: dict, stem: str) -> str:
-    import validate_recipe as V  # noqa: E402
-    errs = V.check_recipe(recipe, V.load_schema(), stem)
+    errs = R.verdict(recipe, stem)
     return "PASS" if not errs else f"FAIL ({len(errs)}): " + "; ".join(errs[:3])
 
 
@@ -229,8 +230,7 @@ def brief(row: Row, recipes: Path = RECIPES, materials: Path = MATERIALS, shared
     mtlx = ", ".join(sorted(p.relative_to(materials).as_posix() for p in materials.rglob(f"{stem}_v*.mtlx"))) or "none"
     own = recipes / f"{row.name}.json"
     recipe = json.loads(own.read_text(encoding="utf-8")) if own.exists() else None
-    import validate_recipe as V  # noqa: E402
-    off = recipe is not None and V.off_tag(recipe)
+    off = recipe is not None and R.off_tag(recipe)
     out = ["row      " + row_line(row), "job      " + job(row, recipe, off),
            f"on disk  recipes: {on_disk} · mtlx: {mtlx}"]
     if recipe is not None:
@@ -262,18 +262,16 @@ _TAG_METRES = {"s0001": "1 mm", "s001": "1 cm", "s01": "10 cm", "s1": "1 m", "s1
 
 
 def rules(shared: Path = SHARED) -> list[str]:
-    """The closed sets a recipe is checked against, read from the validators and the schema, never copied."""
-    import validate_recipe as V  # noqa: E402  (its TAXONOMY is G3's; MAX_OVERLAYS is assemble_mtlx's)
-    import masters as M  # noqa: E402
-    props = json.loads((REPO / "tools" / "converters" / "recipe.schema.json").read_text(encoding="utf-8"))["properties"]
-    tags = props["scale_tag"]["enum"]
+    """The closed sets a recipe is checked against, read from its fields (recipe.py), never copied."""
+    rule = {f.name: f.metadata for f in fields(R.Recipe)}
+    tags = rule["scale_tag"]["enum"]
     names = lambda pat: ", ".join(sorted(f.name for f in shared.glob(pat))) or "none"  # noqa: E731
     return [
         "masters      " + ", ".join(M.MASTERS),
-        "taxonomy     " + " · ".join(f"{d}: {', '.join(sorted(c))}" for d, c in V.TAXONOMY.items()),
+        "taxonomy     " + " · ".join(f"{d}: {', '.join(sorted(c))}" for d, c in R.TAXONOMY.items()),
         "scale tags   " + " · ".join(f"{t} = {_TAG_METRES.get(t, '?')}" for t in tags),
-        f"overlay cap  {V.MAX_OVERLAYS} overlays + 1 mask",
-        "lcd_ports    " + ", ".join(props["lcd_ports"]["items"]["enum"]),
+        f"overlay cap  {R.MAX_OVERLAYS} overlays + 1 mask",
+        "lcd_ports    " + ", ".join(rule["lcd_ports"]["items"]["enum"]),
         "overlays     " + names("overlays/*.png"),
         "masks        " + names("masks/*.png"),
     ]

@@ -37,8 +37,8 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 OUT_DIR = ROOT / "MatterLibrary" / "textures" / "base" / "utility" / "virtual"
 SIZE = 4096                     # D-1: flat colours compress to almost nothing
 
-# The tags and their tile lengths in metres (Identity.md §Scale tags; assemble_mtlx.SCALE_TAG_METRES).
-TILE_M = {"s0001": 0.001, "s001": 0.01, "s01": 0.1, "s1": 1.0, "s10": 10.0, "s100": 100.0}
+# The tags and their tile lengths in metres (Identity.md §Scale tags).
+from recipe import SCALE_TAG_METRES as TILE_M  # noqa: E402
 
 # One colour per length, nine lengths: the s0001 grid's finest line (1 µm) to the s100 tile
 # (D-2). sRGB. The six tile lengths take the most distinct hues, since they are also backgrounds.

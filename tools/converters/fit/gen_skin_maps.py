@@ -62,6 +62,8 @@ REPO = HERE.parents[2]
 sys.path.insert(0, str(REPO / "tools" / "parity" / "scene"))
 sys.path.insert(0, str(HERE))
 import build_character as bc  # noqa: E402  (the pinned-source fetch: URL + sha256)
+sys.path.insert(0, str(HERE.parent))
+import recipe  # noqa: E402
 
 MESH = "MakeHuman_Body_v01"
 N0 = 2048                                  # groups.PART_MESHES[MESH]["map_size"]: the layout's own size
@@ -71,11 +73,10 @@ N0 = 2048                                  # groups.PART_MESHES[MESH]["map_size"
 # written in pixels below means pixels AT 2048 and is scaled by ``F``, so a region keeps its size on
 # the body whatever the picture's size.
 N = int(os.environ.get("MATTER_SKIN_N", N0))
-if N % N0 or (N // N0) & (N // N0 - 1):
+if not recipe.size_ok((N, N), N0):
     raise SystemExit(f"MATTER_SKIN_N={N}: a power-of-two multiple of {N0}")
 F = N // N0
 TONES = ("I", "II", "III", "IV", "V", "VI")
-RECIPES = REPO / "tools" / "converters" / "recipes"
 OUT = REPO / "MatterLibrary" / "textures" / "fit" / "makehuman" / "skin"
 PROVENANCE = REPO / "library" / "provenance" / "sources" / "fit" / "makehuman" / "skin.yaml"
 TAG = "sUKN"
@@ -182,8 +183,8 @@ def regions() -> dict:
 def tone_of(roman: str):
     """The skin's measured tone: its recipe's Physically Based value (never base_color_const)."""
     import numpy as np  # noqa: PLC0415
-    r = json.loads((RECIPES / f"Skin_Fitzpatrick{roman}_Clean_Base_s001_v01.json").read_text())
-    used = [s["used"]["base_color_const"] for s in r["sources"]
+    r = recipe.load(recipe.path(f"Skin_Fitzpatrick{roman}_Clean_Base_s001_v01"))
+    used = [s["used"]["base_color_const"] for s in r.sources
             if s.get("kind") == "physicallybased" and "base_color_const" in s.get("used", {})]
     if len(used) != 1:
         raise SystemExit(f"Skin_Fitzpatrick{roman}: {len(used)} Physically Based base colours in its sources")
@@ -490,9 +491,8 @@ def subject(name: str, fields_dir, argv, pigments_dir=None, out_dir=None) -> int
     lut = gss.Lut()
     reg = regions()
     F = gss.fields(parts=False)
-    rec = RECIPES / f"Skin_{name}_Clean_Base_s001_v01.json"
-    rec = rec if rec.is_file() else RECIPES / f"Skin_Fitzpatrick{sj['recipe']}_Clean_Base_s001_v01.json"
-    F["scatter_scale"][name] = [float(x) for x in json.loads(rec.read_text())["subsurface_radius_scale"].split(",")]
+    rec = recipe.find(f"Skin_{name}_Clean_Base_s001_v01") or recipe.find(f"Skin_Fitzpatrick{sj['recipe']}_Clean_Base_s001_v01")
+    F["scatter_scale"][name] = recipe.rgb(rec.subsurface_radius_scale)
     if sj["hold"] != "face":
         raise SystemExit(f"{name}: hold {sj['hold']!r}: only the face core is held")
     hold = (F["masks"]["face"] > 0.9) & reg["Body"] & F["cover"]   # where the subject's tone is the bar's
