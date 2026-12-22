@@ -101,7 +101,7 @@ def cmd_info(asset_id: str) -> int:
 
 # Phase19 D-9 (the lead, RD-P19-2: "we should STRONGLY avoid fractions"): an article's tile is
 # exactly its scale tag's length. Identity.md §Scale tags; the recipe lane's G9 holds it.
-TAG_METRES = {"s0001": 0.001, "s001": 0.01, "s01": 0.1, "s1": 1.0, "s10": 10.0, "s100": 100.0}
+from recipe import SCALE_TAG_METRES as TAG_METRES  # noqa: E402
 
 
 def size_line(a: dict) -> str:

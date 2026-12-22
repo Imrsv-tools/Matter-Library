@@ -57,6 +57,7 @@ REPO = HERE.parent.parent
 sys.path.insert(0, str(REPO / "tools" / "converters"))
 sys.path.insert(0, str(REPO / "tools" / "parity"))
 import working_tree  # noqa: E402
+import recipe as R  # noqa: E402
 import groups as G  # noqa: E402  (Phase15: the groups and each group's taxonomy)
 from lcd_ports import LCD_MIN_EXCLUSIVE, LCD_PORTS, LCD_RANGES  # noqa: E402
 from project_runtime_catalog import derive_entry, derive_hdri_entry  # noqa: E402
@@ -70,7 +71,6 @@ import job as jobmod  # noqa: E402  (the rig's article reader: the textures an a
 PARITY = REPO / "library" / "parity"
 THUMBS = REPO / "library" / "thumbnails"
 SNAPSHOTS = REPO / "library" / "snapshots"
-RECIPES = REPO / "tools" / "converters" / "recipes"
 PILOT_LOCK = REPO / "library" / "releases" / "matterlib-0.1.0.lock.yaml"
 REPO_SLUG = "Imrsv-tools/Matter-Library"
 TAG_RE = re.compile(r"^matterlib-(\d+\.\d+\.\d+-dev\.\d+)$")
@@ -282,11 +282,11 @@ def _provenance_of(src: Path, pilot: dict) -> dict | None:
     return None
 
 
-def sources(recipe: dict, texture_files: dict[str, Path], pilot: dict) -> list[dict]:
+def sources(recipe: R.Recipe | None, texture_files: dict[str, Path], pilot: dict) -> list[dict]:
     """The recipe's sources (minus its repo-internal provenance path); for a pilot article with
     none, its textures' lockfile provenance, once per source."""
-    if recipe.get("sources"):
-        return [{k: v for k, v in s.items() if k != "provenance"} for s in recipe["sources"]]
+    if recipe and recipe.sources:
+        return [{k: v for k, v in s.items() if k != "provenance"} for s in recipe.sources]
     seen, out = set(), []
     for src in texture_files.values():
         if "shared/overlays" in src.as_posix():
@@ -307,12 +307,12 @@ def sources(recipe: dict, texture_files: dict[str, Path], pilot: dict) -> list[d
     return out
 
 
-def wear_layers(recipe: dict) -> list[dict]:
+def wear_layers(recipe: R.Recipe | None) -> list[dict]:
     out = []
-    for o in recipe.get("overlays", []):
-        layer = {"layer": Path(o["texture"]).stem.split("_")[0], "density_port": o.get("density_port")}
-        if o.get("color_port"):
-            layer["color_port"] = o["color_port"]
+    for o in recipe.overlays if recipe else []:
+        layer = {"layer": Path(o.texture).stem.split("_")[0], "density_port": o.density_port}
+        if o.color_port:
+            layer["color_port"] = o.color_port
         out.append(layer)
     return out
 
@@ -390,8 +390,7 @@ def build(tag: str, out: Path) -> dict:
     materials, assets, stale = [], [], []
     for art in working_tree.articles():
         identity, mtlx = art["identity"], art["mtlx"]
-        recipe_path = RECIPES / f"{identity}.json"
-        recipe = json.loads(recipe_path.read_text(encoding="utf-8")) if recipe_path.is_file() else {}
+        recipe = R.find(identity)
         meta = metadata(mtlx)
         entry = derive_entry({"id": art["id"], "version": art["version"], "status": art["status"],
                               "creator_selectable": art["creator_selectable"]})
@@ -410,8 +409,8 @@ def build(tag: str, out: Path) -> dict:
         if art["group"] == G.CHARACTER:                      # Phase15: Character's own taxonomy
             rec.update(species=art["species"], part=art["part"])
         for key in ("summary", "search_words", "origin"):    # the words (13.2), when written
-            if recipe.get(key):
-                rec[key] = recipe[key]
+            if recipe and getattr(recipe, key):
+                rec[key] = getattr(recipe, key)
         if meta.get("meters_per_tile"):
             rec["meters_per_tile"] = float(meta["meters_per_tile"])
         if wear := wear_layers(recipe):

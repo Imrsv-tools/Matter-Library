@@ -15,12 +15,13 @@ import yaml
 from PIL import Image, ImageDraw, ImageFont
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "tools" / "converters"))
+import recipe  # noqa: E402
 PAR = REPO / "library" / "parity"
 OUT = PAR / "_review"
 OUT.mkdir(exist_ok=True)
 rows = yaml.safe_load((REPO / "library" / "wishlist.yaml").read_text())["rows"]
 CELL = 300
-RECIPES = REPO / "tools" / "converters" / "recipes"
 THUMBS = REPO / "library" / "thumbnails"
 THUMB_VIEWS = ("card", "face", "lips", "eye", "mouth", "head", "hand")   # the first a row has is shown
 WORDS_H = 64      # the band under a row: the words the review confirms (Phase13 13.3)
@@ -37,13 +38,12 @@ except OSError:   # DejaVu is not on every Linux (Fedora ships Noto); Pillow's o
 
 def words(stem):
     """The words a keep confirms (Phase13 13.3): name, summary, search words, origin, from the recipe."""
-    p = RECIPES / f"{stem}.json"
-    rec = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
+    rec = recipe.find(stem)
     name = stem.rsplit("_", 2)[0].replace("_", " ")   # the file name is the name (RD-LBL-1)
-    if not rec.get("summary"):
+    if not (rec and rec.summary):
         return f"{name} — NO WORDS YET: the row owes a summary, search words and origin", None
-    return (f"{name} — {rec['summary']}",
-            f"search: {', '.join(rec.get('search_words', []))}   ·   origin: {', '.join(rec.get('origin', []))}")
+    return (f"{name} — {rec.summary}",
+            f"search: {', '.join(rec.search_words)}   ·   origin: {', '.join(rec.origin)}")
 
 
 def pic(stem, tool, sid, sfx):

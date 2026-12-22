@@ -13,12 +13,12 @@ Exit 0 iff every spec re-assembles byte-stable (and matches disk when --against 
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "converters"))
-from assemble_mtlx import assemble, MaterialSpec  # noqa: E402
+from assemble_mtlx import assemble  # noqa: E402
+import recipe  # noqa: E402
 
 
 def main(argv=None) -> int:
@@ -30,8 +30,7 @@ def main(argv=None) -> int:
 
     all_ok = True
     for spec_path in args.specs:
-        d = json.loads(Path(spec_path).read_text(encoding="utf-8"))
-        spec = MaterialSpec.from_dict(d)
+        spec = recipe.load(spec_path)
         a = assemble(spec)
         b = assemble(spec)
         stable = (a == b)
@@ -39,9 +38,8 @@ def main(argv=None) -> int:
         if args.against and stable:
             # on-disk path derives from id-with-scale convention: <root>/<id>.mtlx where the
             # spec's name is the full stem; the recipe carries its own relative path.
-            rel = d.get("path")
-            if rel:
-                disk = Path(args.against) / rel
+            if spec.path:
+                disk = Path(args.against) / spec.path
                 if disk.exists():
                     matches = (disk.read_text(encoding="utf-8") == a)
                     stable = stable and matches

@@ -33,11 +33,7 @@ Stage C of the A->B->C Authoring Golden Path; conforms to MaterialXTemplate.md.
 from __future__ import annotations
 
 import argparse
-import json
-import re
 import sys
-from dataclasses import MISSING, dataclass, field, fields
-from typing import Optional
 
 import MaterialX as mx
 
@@ -58,8 +54,10 @@ from lcd_ports import DUST_COLOR, LCD_PORTS  # noqa: E402,F401
 
 # What each master takes, requires and forbids, and the Creator ports that SET an OpenPBR input
 # (Phase12; each starts at the spec field of its own name, the article's value, which lives in ONE
-# place: never in `lcd_defaults` too), are masters.py's.
+# place: never in `lcd_defaults` too), are masters.py's. A recipe's fields, and what must hang
+# together before it is assembled, are recipe.py's.
 import masters as M  # noqa: E402
+from recipe import Recipe, layer_size_m, load  # noqa: E402
 
 # Author-tier interface inputs — Lane B ONLY (LCDSchema.md §Author tier): the values
 # OpenPBR has no input for. NOT Creator-adjustable and NOT part of the frozen Creator
@@ -113,179 +111,9 @@ def shine_maps(spec) -> dict:
 
 SCATTER_GAIN = 4.0   # Phase22 RD-P22-18: a white scatter map gives the radius x5 (LCDSchema §Shine maps)
 
-MAX_OVERLAYS = 3   # MasterSet.md: <=3 overlay layers, <=1 maskset (raised from 2, 2026-09-25)
-
-# Scale tag -> metres per UV tile (Identity.md §Scale tags). A SHARED layer (overlay or
-# maskset) is sampled at its own size (Phase04): its tag IS its size, so `sUKN` is refused.
-SCALE_TAG_METRES = {
-    "s0001": 0.001, "s001": 0.01, "s01": 0.1, "s1": 1.0, "s10": 10.0, "s100": 100.0,
-}
-_LAYER_TAG_RE = re.compile(r"_(s\d+|sUKN)\.png$")
-
-
-def layer_size_m(path: str) -> float:
-    """A shared layer's real-world size, read off its filename scale tag (Identity.md)."""
-    m = _LAYER_TAG_RE.search(path)
-    if not m or m.group(1) not in SCALE_TAG_METRES:
-        raise ValueError(
-            f"shared layer {path!r} has no sized scale tag — a layer is sampled at its own "
-            f"size, so its tag must be one of {sorted(SCALE_TAG_METRES)} (not sUKN)")
-    return SCALE_TAG_METRES[m.group(1)]
-
-# Recipe keys that are not spec fields: harness metadata, not material data (Phase03 G1).
-# `status` (Phase07, D-S) is the article's lifecycle state BEFORE a release; it never reaches
-# the .mtlx, which is frozen once released, so promoting an article never changes its file.
-# The words (Phase13 13.2: `label`, `summary`, `search_words`, `origin`) are what a person reads
-# about the article on the library's website (SiteFile.md); like `status`, they never reach the
-# .mtlx, so rewording an article never changes its file.
-RECIPE_METADATA_KEYS = {"_comment", "path", "class", "sources", "status",
-                        "label", "summary", "search_words", "origin"}
-
 # Phase16 (RD-RO-2): every article is CC0-1.0, library-wide, so the licence is a constant written
 # into each file's imrsv_metadata and never a recipe field. The site file's LICENCE agrees.
 LICENCE = "CC0-1.0"
-
-
-@dataclass
-class Overlay:
-    """A tiling packed-data overlay (dust, scratches), gated by an adjustable density port.
-
-    Perturbs normal + roughness. A DEPOSIT overlay (one with a ``color_port``, Phase10) also
-    covers the surface with that port's colour, weighted by its effect; its packed channels
-    never become colour (MasterSet.md §Overlay semantic).
-    """
-    texture: str            # relative path to the packed overlay data texture (RGBA)
-    density_port: str       # which LCD port drives the effect (overlay1_density / overlay2_density / overlay3_density)
-    color_port: Optional[str] = None   # a deposit's colour (overlayN_color, the same N); None = not a deposit
-
-
-@dataclass
-class MaterialSpec:
-    """Everything the assembler needs to emit one Matter material .mtlx."""
-    name: str                                   # qualified Matter identity (= <surfacematerial> name)
-    master: str                                 # master identity token (MasterSet.md)
-    domain: str
-    klass: str                                  # taxonomy class (``class`` is a Python keyword)
-    scale_tag: str = "s01"
-    meters_per_tile: float = 0.1
-    # texture maps (relative paths; omit -> use the constant fallback value below)
-    base_color_tex: Optional[str] = None
-    roughness_tex: Optional[str] = None
-    normal_tex: Optional[str] = None
-    metalness_tex: Optional[str] = None
-    # constant fallbacks (used when the matching *_tex is absent)
-    base_color_const: str = "0.8, 0.8, 0.8"
-    roughness_const: float = 0.5
-    metalness_const: float = 0.0
-    specular_ior: float = 1.5
-    transmission: float = 0.0                   # >0 for TranslucentThin/Thick
-    emission_color: Optional[str] = None        # set -> emissive contribution
-    emission_luminance: float = 0.0
-
-    # --- Author tier, Lane A: real OpenPBR inputs, authored on the shader node ---
-    opacity_tex: Optional[str] = None             # -> geometry_opacity (what Masked thresholds)
-    transmission_color: Optional[str] = None      # color3 — absorption colour (Beer-Lambert)
-    transmission_depth: Optional[float] = None    # float — absorption depth; Thick's defining property
-    thin_walled: Optional[bool] = None            # THE OpenPBR thin-vs-thick discriminator; None = don't author
-    subsurface_weight: float = 0.0                # >0 -> authored
-    subsurface_color: Optional[str] = None        # color3
-    subsurface_radius: Optional[float] = None     # float — the length scale
-    subsurface_radius_scale: Optional[str] = None  # color3 — per-channel MFP multiplier
-    subsurface_scatter_anisotropy: Optional[float] = None  # -1..1; >0 = forward (skin, Phase07)
-    # coat and fuzz (Phase07 7.3): OpenPBR layers any master may carry (MasterSet: sheen and
-    # clearcoat are Opaque params). Each is authored only when set, so an article that sets
-    # none of them assembles byte-identically to before (the determinism lane).
-    coat_weight: Optional[float] = None
-    coat_color: Optional[str] = None              # color3 — the coat's tint of what lies under it
-    coat_roughness: Optional[float] = None
-    coat_ior: Optional[float] = None
-    fuzz_weight: Optional[float] = None
-    fuzz_color: Optional[str] = None              # color3
-    fuzz_roughness: Optional[float] = None
-    specular_roughness_anisotropy: Optional[float] = None  # 0..1 along the UV tangent (7.6, C3)
-    # Phase09 9.1: OpenPBR's specular weight, authored only when set. Card hair is MATTE (the
-    # lead at click 1: the shine "gives away these are flat sheets"), so Hair_Natural sets 0.
-    specular_weight: Optional[float] = None
-
-    # --- Author tier, Lane B: no OpenPBR input exists -> named interface inputs ---
-    opacity_cutoff: Optional[float] = None        # Masked; thresholds the geometry_opacity source
-    cutout_map: bool = False                      # Masked; declares the mesh-supplied cut-out input
-    base_color_map: bool = False                  # declares the mesh-supplied picture (Phase09)
-    # Phase18 (RD-P18-9): a fitted Character article's OWN picture, drawn for the part mesh it
-    # `fits`: the input's value in the article (relative path). A binding may still supply its own.
-    base_color_map_tex: Optional[str] = None
-    # Phase22 22.1: a fitted article's own roughness map (relative path), drawn for `fits`; it
-    # declares the roughness_map input with that value (LCDSchema §Shine maps)
-    roughness_map_tex: Optional[str] = None
-    # Phase22 22.2: its normal and cavity maps, the same way (normal_map, cavity_map)
-    normal_map_tex: Optional[str] = None
-    cavity_map_tex: Optional[str] = None
-    # Phase22 22.3: its scatter map, the same way (scatter_map)
-    scatter_map_tex: Optional[str] = None
-    # Phase33 (Issue #9): declares all four shine inputs; one with no file of its own is empty, and
-    # the binding supplies it, as base_color_map is (an empty one is its neutral value)
-    shine_maps: bool = False
-    # Phase26 26.1 (RD-P26-3): declares the makeup inputs (makeup_color_map, makeup_finish_map,
-    # makeup_amount), empty in the article; the binding supplies the merge's pictures
-    makeup: bool = False
-    layer_blend_balance: Optional[float] = None   # TwoLayer
-    layer_blend_contrast: Optional[float] = None  # TwoLayer
-    layer2_base_color_tex: Optional[str] = None
-    layer2_roughness_tex: Optional[str] = None
-    layer2_metalness_tex: Optional[str] = None
-    layer2_normal_tex: Optional[str] = None
-    layer2_base_color: Optional[str] = None       # color3 const (used when no layer2_base_color_tex)
-    layer2_roughness: Optional[float] = None      # const (used when no layer2_roughness_tex)
-    layer2_metalness: Optional[float] = None      # const (used when no layer2_metalness_tex)
-
-    # layering
-    overlays: list = field(default_factory=list)  # list[Overlay], <= 3
-    maskset_tex: Optional[str] = None             # <=1 maskset (R = layer-2 coverage, G/B = overlay gates)
-    # which LCD ports to expose as interface inputs (subset of LCD_PORTS keys, in order)
-    lcd_ports: list = field(default_factory=list)
-    # per-material authored starting values for exposed LCD ports (else the schema default)
-    lcd_defaults: dict = field(default_factory=dict)
-    include_metadata: bool = True
-    # Phase15 (RD-P15-3): the article's group and, for Character, its own taxonomy. Written into
-    # imrsv_metadata only when declared: no group means Matter, so no Matter file changes.
-    group: Optional[str] = None
-    species: Optional[str] = None
-    part: Optional[str] = None
-    # Phase16 (RD-P16-6, RD-P16-11): who brought the article into the library, as a handle. The
-    # recipe gate requires it; the library's own articles say "MatterBot".
-    contributor: Optional[str] = None
-    # Phase18 (RD-P18-2): the part mesh a fitted article's picture is drawn for
-    # (tools/converters/groups.py PART_MESHES), written into imrsv_metadata when declared
-    fits: Optional[str] = None
-
-    @staticmethod
-    def from_dict(d: dict) -> "MaterialSpec":
-        # G1 (Phase03): an unknown key is an ERROR, never silently dropped. A misspelled key
-        # (`roughnes_const`) used to vanish and leave the default in its place. The metadata
-        # keys a recipe may carry are named; everything else must be a spec field.
-        fields = {f.name for f in MaterialSpec.__dataclass_fields__.values()}
-        unknown = sorted(set(d) - (fields - {"klass"}) - RECIPE_METADATA_KEYS)
-        if unknown:
-            raise ValueError(f"unknown recipe key(s) {unknown} (tools/converters/recipe.schema.json)")
-        kwargs = {k: v for k, v in d.items()
-                  if k in fields and k not in ("overlays", "klass")}
-        if "class" in d:
-            kwargs["klass"] = d["class"]
-        kwargs["overlays"] = [Overlay(**o) for o in d.get("overlays", [])]
-        return MaterialSpec(**kwargs)
-
-    def authored(self) -> dict:
-        """The fields this spec sets (field -> value): every one that differs from its default."""
-        return {f.name: getattr(self, f.name) for f in fields(self)
-                if getattr(self, f.name) != (f.default if f.default_factory is MISSING else f.default_factory())}
-
-    def has_layer2(self) -> bool:
-        """True when the spec authors a second layer (any channel, texture or const)."""
-        return any(v is not None for v in (
-            self.layer2_base_color_tex, self.layer2_roughness_tex,
-            self.layer2_metalness_tex, self.layer2_normal_tex,
-            self.layer2_base_color, self.layer2_roughness, self.layer2_metalness,
-        ))
 
 
 def _mx_bool(b: bool) -> str:
@@ -313,79 +141,11 @@ def _add_input(elem, name, typ, value=None, nodename=None, interfacename=None,
     return inp
 
 
-def _check_spec(spec: MaterialSpec) -> None:
-    """Structural guards — an incoherent spec fails here, not silently at render time."""
-    errs = M.errors(spec.master, spec.authored())
+def assemble(spec: Recipe) -> str:
+    """Build the material document and return its serialized XML string."""
+    errs = spec.errors()
     if errs:
         raise ValueError("; ".join(errs))
-    for port in spec.lcd_ports:
-        if port not in LCD_PORTS:
-            raise ValueError(f"unknown LCD port (not in frozen vocabulary): {port!r}")
-    if len(spec.overlays) > MAX_OVERLAYS:
-        raise ValueError(f"at most {MAX_OVERLAYS} overlays (MasterSet.md); got {len(spec.overlays)}")
-    for ov in spec.overlays:
-        if ov.density_port not in spec.lcd_ports:
-            raise ValueError(
-                f"overlay density port {ov.density_port!r} is not exposed in lcd_ports — "
-                "the overlay would have no control and no effect")
-        if ov.color_port is not None:
-            slot = ov.density_port.removesuffix("_density")
-            if ov.color_port != f"{slot}_color":
-                raise ValueError(f"a deposit's colour port is its own slot's: {slot}_color, "
-                                 f"not {ov.color_port!r}")
-            if ov.color_port not in spec.lcd_ports:
-                raise ValueError(f"deposit colour port {ov.color_port!r} is not exposed in "
-                                 "lcd_ports — the Creator could not change it (RD-P10-1)")
-    for port in spec.lcd_ports:
-        if port.endswith("_color") and port.startswith("overlay") and not any(
-                ov.color_port == port for ov in spec.overlays):
-            raise ValueError(f"{port!r} is exposed but no overlay is a deposit with that "
-                             "colour port: a dead port")
-    for port in spec.lcd_ports:
-        if port in M.SET_PORTS and port in spec.lcd_defaults:
-            raise ValueError(f"{port!r} starts at the article's own {port}; do not repeat it in "
-                             "lcd_defaults (one place holds the value)")
-    if spec.has_layer2() and not spec.maskset_tex:
-        raise ValueError(
-            "a layer-2 set requires a maskset: maskset.R IS the layer-2 coverage (MasterSet.md). "
-            "Without it there is nothing to say WHERE layer 2 sits.")
-    if spec.maskset_tex and "maskset_blend" not in spec.lcd_ports:
-        raise ValueError(
-            "a maskset requires the 'maskset_blend' LCD port — it is the master strength of the "
-            "maskset's whole effect (MasterSet.md); without it the maskset is inert.")
-    if spec.opacity_cutoff is not None and not (spec.opacity_tex or spec.cutout_map):
-        raise ValueError(
-            "opacity_cutoff needs an opacity source to threshold — a cutoff with nothing to "
-            "threshold makes no holes.")
-    if spec.cutout_map and spec.opacity_tex:
-        raise ValueError("an article has ONE opacity source: its own opacity_tex (a pattern "
-                         "of the substance, like lace) or the mesh's cutout_map, not both")
-    if spec.base_color_map_tex and not spec.base_color_map:
-        raise ValueError("base_color_map_tex is the article's own picture for its base_color_map "
-                         "input: declare base_color_map too")
-    if bool(spec.base_color_map_tex) != bool(spec.fits):
-        raise ValueError("a fitted picture and `fits` come together: the picture is drawn for the "
-                         "part mesh `fits` names (Phase18, RD-P18-2)")
-    if any(shine_maps(spec).values()) and not spec.fits:
-        raise ValueError("a shine map is drawn for a part mesh: declare `fits` (Phase22, RD-P22-3)")
-    if spec.makeup:
-        # Phase26 (RD-P26-2): the makeup mixes over the skin's base, and the scatter colour follows
-        # that mixed base; so the article's scatter must follow its base (connected, not its own)
-        if not (spec.base_color_map and spec.subsurface_weight > 0 and spec.subsurface_color is None):
-            raise ValueError("makeup goes on a skin whose scatter follows its base: base_color_map, "
-                             "subsurface_weight > 0 and no subsurface_color of its own (RD-P26-2)")
-    layers = [o.texture for o in spec.overlays] + ([spec.maskset_tex] if spec.maskset_tex else [])
-    if layers and not spec.meters_per_tile > 0:
-        raise ValueError(
-            "an article carrying layers needs meters_per_tile > 0: each layer is sampled at "
-            "its own size RELATIVE to the article's tile (Phase04)")
-    for path in layers:
-        layer_size_m(path)   # raises on an unsized (sUKN / untagged) layer
-
-
-def assemble(spec: MaterialSpec) -> str:
-    """Build the material document and return its serialized XML string."""
-    _check_spec(spec)
     has_layer2 = spec.has_layer2()
 
     doc = mx.createDocument()
@@ -1087,9 +847,7 @@ def main(argv=None) -> int:
     ap.add_argument("-o", "--out", help="output .mtlx path (default: stdout)")
     args = ap.parse_args(argv)
 
-    with open(args.spec, "r", encoding="utf-8") as fh:
-        spec = MaterialSpec.from_dict(json.load(fh))
-    xml = assemble(spec)
+    xml = assemble(load(args.spec))
 
     if args.out:
         with open(args.out, "w", encoding="utf-8") as fh:

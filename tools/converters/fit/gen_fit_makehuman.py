@@ -47,6 +47,8 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 sys.path.insert(0, str(REPO / "tools" / "parity" / "scene"))
 import build_character  # noqa: E402  (the pinned-source fetch: URL + sha256)
+sys.path.insert(0, str(HERE.parent))
+import recipe  # noqa: E402
 
 PACK = build_character.PACK
 FIT = REPO / "MatterLibrary" / "textures" / "fit" / "makehuman"
@@ -183,7 +185,6 @@ def write_eyes() -> list[tuple[str, dict]]:
 
 TEETH_MESH = "MakeHuman_Teeth_v01"
 BLEED = 16                      # pixels of colour past each island's edge (the kit's README asks it)
-RECIPES = REPO / "tools" / "converters" / "recipes"
 # Each part of the teeth mesh, and the article whose measured colour its region's average is held
 # to (the skin-map rule, F-SKM-20/F-SKM-25: the picture varies, its average stays the measurement).
 TEETH_TARGETS = {"Teeth": "Enamel_Natural_Clean_Base_s001_v01", "Gums": "Gum_Natural_Clean_Base_s001_v01"}
@@ -238,7 +239,6 @@ def write_teeth() -> list[tuple[str, dict]]:
     (Enamel_Natural, Gum_Natural), then bled past the islands. It is the picture a FITTED article
     carries (RD-P18-9: ``Teeth_Natural``'s own ``base_color_map``), not one supplied at binding.
     The source's baked shadow between the teeth is kept (it is the source's)."""
-    import json  # noqa: PLC0415
     member = "teeth/teeth_base/teeth.png"
     im = Image.open(io.BytesIO(build_character.source(PACK, member))).convert("RGB")
     n = im.size[0]
@@ -247,8 +247,7 @@ def write_teeth() -> list[tuple[str, dict]]:
     covered = masks["Teeth"] | masks["Gums"]
     stats = {"member": member}
     for part, art in TEETH_TARGETS.items():
-        want = np.array([float(c) for c in json.loads((RECIPES / f"{art}.json").read_text())
-                         ["base_color_const"].split(",")])
+        want = np.array(recipe.rgb(recipe.load(recipe.path(art)).base_color_const))
         region = masks[part]
         mean = lin[region].mean(axis=0)
         lin[region] = lin[region] * (want / mean)

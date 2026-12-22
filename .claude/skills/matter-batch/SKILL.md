@@ -51,7 +51,7 @@ Run `/matter-generate` §1–5 with **the row as the brief**: its name, slot, ma
   - **Biological is not Matter** (RD-P13-2): its words name the body part it is for; never use it as an example.
 - **A scan with no physical size** (`import_ambientcg.py` prints `meters_per_tile 0`; common for stone): set `meters_per_tile` by judgement from the feature size (grain, bands), record it as a `judgement` source, and say so on the summary.
 - **A planned name that differs from the row's** (the skill's §1 re-plans it): `wishlist.py mark <old> queued --name <new>` before you continue. **A different way of making it** (no scan names the matter, so L3 becomes L2): `--lane L2`, and say why on the summary.
-- **The gate:** `uv run tools/validators/validate_recipe.py <recipe>` per row; the full `run_all.py` once before the batch's last commit (§6).
+- **The gate:** `uv run tools/converters/recipe.py <recipe>` per row; the full `run_all.py` once before the batch's last commit (§6).
 
 A **`rejudge`** row skips this step: the article on disk is the subject.
 

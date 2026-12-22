@@ -30,7 +30,6 @@ import bpy, os, sys, json
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))  # this repo
 CATALOG = os.path.join(REPO, "library/releases/matterlib-0.1.0.catalog.json")
-RECIPES = os.path.join(REPO, "tools/converters/recipes")
 IDENTITY_PROP = "imrsv_matter_identity"
 LCD_TRAVEL_PORTS = {"base_color_tint", "overlay1_density", "overlay2_density", "overlay3_density",
                     "maskset_blend", "roughness_bias",
@@ -50,25 +49,8 @@ def load_catalog():
         return json.load(f)
 
 
-def travel_ports_for(identity):
-    """The article's LCD travel-port subset, from its recipe's lcd_ports."""
-    rp = os.path.join(RECIPES, identity + ".json")
-    if not os.path.isfile(rp):
-        return set()
-    with open(rp) as f:
-        return set(json.load(f).get("lcd_ports", [])) & LCD_TRAVEL_PORTS
-
-
-def master_for(identity):
-    """The article's master, from its recipe (the assembler's default is Opaque)."""
-    rp = os.path.join(RECIPES, identity + ".json")
-    if not os.path.isfile(rp):
-        return None
-    with open(rp) as f:
-        return json.load(f).get("master", "Opaque")
-
-
 sys.path.insert(0, os.path.join(REPO, "tools/converters"))
+import recipe  # noqa: E402
 import working_tree  # noqa: E402
 import masters  # noqa: E402  (the master set's rules: which masters draw both sides of a face)
 
@@ -113,7 +95,8 @@ for m in selectable:
           "tags %s" % sorted(tags))
     check(m["group"] in tags, "%s: tagged with its group (%s)" % (identity, m["group"]),
           "tags %s" % sorted(tags))
-    master = master_for(identity)
+    rec = recipe.find(identity)
+    master = rec.master if rec else None
     one_sided = master not in masters.MASTERS or not masters.MASTERS[master].two_sided
     check(master is not None and mat.use_backface_culling == one_sided,
           "%s: Backface Culling %s (%s draws %s)"
@@ -131,10 +114,10 @@ for m in selectable:
     if ng:
         socks = {it.name for it in ng[0].node_tree.interface.items_tree
                  if getattr(it, "in_out", "") == "INPUT"}
-        want = travel_ports_for(identity)
+        want = set(rec.lcd_ports) & LCD_TRAVEL_PORTS if rec else set()
         # a reference article may have no sliders at all (GreyCard: exposed=[]), so what is
         # checked is that the recipe exists and every port it declares is exposed
-        check(os.path.isfile(os.path.join(RECIPES, identity + ".json")),
+        check(rec is not None,
               "%s: recipe present (its LCD travel ports: %s)" % (identity, sorted(want) or "none"))
         check(want <= socks, "%s: proxy exposes the article's LCD travel ports" % identity,
               "missing %s" % (want - socks))
