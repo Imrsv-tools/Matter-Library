@@ -61,3 +61,9 @@ LCD_RANGES = {
     "emission_luminance": (0.0, None),
 }
 LCD_MIN_EXCLUSIVE = {"uv_scale"}
+
+# The ports that travel Blender -> USD as material inputs: every port but the UV placement, which
+# travels as geometry and is Studio-side (S3). The Blender loader exposes them, the exporter carries
+# their edits and checks their ranges, the asset-library check asks for them.
+TRAVEL_PORTS = tuple(p for p in LCD_PORTS if not p.startswith("uv_"))
+COLOR_PORTS = frozenset(p for p, (kind, *_) in LCD_PORTS.items() if kind == "color3")

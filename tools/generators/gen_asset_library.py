@@ -6,7 +6,7 @@ Since Phase05 step 5.5 (2026-09-27) each article is built on the FAITHFUL Blende
 (`blender/masters/load_article.py`: the article's `.mtlx` in, a `MatterLCD_<id>` group on
 `ML_<Master>` out), the ones the parity rig measures against USDLiveView's renderer. Until then
 it was `matter_proxy.build_matter_proxy`, a "recognizable, not faithful" look-alike (E11); that
-file is kept, retired. For each Creator-selectable catalog article
+file is gone (git history keeps it). For each Creator-selectable catalog article
 (honors the durable `creator_selectable` field, RD-5 — IMRSV_MissingMaterial excluded):
 
   * builds the proxy material with the durable `imrsv_matter_identity` carrier (survives

@@ -39,7 +39,7 @@ from pathlib import Path
 
 import groups as G
 import masters as M
-from lcd_ports import LCD_PORTS
+from lcd_ports import COLOR_PORTS, LCD_PORTS
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -381,7 +381,7 @@ def _record_errors(d: dict) -> list:
             for i, s in enumerate(d.get("sources", [])) if s.get("kind") not in SOURCE_KINDS]
     for k, v in d.get("lcd_defaults", {}).items():
         errs += ([f"G1 recipe.lcd_defaults: unknown key {k!r}"] if k not in LCD_PORTS else
-                 _value_errors(v, "str", {"pattern": RGB} if LCD_PORTS[k][0] == "color3" else {}, f"recipe.lcd_defaults.{k}"))
+                 _value_errors(v, "str", {"pattern": RGB} if k in COLOR_PORTS else {}, f"recipe.lcd_defaults.{k}"))
     return errs
 
 

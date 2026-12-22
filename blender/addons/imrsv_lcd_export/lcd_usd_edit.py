@@ -53,18 +53,9 @@ authors its reference + assetInfo inside that block); Matter identity names are
 `[A-Za-z0-9_]` so the `_NNN` duplicate-suffix strip never truncates a real name (they end
 `_v01`/`_s01`, never a bare `_NNN`).
 
-Contract (LCDSchema.md, Phase 53 D3 — the travel scalars (6 since 2026-09-25); UV placement is Studio-side, S3):
-
-    base_color_tint    color3   range [0,1]^3        -> color3f inputs:base_color_tint
-    overlay1_density    float   range [0,1]          -> float   inputs:overlay1_density
-    overlay2_density    float   range [0,1]          -> float   inputs:overlay2_density
-    overlay3_density    float   range [0,1]          -> float   inputs:overlay3_density   (added 2026-09-25)
-    maskset_blend       float   range [0,1]          -> float   inputs:maskset_blend
-    roughness_bias      float   range [-0.5,+0.5]    -> float   inputs:roughness_bias
-    overlayN_color      color3  range [0,1]^3        -> color3f inputs:overlayN_color   (N = 1..3, added 2026-10-01)
-    transmission_color  color3  range [0,1]^3        -> color3f inputs:transmission_color   (added 2026-10-05)
-    emission_color      color3  range [0,1]^3        -> color3f inputs:emission_color       (added 2026-10-05)
-    emission_luminance   float  range [0, no max)    -> float   inputs:emission_luminance   (added 2026-10-05)
+Contract: the travel ports, their types and ranges are `TRAVEL_PORTS`, `LCD_PORTS` and `LCD_RANGES`
+in tools/converters/lcd_ports.py (LCDSchema.md); a color3 port becomes `color3f inputs:<port>`, a
+float port `float inputs:<port>`. UV placement is Studio-side (S3) and does not travel.
 
 Rules (Phase 60 §11):
   * REJECT — an out-of-range or malformed LCD value fails the whole export (never clamped).
@@ -79,24 +70,10 @@ import os
 import re
 import sys
 import tempfile
+from pathlib import Path
 
-# port -> (kind, low, high). kind: "color3" -> color3f; "float" -> float.
-LCD_PORTS = {
-    "base_color_tint": ("color3", 0.0, 1.0),
-    "overlay1_density": ("float", 0.0, 1.0),
-    "overlay2_density": ("float", 0.0, 1.0),
-    "overlay3_density": ("float", 0.0, 1.0),
-    "maskset_blend": ("float", 0.0, 1.0),
-    "roughness_bias": ("float", -0.5, 0.5),
-    "overlay1_color": ("color3", 0.0, 1.0),     # a deposit's colour (added 2026-10-01, Phase10)
-    "overlay2_color": ("color3", 0.0, 1.0),
-    "overlay3_color": ("color3", 0.0, 1.0),
-    "transmission_color": ("color3", 0.0, 1.0),  # the see-through colour (added 2026-10-05, Phase12)
-    "emission_color": ("color3", 0.0, 1.0),      # the colour a light emits (Phase12 12.4)
-    # how bright it glows: OpenPBR's radiance, from 0 with NO maximum (a light is as bright as
-    # the Creator makes it), so only a negative value is out of range
-    "emission_luminance": ("float", 0.0, float("inf")),
-}
+sys.path.append(str(Path(__file__).resolve().parents[3] / "tools" / "converters"))
+from lcd_ports import LCD_PORTS, LCD_RANGES, TRAVEL_PORTS  # noqa: E402
 
 USERPROP_PREFIX = "userProperties:"
 _DEF_KEYWORDS = ("def ", "over ", "class ")
@@ -206,7 +183,9 @@ def _parse_floats(raw):
 
 def _validate(port, raw):
     """Return (kind, [floats]) for a known LCD port; raise LcdRejected on malformed/out-of-range."""
-    kind, low, high = LCD_PORTS[port]
+    kind = LCD_PORTS[port][0]
+    low, high = LCD_RANGES[port]
+    high = float("inf") if high is None else high   # emission_luminance: no maximum
     try:
         vals = _parse_floats(raw)
     except (TypeError, ValueError):
@@ -299,7 +278,7 @@ def _maybe_rewrite_userprop_line(line):
     if not name.startswith(USERPROP_PREFIX):
         return None
     port = name[len(USERPROP_PREFIX):]
-    if port not in LCD_PORTS:
+    if port not in TRAVEL_PORTS:
         return None  # unknown userProperty (e.g. blender:data_name) — handled elsewhere
     kind, vals = _validate(port, rhs)
     indent = body[: len(body) - len(body.lstrip())]

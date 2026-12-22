@@ -450,7 +450,7 @@ def test_semantic_equivalence():
 
     # the bridge is gone
     up = [a.GetName() for a in copper.GetAttributes()
-          if a.GetName().startswith("userProperties:") and a.GetName().split(":")[-1] in L.LCD_PORTS]
+          if a.GetName().startswith("userProperties:") and a.GetName().split(":")[-1] in L.TRAVEL_PORTS]
     check(up == [], "no LCD userProperties remain on the Material after transform")
     idp = [a.GetName() for a in copper.GetAttributes() if a.GetName() == L.IDENTITY_USERPROP]
     check(idp == [], "no imrsv_matter_identity carrier remains on the Material after transform (§1)")
