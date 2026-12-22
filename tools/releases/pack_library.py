@@ -3,9 +3,9 @@
 
     pack_library.py [--into DIR]        prints the Library file's path last
 
-The release is served as ``serve_to_stage.py --compressed`` serves it (``serve_release`` with
-``pack``: only what the checkout holds, every PNG with its .dds), into a fresh
-``library/staging/pack/matterlib-dev/`` (git-ignored) rather than into a Stage runtime, and packed as
+The release is made as a self-contained release folder (``release_folder.self_contained``: real
+files, only what the checkout holds, every PNG with its .dds), afresh in
+``library/staging/pack/matterlib-dev/`` (git-ignored), and packed as
 ``DIR/MatterLibrary-<id>.txz`` beside its ``.sha256`` (default DIR: ``library/staging/pack/``). The
 release workflow (``.github/workflows/release.yml``) uploads what this packs; a Studio Build on a
 machine without the bucket packs it here itself.
@@ -17,7 +17,6 @@ pinned texture encoder is required: without it the textures would go in without 
 from __future__ import annotations
 
 import argparse
-import shutil
 import subprocess
 import sys
 import tarfile
@@ -26,6 +25,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import serve_to_stage as S  # noqa: E402
+import release_folder as RF  # noqa: E402
 import atomic_write as AW  # noqa: E402
 import compress_textures as CT  # noqa: E402  (on the path serve_to_stage puts it on)
 
@@ -74,19 +74,17 @@ def pack(release: Path, rid: str, into: Path) -> Path:
 
 
 def _add_folder(tar: tarfile.TarFile, folder: Path, name: str, renamed: dict[Path, str]) -> None:
-    """folder as `name`/ and all under it, links followed; a file in `renamed` goes in under its new name."""
+    """folder as `name`/ and all under it; a file in `renamed` goes in under its new name."""
     tar.addfile(_entry(name, tarfile.DIRTYPE, 0o755))
     for child in sorted(folder.iterdir(), key=lambda path: path.name):
         child_name = f"{name}/{renamed.get(child, child.name)}"
         if child.is_dir():
-            _add_folder(tar, child.resolve(), child_name, renamed)
-        elif child.is_file():
+            _add_folder(tar, child, child_name, renamed)
+        else:
             entry = _entry(child_name, tarfile.REGTYPE, 0o644)
             entry.size = child.stat().st_size
             with child.open("rb") as content:
                 tar.addfile(entry, content)
-        else:
-            raise SystemExit(f"{child} is a link to nothing: a release is made of real files")
 
 
 def _entry(name: str, kind: bytes, mode: int) -> tarfile.TarInfo:
@@ -106,9 +104,7 @@ def main(argv=None) -> int:
         raise SystemExit("the pinned texture encoder is missing (see compress_textures.py): a Library file carries "
                         "each texture's .dds")
     release = PACKED / S.DEV
-    if release.exists():
-        shutil.rmtree(release)     # fresh: nothing an earlier pack served (another snapshot's pictures) is kept
-    S.serve_release(release, compressed=True, pack=True)
+    RF.self_contained(release)
     file = pack(release, rid, args.into.resolve())
     print(file)
     return 0

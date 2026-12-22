@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Units for serve_to_stage.py --compressed: the dev .dds are built aside and served beside their
-PNGs through a folder of links, the checkout is never written, and the plain link comes back.
+"""Units for the dev install (release_folder.py, serve_to_stage.py --compressed): the dev .dds are
+built aside and served beside their PNGs through a folder of links, the checkout is never written,
+and the plain link comes back; a self-contained release stops on a PNG without its .dds.
 
     uv run tools/releases/test_serve_compressed.py        exit 0 = PASS
 
@@ -15,7 +16,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import serve_to_stage as S  # noqa: E402
-import compress_textures as CT  # noqa: E402  (on the path serve_to_stage puts it on)
+import release_folder as RF  # noqa: E402
 
 fails = []
 
@@ -86,10 +87,10 @@ with tempfile.TemporaryDirectory() as tmp:
     ent = S.local_entries(loc)
     check([e["payload_path"] for e in ent] == [f"materials/{name}"], "a local article becomes a catalog entry")
     check(S.local_entries(tmp / "none") == [], "a machine with no local folder serves none")
-    S.farm_textures(ldev, S.SOURCE / "materials", loc, [], loc / "materials", name="materials")
+    RF.farm_textures(ldev, S.SOURCE / "materials", loc, [], loc / "materials", name="materials")
     check((ldev / "materials" / name).is_file() and (ldev / "materials" / name).parent.joinpath(
         "Skin_FitzpatrickII_Clean_Base_s001_v01.mtlx").is_file(), "it is served beside the library's")
-    S.serve_textures(ldev, True, src, tmp / "lstaging", enc, local=loc / "textures")
+    RF.serve_textures(ldev, True, src, tmp / "lstaging", enc, local=loc / "textures")
     check((ldev / "textures/fit/x_basecolor.dds").is_file() and (ldev / "textures/base/Wood/Oak_basecolor.dds").is_file(),
           "its picture is compressed and served with the library's")
     local_ids = {e["id"] for e in S.local_entries()}
@@ -99,10 +100,10 @@ with tempfile.TemporaryDirectory() as tmp:
     enc.calls.clear()
 
     print("== first compressed serve ==")
-    line = S.serve_textures(dev, True, src, staging, enc)
+    line = RF.serve_textures(dev, True, src, staging, enc)
     out = dev / "textures"
     check(out.is_dir() and not out.is_symlink(), "textures is a real folder")
-    check(S.is_link_farm(out), "it holds only links")
+    check(RF.is_link_farm(out), "it holds only links")
     check(listing(out) == ["base/Wood/Oak_basecolor.dds", "base/Wood/Oak_basecolor.png",
                            "base/Wood/Oak_normal.dds", "base/Wood/Oak_normal.png",
                            "base/Wood/notes.txt", "shared/unnamed.png"],
@@ -119,11 +120,11 @@ with tempfile.TemporaryDirectory() as tmp:
     enc.calls.clear()
     tree(src, {"base/Wood/Oak_normal.png": "a regenerated picture"})
     (src / "base/Wood/Oak_basecolor.png").unlink()           # a dropped picture
-    S.serve_textures(dev, True, src, staging, enc)
+    RF.serve_textures(dev, True, src, staging, enc)
     check(enc.calls == ["Oak_normal.png"], f"only the changed PNG is encoded: {enc.calls}")
     enc.calls.clear()
     tree(src, {"base/Wood/Oak_normal.png": "png"})
-    S.serve_textures(dev, True, src, staging, enc)
+    RF.serve_textures(dev, True, src, staging, enc)
     check(enc.calls == [] and (staging / "base/Wood/Oak_normal.dds").read_text() == "dds of Oak_normal.png",
           "a picture put back is staged from the encode cache, not encoded again")
     check(not (staging / "base/Wood/Oak_basecolor.dds").exists(), "a .dds whose PNG is gone is removed from staging")
@@ -133,23 +134,23 @@ with tempfile.TemporaryDirectory() as tmp:
 
     print("== no encoder: warn, serve the plain link ==")
     enc.up = False
-    S.serve_textures(dev, True, src, staging, enc)
+    RF.serve_textures(dev, True, src, staging, enc)
     enc.up = True
     check(out.is_symlink() and out.resolve() == src.resolve(), "the farm is replaced by the plain link")
     check(listing(src) == ["base/Wood/Oak_normal.png", "base/Wood/notes.txt", "shared/unnamed.png"],
           "the checkout survives the farm's removal")
 
     print("== back to compressed, then plain again ==")
-    S.serve_textures(dev, True, src, staging, enc)
-    check(S.is_link_farm(out), "a link is replaced by a farm")
-    S.serve_textures(dev, False, src, staging, enc)
+    RF.serve_textures(dev, True, src, staging, enc)
+    check(RF.is_link_farm(out), "a link is replaced by a farm")
+    RF.serve_textures(dev, False, src, staging, enc)
     check(out.is_symlink(), "without --compressed the plain link comes back")
 
     print("== a real folder is never removed ==")
     out.unlink()
     tree(out, {"real.txt": "authored"})
     try:
-        S.serve_textures(dev, True, src, staging, enc)
+        RF.serve_textures(dev, True, src, staging, enc)
         refused = False
     except SystemExit:
         refused = True
@@ -164,19 +165,19 @@ with tempfile.TemporaryDirectory() as tmp:
     tree(src, {"a/Good_basecolor.png": "png", "a/Badcheck_normal.png": "bad"})
     (src / "a/Malformed_roughness.png").write_text("not a PNG")
     dev.mkdir()
-    line = S.serve_textures(dev, True, src, staging, enc)
+    line = RF.serve_textures(dev, True, src, staging, enc)
     check(listing(staging) == ["a/Good_basecolor.dds"], f"only the good .dds is staged: {listing(staging)}")
     check(not (dev / "textures/a/Badcheck_normal.dds").exists() and not (dev / "textures/a/Malformed_roughness.dds").exists(),
           "neither failed texture is served a .dds")
     check("1 .dds served" in line and "2 without" in line, f"the serve counts both misses: {line!r}")
     enc.calls.clear()
-    S.serve_textures(dev, True, src, staging, enc)
+    RF.serve_textures(dev, True, src, staging, enc)
     check(enc.calls == ["Badcheck_normal.png"], f"the next serve retries the failed encode instead of keeping it: {enc.calls}")
     try:
-        S.serve_textures(dev, True, src, staging, enc, complete=True)
-        check(False, "a complete serve (a pack's) stops on a PNG without its .dds")
+        RF.stage_complete(RF.CT.tree_sources(src), tmp / "self-contained", enc)
+        check(False, "a self-contained release (a pack's) stops on a PNG without its .dds")
     except SystemExit:
-        check(True, "a complete serve (a pack's) stops on a PNG without its .dds")
+        check(True, "a self-contained release (a pack's) stops on a PNG without its .dds")
 
 print("== an HDRI's cube sibling is served beside its .hdr (#424) ==")
 
@@ -201,8 +202,8 @@ with tempfile.TemporaryDirectory() as tmp:
 
     def cubes_then_serve(rows):
         """--compressed --cubes: build, then serve."""
-        S.build_cubes(rows, staging, enc)
-        return S.serve_hdris(dev, True, rows, staging, enc)
+        RF.build_cubes(rows, staging, enc)
+        return RF.serve_hdris(dev, True, rows, staging, enc)
 
     line = cubes_then_serve(rows)
     check(listing(hdris) == ["Broken_v01.hdr", "Dusk_v01.dds", "Dusk_v01.hdr", "Noon_v01.dds", "Noon_v01.hdr"],
@@ -225,24 +226,24 @@ with tempfile.TemporaryDirectory() as tmp:
     check(listing(hdris) == ["Noon_v01.dds", "Noon_v01.hdr"] and listing(staging) == ["Noon_v01.dds"],
           "a sky the checkout no longer holds loses its cube, served and staged")
 
-    S.serve_hdris(dev, False, rows[:1], staging, enc)
+    RF.serve_hdris(dev, False, rows[:1], staging, enc)
     check(listing(hdris) == ["Noon_v01.hdr"], "without --compressed no cube is served")
 
     built.clear()
     radiance(src / "Dusk_PureSky_v01.hdr", b"#a changed dusk")
     enc.up = False
-    S.build_cubes(rows[:2], staging, enc)
+    RF.build_cubes(rows[:2], staging, enc)
     enc.up = True
     check(built == [], f"without the compressor no cube is built: {built}")
 
-    line = S.serve_hdris(dev, True, rows[:2], staging, enc)
+    line = RF.serve_hdris(dev, True, rows[:2], staging, enc)
     check(built == [], f"the serve never runs the encoder (a deploy never waits on it): {built}")
     check(listing(hdris) == ["Dusk_v01.hdr", "Noon_v01.dds", "Noon_v01.hdr"],
           f"a built cube is served and a missing one is not: {listing(hdris)}")
     check("1 of 2 cube(s)" in line, f"the serve says how many: {line!r}")
 
     radiance(src / "Noon_PureSky_v01.hdr", b"#noon again")
-    S.serve_hdris(dev, True, rows[:1], staging, enc)
+    RF.serve_hdris(dev, True, rows[:1], staging, enc)
     check(listing(hdris) == ["Noon_v01.hdr"], "a cube of an earlier sky is not served")
 
 print("the projection without Pillow or numpy")
