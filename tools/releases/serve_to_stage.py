@@ -17,8 +17,8 @@ What it does, in ``$IMRSV_STAGE_RUNTIME/MatterLibrary/`` (or ``--runtime``):
     each HDRI, here in the runtime and never in the checkout (Q-P14-3);
   * ``releases/matterlib-dev/thumbnails/materials/`` -> each material's thumbnail, a 512 px JPEG
     of its first view, named by its entry's ``thumbnail_path`` (Phase17; the platform's ask A1 - A3):
-    from this machine's master when it has a fresh one, else from the newest published dev
-    snapshot, checked against its sha256 (``material_thumbnails.py``);
+    from this machine's master when it has a fresh one, else from the published dev snapshot
+    ``thumbnail-snapshot.txt`` names, checked against its sha256 (``material_thumbnails.py``);
   * ``releases/matterlib-dev/matterlib-dev.catalog.json`` -> projected from the working tree
     (every ``.mtlx``; ``status`` from its recipe, else ``draft``; plus each article's own
     ``master`` token, so a consumer can route by it rather than by class: Phase07 7.2, L4), and,
@@ -269,16 +269,16 @@ def build_cubes(listed: list[dict], staging: Path = None, build=None, encoder_ok
     return f"{st['made']} cube(s) built, {len(st['missed'])} failed, in {staging}"
 
 
-def serve_hdris(dev: Path, compressed: bool, listed: list[dict] = None, staging: Path = None) -> str:
-    """Serve the checkout's HDRIs, stamped; with --compressed, each one's BC6H cube sibling
+def serve_hdris(dev: Path, cubes: bool, listed: list[dict] = None, staging: Path = None) -> str:
+    """Serve the checkout's HDRIs, stamped; with ``cubes`` (--compressed), each one's BC6H cube sibling
     (#424) beside it, when the dev staging tree holds it up to date. Nothing is built here (that
     is --cubes, build_cubes), so a deploy never waits on the encoder; a sky without its cube is
     served as its .hdr alone. Returns the line the serve prints."""
     listed = H.on_disk() if listed is None else listed
     staging = staging or DEV_HDRI_STAGING
-    cubes = [staging / rel for src, rel in cube_jobs(listed) if up_to_date(src, staging / rel)] if compressed else []
-    note = f"{len(cubes)} of {len(listed)} cube(s) served from {staging}" if compressed else "no cubes"
-    stamped = stamp_hdris(dev, listed, cubes)
+    staged = [staging / rel for src, rel in cube_jobs(listed) if up_to_date(src, staging / rel)] if cubes else []
+    note = f"{len(staged)} of {len(listed)} cube(s) served from {staging}" if cubes else "no cubes"
+    stamped = stamp_hdris(dev, listed, staged)
     return f"{stamped} stamped in {dev / 'hdris'}; {note}"
 
 
@@ -533,6 +533,46 @@ def view(composition: Path, lib: Path) -> None:
     print(f"view   USDLiveView on {composition}")
 
 
+def serve_release(dev: Path, compressed: bool, cubes: bool, local: Path | None) -> dict:
+    """The dev release folder ``dev`` made from the working tree, its catalog last: materials,
+    textures (with ``compressed``, their .dds), makeup pieces, thumbnails and HDRIs (with ``cubes``,
+    each one's cube when the dev staging tree holds it up to date), plus the test articles under ``local`` (``LOCAL``; None for none). Returns the catalog."""
+    dev.mkdir(parents=True, exist_ok=True)
+    local_ = local_entries(local) if local else []
+    if local_:
+        farm_textures(dev, SOURCE / "materials", local, [], local / "materials", name="materials")
+    else:
+        if not (dev / "materials").is_symlink():
+            discard(dev / "materials")        # an earlier serve's folder of links
+        link(dev / "materials", SOURCE / "materials")
+    print(serve_textures(dev, compressed, local=local / "textures" if local_ else None))
+    catalog = working_tree_catalog()
+    catalog["materials"] += local_
+    if local_:
+        print("local  test articles, this machine only: " + ", ".join(e["display_name"] for e in local_))
+    if catalog.get("pieces"):
+        link(dev / "makeup", PIECES)      # Phase26: the piece records, live like the materials
+    import material_thumbnails as MT
+    mt = MT.serve(dev, catalog["materials"], SOURCE)
+    for e in local_:         # a test article's own picture, made by hand beside it
+        pic = local / "thumbnails" / f"{Path(e['payload_path']).stem}.jpg"
+        if pic.is_file():
+            shutil.copy2(pic, dev / MT.FOLDER / pic.name)
+            e["thumbnail_path"] = f"{MT.FOLDER}/{pic.name}"
+    print(f"thumbnails  {mt['local'] + mt['published']} materials pictured ({mt['local']} from this "
+          f"machine's masters, {mt['published']} from {mt['tag'] or 'no published snapshot'}), "
+          f"{mt['none']} without; {mt['made']} made in {dev / MT.FOLDER}")
+    if catalog.get("hdris"):
+        served = serve_hdris(dev, cubes)
+        made = make_thumbnails(dev, catalog["hdris"])
+        print(f"hdris  {len(catalog['hdris'])} served, default {catalog['default_hdri']}; "
+              f"{served}; {made} thumbnail(s) made in {dev / 'thumbnails' / 'hdris'}")
+    write_atomic(dev / f"{DEV}.catalog.json", json.dumps(catalog, indent=2, sort_keys=True) + "\n")
+    if catalog.get("pieces"):
+        print(f"pieces {len(catalog['pieces'])} makeup pieces: " + ", ".join(e["id"] for e in catalog["pieces"]))
+    return catalog
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Serve the working tree to a local Stage runtime.")
     ap.add_argument("--runtime", default=os.environ.get("IMRSV_STAGE_RUNTIME"),
@@ -572,49 +612,15 @@ def main(argv=None) -> int:
         print(f"served {json.loads(selector.read_text())['active_release']} again")
     else:
         dev = lib / "releases" / DEV
-        dev.mkdir(parents=True, exist_ok=True)
-        local = local_entries()
-        if local:
-            farm_textures(dev, SOURCE / "materials", LOCAL, [], LOCAL / "materials", name="materials")
-        else:
-            if not (dev / "materials").is_symlink():
-                discard(dev / "materials")        # an earlier serve's folder of links
-            link(dev / "materials", SOURCE / "materials")
-        print(serve_textures(dev, args.compressed, local=LOCAL / "textures" if local else None))
-        catalog = working_tree_catalog()
-        catalog["materials"] += local
-        if local:
-            print("local  test articles, this machine only: " + ", ".join(e["display_name"] for e in local))
-        if catalog.get("pieces"):
-            link(dev / "makeup", PIECES)      # Phase26: the piece records, live like the materials
-        import material_thumbnails as MT
-        mt = MT.serve(dev, catalog["materials"], SOURCE)
-        for e in local:         # a test article's own picture, made by hand beside it
-            pic = LOCAL / "thumbnails" / f"{Path(e['payload_path']).stem}.jpg"
-            if pic.is_file():
-                shutil.copy2(pic, dev / MT.FOLDER / pic.name)
-                e["thumbnail_path"] = f"{MT.FOLDER}/{pic.name}"
-        print(f"thumbnails  {mt['local'] + mt['published']} materials pictured ({mt['local']} from this "
-              f"machine's masters, {mt['published']} from {mt['tag'] or 'no published snapshot'}), "
-              f"{mt['none']} without; {mt['made']} made in {dev / MT.FOLDER}")
-        if catalog.get("hdris"):
-            if args.cubes:
-                print("hdris  " + build_cubes(H.on_disk()))
-            served = serve_hdris(dev, args.compressed)
-            made = make_thumbnails(dev, catalog["hdris"])
-            print(f"hdris  {len(catalog['hdris'])} served, default {catalog['default_hdri']}; "
-                  f"{served}; {made} thumbnail(s) made in {dev / 'thumbnails' / 'hdris'}")
-        write_atomic(dev / f"{DEV}.catalog.json",
-                     json.dumps(catalog, indent=2, sort_keys=True) + "\n")
+        if args.cubes:
+            print("hdris  " + build_cubes(H.on_disk()))
+        catalog = serve_release(dev, args.compressed, args.compressed, LOCAL)
         current = json.loads(selector.read_text()).get("active_release") if selector.exists() else None
         if current != DEV:
             backup.write_text(selector.read_text() if selector.exists()
                               else json.dumps({"active_release": ""}) + "\n", encoding="utf-8")
             write_atomic(selector, json.dumps({"active_release": DEV}, indent=2) + "\n")
         print(f"served {len(catalog['materials'])} articles from {SOURCE} -> {dev}")
-        if catalog.get("pieces"):
-            print(f"pieces {len(catalog['pieces'])} makeup pieces: "
-                  + ", ".join(e["id"] for e in catalog["pieces"]))
 
     rc = 0 if args.no_restart else restart_stage(runtime)
     if rc == 0 and args.view:

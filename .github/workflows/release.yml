@@ -1,0 +1,76 @@
+# The Library file of a pushed v* tag, packed and uploaded to the bucket Studio's Builds take it from
+# (docs/specs/Distribution/ReleaseModel.md §The Library file; platform #558).
+#
+# A pushed tag v<x> packs the dev snapshot matterlib-dev-v<x> with tools/releases/pack_library.py and
+# uploads it with tools/releases/upload_library.py to matterlib/matterlib-dev-v<x>/. Started by hand with
+# a tag, it does the same for that tag: an id already there with the same checksum uploads nothing, so a
+# run that broke off is simply started again.
+#
+# It runs on this repository's own runner (tools/ci/runner: a container, in a runner group only this
+# repository may use), whose image carries every tool a job needs, pinned, and whose cache volume keeps
+# the LFS objects, the encode cache and the pinned snapshot's thumbnails between runs.
+#
+# Security: the bucket key is a secret of the protected environment `library-release`, which only
+# maintainers can run; nothing here runs for a pull request. gate.yml keeps no secrets. Third-party
+# actions are pinned by commit SHA.
+
+name: Library file release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The v* tag whose Library file is packed and uploaded"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  # One run an id: two runs never upload the same Library file at once.
+  group: library-release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  release:
+    name: Pack and upload the Library file
+    runs-on: [matter-library]
+    environment: library-release
+    timeout-minutes: 120
+    steps:
+      - name: The tag is a v* tag
+        run: |
+          case "$TAG" in v*) ;; *) echo "::error::$TAG is not a v* tag"; exit 1 ;; esac
+
+      - name: Check out the tag, with its textures (LFS objects are kept on the runner's cache volume)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+          lfs: true
+
+      - name: Keep the encode cache and the snapshot's thumbnails on the cache volume
+        run: |
+          mkdir -p /cache/dds_cache /cache/thumbnails library/thumbnails
+          ln -sfn /cache/dds_cache library/dds_cache
+          ln -sfn /cache/thumbnails library/thumbnails/_published
+
+      - name: Pack the Library file
+        run: |
+          uv run --locked tools/releases/pack_library.py --into "$RUNNER_TEMP/library"
+          # The tag's id (ReleaseModel.md §The Library file): packed under any other, the checkout was not on the tag
+          file="$RUNNER_TEMP/library/MatterLibrary-matterlib-dev-$TAG.txz"
+          if [ ! -f "$file" ]; then echo "::error::no $file: the checkout is not on $TAG"; exit 1; fi
+          echo "LIBRARY_FILE=$file" >> "$GITHUB_ENV"
+
+      - name: Upload it to the bucket
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+          BUCKET: ${{ vars.BUCKET }}
+        run: uv run --locked tools/releases/upload_library.py "$LIBRARY_FILE" "$BUCKET"
