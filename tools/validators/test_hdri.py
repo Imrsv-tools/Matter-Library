@@ -243,30 +243,39 @@ with tempfile.TemporaryDirectory() as tmp:
         prc.project_to_string(lock, root / "MatterLibrary" / "materials"))
     staging = root / "library" / "staging" / "matterlib-9.1.0"
 
-    dev = root / "library" / "staging" / "matterlib-dev" / "hdris"
-    builders = (sr.hc.build_cube_dds, sr.H.thumbnail, sr.sts.DEV_HDRI_STAGING)
-    sr.hc.build_cube_dds, sr.H.thumbnail, sr.sts.DEV_HDRI_STAGING = fake_cube, fake_thumb, dev
-    try:
-        check(sr.stage_hdris(root, "9.1.0", staging) == [], "staging the release's HDRIs misses no cube")
-        fake_cube(src, dev / "IndustrialSunset02_v01.dds")
-        with (dev / "IndustrialSunset02_v01.dds").open("r+b") as fh:
-            fh.seek(200)
-            fh.write(b"dev")                       # tell the dev cube from a fresh one
+    class Cubes:
+        """The pinned encoder's stand-in for cubes (fake_cube), with an encode cache of its own."""
+        cache, built = root / "dds_cache", []
 
-        def no_encoder(hdr, dst):
-            raise RuntimeError("the encoder ran")
-        sr.hc.build_cube_dds = no_encoder
+        def ready(self):
+            return True
+
+        def cube(self, hdr, dst):
+            self.built.append(hdr.name)
+            fake_cube(hdr, dst)
+
+    cubes = Cubes()
+    thumbnail, sr.H.thumbnail = sr.H.thumbnail, fake_thumb
+    try:
+        check(sr.stage_hdris(root, "9.1.0", staging, encoder=cubes) == [] and cubes.built,
+              "staging the release's HDRIs misses no cube")
+        cubes.built.clear()
         reused = root / "reused"
-        check(sr.stage_hdris(root, "9.1.0", reused) == []
+        check(sr.stage_hdris(root, "9.1.0", reused, encoder=cubes) == [] and not cubes.built
               and (reused / "hdris" / "IndustrialSunset02_v01.dds").read_bytes()
-              == (dev / "IndustrialSunset02_v01.dds").read_bytes(),
-              "an up-to-date dev cube is staged as it is, with no encoder run")
-        (dev / "IndustrialSunset02_v01.dds").unlink()
-        missed = sr.stage_hdris(root, "9.1.0", root / "failed")
-        check(len(missed) == 1 and "the encoder ran" in missed[0] and not (root / "failed" / "hdris" / "IndustrialSunset02_v01.dds").exists(),
+              == (staging / "hdris" / "IndustrialSunset02_v01.dds").read_bytes(),
+              "a cube built before (by a serve or a release) is staged from the encode cache, with no encoder run")
+
+        class Failing(Cubes):
+            cache = root / "empty_cache"
+
+            def cube(self, hdr, dst):
+                raise RuntimeError("the encoder failed")
+        missed = sr.stage_hdris(root, "9.1.0", root / "failed", encoder=Failing())
+        check(len(missed) == 1 and "the encoder failed" in missed[0] and not (root / "failed" / "hdris" / "IndustrialSunset02_v01.dds").exists(),
               "a cube the encoder fails on is reported as missed, and no file is left for it")
     finally:
-        sr.hc.build_cube_dds, sr.H.thumbnail, sr.sts.DEV_HDRI_STAGING = builders
+        sr.H.thumbnail = thumbnail
     hdr, dds = staging / "hdris" / "IndustrialSunset02_v01.hdr", staging / "hdris" / "IndustrialSunset02_v01.dds"
     jpg = staging / "thumbnails" / "hdris" / "IndustrialSunset02_v01.jpg"
     check(hdr.is_file() and dds.is_file() and jpg.is_file(),
