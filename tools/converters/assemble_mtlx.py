@@ -36,7 +36,7 @@ import argparse
 import json
 import re
 import sys
-from dataclasses import dataclass, field
+from dataclasses import MISSING, dataclass, field, fields
 from typing import Optional
 
 import MaterialX as mx
@@ -56,15 +56,10 @@ DATA_COLORSPACE = "lin_rec709"
 # still works.
 from lcd_ports import DUST_COLOR, LCD_PORTS  # noqa: E402,F401
 
-# Phase12: the Creator ports that SET an OpenPBR input an author otherwise fixes on the shader
-# (LCDSchema.md §Creator-adjustable subset): port -> (the spec field that holds the article's own
-# value, which is the port's start value; the masters whose articles may declare it). The value
-# lives in ONE place, the spec field: never in `lcd_defaults` too.
-SET_PORTS = {
-    "transmission_color": ("transmission_color", {"TranslucentThin", "TranslucentThick"}),
-    "emission_color": ("emission_color", {"Emissive"}),
-    "emission_luminance": ("emission_luminance", {"Emissive"}),
-}
+# What each master takes, requires and forbids, and the Creator ports that SET an OpenPBR input
+# (Phase12; each starts at the spec field of its own name, the article's value, which lives in ONE
+# place: never in `lcd_defaults` too), are masters.py's.
+import masters as M  # noqa: E402
 
 # Author-tier interface inputs — Lane B ONLY (LCDSchema.md §Author tier): the values
 # OpenPBR has no input for. NOT Creator-adjustable and NOT part of the frozen Creator
@@ -107,39 +102,13 @@ AUTHOR_TIER_PORTS = {
     "layer2_metalness": ("float", "0.0", "Layer 2 Metalness", {}),
 }
 
-# Master identity tokens (MasterSet.md). The bare token rides the contract; the UE
-# asset name (M_MasterMaterial_<token>) is Plugin-owned and resolved Plugin-side.
-KNOWN_MASTERS = {
-    "Opaque", "Masked", "TranslucentThin", "TranslucentThick",
-    "Subsurface", "Skin", "TwoLayer", "Emissive", "Hair", "HairStrand", "system",
-}
-
-# Masters whose coverage is the mesh's cut-out (MasterSet.md). Masked THRESHOLDS it at
-# `opacity_cutoff`; Hair (Phase08 8.1) takes it as SOFT coverage, unthresholded, and lets light
-# through the card: thin-walled subsurface whose colour is the (tinted) base colour.
-CUTOUT_MASTERS = {"Masked", "Hair"}
-
-# Masters that take the mesh's picture, `base_color_map` (Phase09 RD-P09-1; LCDSchema §Author
-# tier). The picture shades the article's base colour; the masters whose base is layered
-# (TwoLayer), light (Emissive) or seen through (Translucent*) do not take it.
-BASE_COLOR_MAP_MASTERS = {"Opaque", "Masked", "Hair", "Subsurface", "Skin"}
-
-# Masters that take the mesh's shine maps (Phase22 RD-P22-3): Subsurface only for now, since the
-# skins and lips are Subsurface. Another master takes one when an article needs it.
-# Phase35 (RD-P35-2): and Skin, the skins' own master, which takes every input Subsurface does.
-SHINE_MAP_MASTERS = {"Subsurface", "Skin"}
-
-# Masters that take the mesh's makeup (Phase26 RD-P26-2, RD-P26-3): Subsurface, the skins' master.
-MAKEUP_MASTERS = {"Subsurface", "Skin"}
 MAKEUP_PORTS = ("makeup_color_map", "makeup_finish_map", "makeup_amount")
 
 
 def shine_maps(spec) -> dict:
     """The shine inputs this spec declares -> its own file (None: empty, the binding supplies it;
     Phase33), in AUTHOR_TIER_PORTS order."""
-    return {p: t for p, t in (("roughness_map", spec.roughness_map_tex), ("normal_map", spec.normal_map_tex),
-                              ("cavity_map", spec.cavity_map_tex), ("scatter_map", spec.scatter_map_tex))
-            if t or spec.shine_maps}
+    return {p: t for p in M.SHINE_MAPS if (t := getattr(spec, f"{p}_tex")) or spec.shine_maps}
 
 
 SCATTER_GAIN = 4.0   # Phase22 RD-P22-18: a white scatter map gives the radius x5 (LCDSchema §Shine maps)
@@ -305,6 +274,11 @@ class MaterialSpec:
         kwargs["overlays"] = [Overlay(**o) for o in d.get("overlays", [])]
         return MaterialSpec(**kwargs)
 
+    def authored(self) -> dict:
+        """The fields this spec sets (field -> value): every one that differs from its default."""
+        return {f.name: getattr(self, f.name) for f in fields(self)
+                if getattr(self, f.name) != (f.default if f.default_factory is MISSING else f.default_factory())}
+
     def has_layer2(self) -> bool:
         """True when the spec authors a second layer (any channel, texture or const)."""
         return any(v is not None for v in (
@@ -341,8 +315,9 @@ def _add_input(elem, name, typ, value=None, nodename=None, interfacename=None,
 
 def _check_spec(spec: MaterialSpec) -> None:
     """Structural guards — an incoherent spec fails here, not silently at render time."""
-    if spec.master not in KNOWN_MASTERS:
-        raise ValueError(f"unknown master token: {spec.master!r}")
+    errs = M.errors(spec.master, spec.authored())
+    if errs:
+        raise ValueError("; ".join(errs))
     for port in spec.lcd_ports:
         if port not in LCD_PORTS:
             raise ValueError(f"unknown LCD port (not in frozen vocabulary): {port!r}")
@@ -367,17 +342,8 @@ def _check_spec(spec: MaterialSpec) -> None:
             raise ValueError(f"{port!r} is exposed but no overlay is a deposit with that "
                              "colour port: a dead port")
     for port in spec.lcd_ports:
-        if port not in SET_PORTS:
-            continue
-        fld, masters = SET_PORTS[port]
-        if spec.master not in masters:
-            raise ValueError(f"{port!r} is a Creator port of the masters {sorted(masters)} "
-                             f"(LCDSchema.md); this article is {spec.master}")
-        if getattr(spec, fld) is None:
-            raise ValueError(f"{port!r} is exposed but the article authors no {fld}: the port "
-                             "would have no start value of the article's own")
-        if port in spec.lcd_defaults:
-            raise ValueError(f"{port!r} starts at the article's own {fld}; do not repeat it in "
+        if port in M.SET_PORTS and port in spec.lcd_defaults:
+            raise ValueError(f"{port!r} starts at the article's own {port}; do not repeat it in "
                              "lcd_defaults (one place holds the value)")
     if spec.has_layer2() and not spec.maskset_tex:
         raise ValueError(
@@ -391,70 +357,23 @@ def _check_spec(spec: MaterialSpec) -> None:
         raise ValueError(
             "opacity_cutoff needs an opacity source to threshold — a cutoff with nothing to "
             "threshold makes no holes.")
-    if spec.cutout_map:
-        if spec.master not in CUTOUT_MASTERS:
-            raise ValueError("cutout_map is an input of the cut-out masters "
-                             f"{sorted(CUTOUT_MASTERS)} (MasterSet.md); this article is {spec.master}")
-        if spec.opacity_tex:
-            raise ValueError("an article has ONE opacity source: its own opacity_tex (a pattern "
-                             "of the substance, like lace) or the mesh's cutout_map, not both")
-        if spec.master == "Masked" and spec.opacity_cutoff is None:
-            raise ValueError("cutout_map needs opacity_cutoff: Masked thresholds its source")
+    if spec.cutout_map and spec.opacity_tex:
+        raise ValueError("an article has ONE opacity source: its own opacity_tex (a pattern "
+                         "of the substance, like lace) or the mesh's cutout_map, not both")
     if spec.base_color_map_tex and not spec.base_color_map:
         raise ValueError("base_color_map_tex is the article's own picture for its base_color_map "
                          "input: declare base_color_map too")
     if bool(spec.base_color_map_tex) != bool(spec.fits):
         raise ValueError("a fitted picture and `fits` come together: the picture is drawn for the "
                          "part mesh `fits` names (Phase18, RD-P18-2)")
-    if spec.base_color_map and spec.master not in BASE_COLOR_MAP_MASTERS:
-        raise ValueError("base_color_map is an input of the masters "
-                         f"{sorted(BASE_COLOR_MAP_MASTERS)} (LCDSchema.md); this article is {spec.master}")
-    for port, tex in shine_maps(spec).items():
-        if spec.master not in SHINE_MAP_MASTERS:
-            raise ValueError(f"{port} is an input of the masters "
-                             f"{sorted(SHINE_MAP_MASTERS)} (LCDSchema.md); this article is {spec.master}")
-        if tex and not spec.fits:
-            raise ValueError("a shine map is drawn for a part mesh: declare `fits` (Phase22, RD-P22-3)")
+    if any(shine_maps(spec).values()) and not spec.fits:
+        raise ValueError("a shine map is drawn for a part mesh: declare `fits` (Phase22, RD-P22-3)")
     if spec.makeup:
         # Phase26 (RD-P26-2): the makeup mixes over the skin's base, and the scatter colour follows
         # that mixed base; so the article's scatter must follow its base (connected, not its own)
-        if spec.master not in MAKEUP_MASTERS:
-            raise ValueError(f"makeup is an input of the masters {sorted(MAKEUP_MASTERS)} "
-                             f"(LCDSchema.md §Makeup layer); this article is {spec.master}")
         if not (spec.base_color_map and spec.subsurface_weight > 0 and spec.subsurface_color is None):
             raise ValueError("makeup goes on a skin whose scatter follows its base: base_color_map, "
                              "subsurface_weight > 0 and no subsurface_color of its own (RD-P26-2)")
-    if spec.master == "Hair":
-        # Phase08 8.1 (the lead's interim hair: light through the strands, soft edges)
-        if not spec.cutout_map or spec.opacity_cutoff is not None:
-            raise ValueError("Hair takes the mesh's cutout_map as soft coverage: cutout_map, "
-                             "and no opacity_cutoff (that is Masked's hard cut-out)")
-        if spec.thin_walled is not True or not spec.subsurface_weight > 0:
-            raise ValueError("Hair lets light through the card: thin_walled true and "
-                             "subsurface_weight > 0 (OpenPBR thin-walled subsurface)")
-        if spec.subsurface_color is not None:
-            raise ValueError("Hair's subsurface colour IS its tinted base colour (so the tint "
-                             "reaches the light through the strands); do not author one")
-    if spec.master == "Skin":
-        # Phase35 (RD-P35-2): skin on its own master. Unreal draws it on one slab with a Subsurface
-        # Profile, which has no coat (no skin carries one, RD-P22-17) and scatters by a weight.
-        if spec.coat_weight:
-            raise ValueError("Skin takes no coat (its Unreal master draws none); a coated article is Subsurface")
-        if not spec.subsurface_weight or spec.subsurface_radius is None:
-            raise ValueError("Skin scatters: subsurface_weight > 0 and the article's own subsurface_radius")
-    if spec.master == "HairStrand":
-        # Phase32 (D1, D2): hair drawn as strands. Each hair is geometry, so it has no cut-out and no
-        # wall; it carries no picture or layer (a strand has no atlas), and no second lobe.
-        extra = sorted(k for k in ("base_color_tex", "roughness_tex", "normal_tex", "metalness_tex", "opacity_tex",
-                                   "cutout_map", "base_color_map", "opacity_cutoff", "overlays", "maskset_tex",
-                                   "transmission", "subsurface_weight", "coat_weight", "fuzz_weight", "emission_color")
-                       if getattr(spec, k))
-        if spec.thin_walled is not None:
-            extra.append("thin_walled")
-        if extra:
-            raise ValueError(f"HairStrand is a colour, a roughness and a specular weight on each hair; it takes no {extra}")
-        if not {"base_color_tint", "roughness_bias"} <= set(spec.lcd_ports):
-            raise ValueError("HairStrand: lcd_ports needs base_color_tint (a Creator's hair colour) and roughness_bias")
     layers = [o.texture for o in spec.overlays] + ([spec.maskset_tex] if spec.maskset_tex else [])
     if layers and not spec.meters_per_tile > 0:
         raise ValueError(
@@ -481,8 +400,8 @@ def assemble(spec: MaterialSpec) -> str:
     for port in spec.lcd_ports:
         typ, default, uiname, extra = LCD_PORTS[port]
         value = spec.lcd_defaults.get(port, default)   # per-material authored start, else schema default
-        if port in SET_PORTS:                          # Phase12: the article's own authored value
-            value = getattr(spec, SET_PORTS[port][0])
+        if port in M.SET_PORTS:                        # Phase12: the article's own authored value
+            value = getattr(spec, port)
         attrs = {"uiname": uiname}
         attrs.update(extra)
         _add_input(ng, port, typ, value=value, attrs=attrs)
@@ -1049,7 +968,7 @@ def assemble(spec: MaterialSpec) -> str:
     # replaces the article's by the Carrier rule. Undeclared, the value stays on the shader.
     set_out = {}
     for port in spec.lcd_ports:
-        if port in SET_PORTS:
+        if port in M.SET_PORTS:
             typ = LCD_PORTS[port][0]
             _node("dot", f"{port}_port", typ, **{"in": (typ, "interfacename", port)})
             ng.addOutput(f"{port}_out", typ).setNodeName(f"{port}_port")

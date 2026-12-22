@@ -39,7 +39,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 CONVERTERS = ROOT / "tools" / "converters"
 sys.path.insert(0, str(CONVERTERS))
-from assemble_mtlx import MAX_OVERLAYS, RECIPE_METADATA_KEYS as METADATA_KEYS, SCALE_TAG_METRES, MaterialSpec, SET_PORTS  # noqa: E402
+from assemble_mtlx import MAX_OVERLAYS, RECIPE_METADATA_KEYS as METADATA_KEYS, SCALE_TAG_METRES, MaterialSpec  # noqa: E402
+import masters as M  # noqa: E402
 import groups as G  # noqa: E402  (Phase15: the groups and Character's taxonomy)
 
 SCHEMA_PATH = CONVERTERS / "recipe.schema.json"
@@ -328,16 +329,8 @@ def check_recipe(d: dict, schema: dict, file_stem: str | None = None) -> list:
     for port in d["lcd_ports"]:
         if port.endswith("_color") and port.startswith("overlay") and port not in deposit_ports:
             errs.append(f"G7 {port} is in lcd_ports but no overlay is a deposit with it (a dead control)")
-    # Phase12: a port that SETS an author value is declared only on its masters, and starts at
-    # the recipe's own field (LCDSchema §Creator-adjustable subset)
-    for port in d["lcd_ports"]:
-        if port in SET_PORTS:
-            fld, masters = SET_PORTS[port]
-            if d["master"] not in masters:
-                errs.append(f"G7 {port} is in lcd_ports but is a port of {sorted(masters)}, "
-                            f"not {d['master']} (a dead control)")
-            elif fld not in d:
-                errs.append(f"G7 {port} is in lcd_ports but the recipe authors no {fld} (no start value)")
+    # what the article's master takes, requires and forbids (masters.py)
+    errs += [f"G7 {e}" for e in M.errors(d["master"], d)]
     if len(overlays) > MAX_OVERLAYS:
         errs.append(f"G7 {len(overlays)} overlays; the cap is {MAX_OVERLAYS} (MAX_OVERLAYS, MasterSet.md)")
     has_layer2 = any(k.startswith("layer2_") for k in d)

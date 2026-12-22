@@ -36,7 +36,7 @@ The **author tier** is the master's full param schema ([MasterSet](../Ontology/M
 
 *(Updated 2026-09-23, measured: `tools/converters/assemble_mtlx.py` defines `LCD_PORTS` (the 8 Creator ports) and a separate `AUTHOR_TIER_PORTS` = `opacity_cutoff`, `layer_blend_balance`, `layer_blend_contrast`, `layer2_base_color`, `layer2_roughness`, `layer2_metalness`; `tools/validators/validate_material.py` checks `lcd-as-input` against their union. **Since then:** `cutout_map` (2026-09-27) and `base_color_map` (2026-09-30), the mesh-supplied maps.)*
 
-**Per-master defining carriers (producer side).** Names are frozen across every layer of the chain; the producer-side names are:
+**Per-master defining carriers (producer side).** Names are frozen across every layer of the chain; the producer-side names are below. *(2026-12-22, platform #563: the checked form of this table, with what each master's recipe must and must not author and the inputs each master takes, is data in `tools/converters/masters.py`. `validate_material`'s master-conformance lane reads each article's carriers off it; the recipe gate (G7) and the assembler check a recipe against it.)*
 
 | Master | Defining property | Producer input(s) | Lane |
 |---|---|---|---|
@@ -47,6 +47,7 @@ The **author tier** is the master's full param schema ([MasterSet](../Ontology/M
 | **TranslucentThin** | **IOR** | `specular_ior` · `transmission_weight` · `transmission_color` · **`geometry_thin_walled = true`** | A |
 | **TranslucentThick** | **absorption** colour + depth | *(as Thin)* + **`transmission_depth`** · **`geometry_thin_walled = false`** | A |
 | **Subsurface** | **SSS** colour + radius | `subsurface_weight` · `subsurface_color` · `subsurface_radius` *(float)* · `subsurface_radius_scale` *(color3)* · *(2026-10-27, Phase22)* **`roughness_map`**, **`normal_map`**, **`cavity_map`** *(22.2)*, **`scatter_map`** *(22.3)*, the mesh's shine maps ([§Shine maps](#shine-maps-the-meshs-surface-a-fitted-article-carries)) | A · **B** |
+| **Skin** *(2026-12-14, Phase35)* | **SSS** colour + radius, **no coat** | as Subsurface (its inputs under the same names, the shine maps and the makeup included); no `coat_weight` | A · **B** |
 | **TwoLayer** | **two real layers** + blend | `layer2_{base_color,roughness,metalness,normal}_tex` + consts · **`layer_blend_balance`** · **`layer_blend_contrast`** | **B** |
 | **Emissive** | **emission** colour + intensity | `emission_color` · `emission_luminance` | A |
 

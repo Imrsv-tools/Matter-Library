@@ -36,8 +36,6 @@ LCD_TRAVEL_PORTS = {"base_color_tint", "overlay1_density", "overlay2_density", "
                     "maskset_blend", "roughness_bias",
                     "overlay1_color", "overlay2_color", "overlay3_color",    # Phase10
                     "transmission_color", "emission_color", "emission_luminance"}    # Phase12
-# MasterSet §Material-settings intent, the Two-sided column: these draw both sides of a face
-TWO_SIDED_MASTERS = {"Masked", "Hair", "TranslucentThin", "TranslucentThick"}
 fails = []
 
 
@@ -72,6 +70,7 @@ def master_for(identity):
 
 sys.path.insert(0, os.path.join(REPO, "tools/converters"))
 import working_tree  # noqa: E402
+import masters  # noqa: E402  (the master set's rules: which masters draw both sides of a face)
 
 tree = working_tree.articles()
 import groups  # noqa: E402  (Phase15: an article's catalog path is its group, then its taxonomy)
@@ -115,7 +114,7 @@ for m in selectable:
     check(m["group"] in tags, "%s: tagged with its group (%s)" % (identity, m["group"]),
           "tags %s" % sorted(tags))
     master = master_for(identity)
-    one_sided = master not in TWO_SIDED_MASTERS
+    one_sided = master not in masters.MASTERS or not masters.MASTERS[master].two_sided
     check(master is not None and mat.use_backface_culling == one_sided,
           "%s: Backface Culling %s (%s draws %s)"
           % (identity, "on" if one_sided else "off", master, "one side" if one_sided else "both sides"),

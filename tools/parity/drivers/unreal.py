@@ -65,10 +65,12 @@ REPO = HERE.parents[2]
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE.parent / "scene"))
 sys.path.insert(0, str(REPO / "blender" / "masters"))
+sys.path.insert(0, str(REPO / "tools" / "converters"))
 sys.path.insert(0, str(REPO / "tools" / "converters" / "fit"))
 import article  # noqa: E402  (the shared reader: plain XML, no bpy)
 import build_scene  # noqa: E402
 import compare  # noqa: E402  (tools/parity: the rig's sRGB transfer and region reader)
+import masters as M  # noqa: E402  (the master set's rules)
 
 TOOL = "unreal"
 PROJECT = REPO / "unreal" / "MatterRuntime" / "MatterRuntime.uproject"
@@ -117,9 +119,6 @@ TEMPORAL_JOB_FORMAT = 7
 # Phase32: a job with strand hair (a ``meshes[]`` entry with ``curves``, ``write_strands``) is format 9.
 # Editor mode only: a package refuses it.
 STRANDS_JOB_FORMAT = 9
-BUILT_MASTERS = {"Opaque", "TwoLayer", "Masked", "Emissive", "Subsurface", "Skin", "TranslucentThin",
-                 "TranslucentThick", "Hair", "HairStrand"}
-BASE_MAP_MASTERS = {"Opaque", "Masked", "Hair", "Subsurface", "Skin"}   # build_masters.py MASTERS' base_map
 CUTOUT_PORT = "cutout_map"   # not a slider: the mesh's map, supplied per binding (LCDSchema §Cut-out map)
 BASE_MAP_PORT = "base_color_map"   # not a slider: the mesh's picture, per binding (Phase09 RD-P09-1)
 # Phase22 (LCDSchema §Shine maps): the mesh's shine maps -> the master's <port>_tex, linear; an
@@ -127,9 +126,6 @@ BASE_MAP_PORT = "base_color_map"   # not a slider: the mesh's picture, per bindi
 SHINE_PORTS = {"roughness_map": (0.5, 0.5, 0.5), "normal_map": (0.5, 0.5, 1.0),   # 22.2: flat
                "cavity_map": (1.0, 1.0, 1.0),                                        # 22.2: open skin
                "scatter_map": (0.0, 0.0, 0.0)}                                       # 22.3: thick skin
-SHINE_MASTERS = {"Subsurface", "Skin"}
-# The masters that scatter (Phase35 RD-P35-2: Skin is Subsurface's network on a profile slab)
-SCATTER_MASTERS = {"Subsurface", "Skin"}
 # the article's texture roles -> the master's <role>_tex slots (6.3: the Opaque core in full;
 # 6.4: TwoLayer's layer 2, Masked's opacity)
 IMAGE_ROLES = ("base_color", "roughness", "metalness", "normal",
@@ -331,7 +327,7 @@ def article_material(path: Path, sliders: dict | None = None, cutout_map: Path |
     count stays 0, the bare skin.
     """
     art = article.read(Path(path))
-    if art.master not in BUILT_MASTERS:
+    if art.master not in M.DRAWN:
         raise Unsupported(f"{art.name}: the {art.master} master is not built in Unreal yet")
     extra = sorted(set(art.textures) - TEXTURE_ROLES)
     if extra:
@@ -345,9 +341,9 @@ def article_material(path: Path, sliders: dict | None = None, cutout_map: Path |
     if base_color_map is not None:
         if BASE_MAP_PORT not in art.ports:
             raise KeyError(f"{art.name} does not declare the picture input ({BASE_MAP_PORT})")
-        if art.master not in BASE_MAP_MASTERS:
+        if "base_color_map" not in M.MASTERS[art.master].takes:
             raise Unsupported(f"{art.name}: the {art.master} master has no base_color_map input")
-        if art.master in SCATTER_MASTERS and "subsurface_weight" in art.shader:
+        if M.scatters(art.master) and "subsurface_weight" in art.shader:
             # the master scatters subsurface_color x the picture (F-P09-5): exact only for a
             # subsurface colour CONNECTED to a base that is the constant x the picture alone (and
             # the tint, on masters that carry Phase21's tinted scatter: below)
@@ -359,7 +355,7 @@ def article_material(path: Path, sliders: dict | None = None, cutout_map: Path |
     for port in shine_maps:
         if port not in art.ports:
             raise KeyError(f"{art.name} does not declare the shine input ({port})")
-        if art.master not in SHINE_MASTERS:
+        if "shine_maps" not in M.MASTERS[art.master].takes:
             raise Unsupported(f"{art.name}: the {art.master} master has no {port} input")
         if not runtime_has_shine():
             raise Unsupported(f"{art.name}: its {port}, and the pinned runtime's masters predate it "
@@ -373,7 +369,7 @@ def article_material(path: Path, sliders: dict | None = None, cutout_map: Path |
         if k not in ports:
             raise KeyError(f"{art.name} does not declare the slider {k!r}")
         ports[k] = list(v) if isinstance(v, (list, tuple)) else [float(v)]
-    if (base_color_map is not None and art.master in SCATTER_MASTERS and not RUNTIME_TINTS_SCATTER
+    if (base_color_map is not None and M.scatters(art.master) and not RUNTIME_TINTS_SCATTER
             and [float(c) for c in ports.get("base_color_tint", [1.0, 1.0, 1.0])][:3] != [1.0, 1.0, 1.0]):
         raise Unsupported(f"{art.name}: a tint on a Subsurface picture, and the pinned runtime's masters "
                           "scatter it untinted (built before Phase21 21.1; RUNTIME_TINTS_SCATTER)")
@@ -399,7 +395,7 @@ def article_material(path: Path, sliders: dict | None = None, cutout_map: Path |
         textures["cutout_tex"] = {"file": str(cutout_map), "srgb": False}
     if base_color_map is not None:
         textures["base_color_map_tex"] = {"file": str(base_color_map), "srgb": True}
-    if art.master in SHINE_MASTERS:
+    if "shine_maps" in M.MASTERS[art.master].takes:
         for port, neutral in SHINE_PORTS.items():
             textures[f"{port}_tex"] = ({"file": str(shine_maps[port]), "srgb": False} if port in shine_maps
                                        else {"constant": [*neutral, 1.0]})
@@ -425,10 +421,10 @@ def article_material(path: Path, sliders: dict | None = None, cutout_map: Path |
     # Phase09 (F-P09-5): a Subsurface article's subsurface_color CONNECTED to its base (no value on
     # the shader) scatters the base's colour: the article's constant here, which the master
     # multiplies by the binding's picture (base_color_map_tex, white when none is bound).
-    if art.master in SCATTER_MASTERS and "subsurface_weight" in sh and "subsurface_color" not in sh:
+    if M.scatters(art.master) and "subsurface_weight" in sh and "subsurface_color" not in sh:
         vectors["subsurface_color"] = list(vectors.get("base_color", [0.8, 0.8, 0.8]))
         scalars["subsurface_follows_base"] = 1.0    # Phase21: the scatter takes the tint too
-    if art.master in SHINE_MASTERS and "normal_map" in art.ports and "coat_weight" in sh:
+    if "shine_maps" in M.MASTERS[art.master].takes and "normal_map" in art.ports and "coat_weight" in sh:
         scalars["coat_follows_normal"] = 1.0        # Phase22 22.2: the coat follows the skin's relief
     # the Creator sliders, under the article's names (D5); a vector2 port is a vector's R, G
     for k, v in ports.items():

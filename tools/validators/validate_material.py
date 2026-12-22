@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import re
 import sys
+from fnmatch import fnmatch
 from pathlib import Path
 
 import MaterialX as mx
@@ -35,6 +36,7 @@ import MaterialX as mx
 # One source of truth for both tiers of the vocabulary (LCDSchema.md D3 + §Author tier).
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "converters"))
 from assemble_mtlx import LCD_PORTS, AUTHOR_TIER_PORTS, DATA_COLORSPACE  # noqa: E402
+import masters as M  # noqa: E402
 
 # The two-tier vocabulary. RD-C: the Creator subset is frozen and untouched; the author
 # tier sits BESIDE it. Before Phase 71 this validator knew only the frozen 8, which is
@@ -121,136 +123,28 @@ def _iface_inputs(doc) -> dict:
     return out
 
 
-def _as_float(s: str, default: float = 0.0) -> float:
-    try:
-        return float(s)
-    except (TypeError, ValueError):
-        return default
+def _carrier_holds(doc, iface: dict, where: str, name: str, word: str) -> bool:
+    """Whether the document says ``word`` of one carrier (masters.py's words, read off the .mtlx)."""
+    if where == "iface":
+        return M.holds(word, name in iface, iface.get(name))
+    if where == "shader":
+        inp = _shader_input(doc, name)
+        driven = _is_graph_driven(inp)
+        # Phase12 12.4: a shader input the graph drives starts at its Creator port's value
+        value = iface.get(name) if driven else (inp.getValueString() if inp is not None else None)
+        return M.holds(word, driven if word == "driven" else inp is not None, value)
+    return M.holds(word, any(fnmatch(n.getName(), name) for ng in doc.getNodeGraphs() for n in ng.getNodes()
+                             if where == "graph" or n.getCategory() in ("image", "tiledimage")), None)
 
 
 def check_master_conformance(doc) -> list:
-    """The master's DEFINING author-tier carriers are present AND wired (Phase 71).
-
-    Straight off the LCDSchema §Author tier carrier table. Six of the seven masters shipped
-    unable to express the one property they exist for; this check is what makes that a
-    failure instead of a silently-inert material.
-    """
-    master = _master_token(doc)
-    if master in ("", "Opaque", "system"):
-        # Opaque's defining behavior IS base PBR (RD-H) — already covered by the base checks.
-        return []
-
-    errs = []
-    iface = _iface_inputs(doc)
-
-    def need_shader(name, why):
-        if _shader_input(doc, name) is None:
-            errs.append(f"{master}: missing {name!r} on the shader — {why}")
-
-    def need_iface(name, why):
-        if name not in iface:
-            errs.append(f"{master}: missing author-tier input {name!r} — {why}")
-
-    def need_thin_walled(want: bool):
-        inp = _shader_input(doc, "geometry_thin_walled")
-        if inp is None:
-            errs.append(f"{master}: geometry_thin_walled not authored — it is THE OpenPBR "
-                        f"thin-vs-thick discriminator; without it Thick and Thin are the "
-                        f"same material described twice")
-        elif inp.getValueString() != ("true" if want else "false"):
-            errs.append(f"{master}: geometry_thin_walled={inp.getValueString()!r}, "
-                        f"expected {'true' if want else 'false'}")
-
-    if master == "Masked":
-        need_iface("opacity_cutoff", "the cutoff IS this master's defining property")
-        op = _shader_input(doc, "geometry_opacity")
-        if not _is_graph_driven(op):
-            errs.append(f"{master}: geometry_opacity has no connected source — a cutoff with "
-                        "nothing to threshold makes no holes")
-
-    elif master == "Hair":
-        # Phase08 8.1: the mesh's cut-out as SOFT coverage, and light through the card
-        need_iface("cutout_map", "the strands are the mesh's cut-out, supplied at binding")
-        if "opacity_cutoff" in iface:
-            errs.append("Hair: opacity_cutoff is Masked's hard cut-out; Hair's coverage is soft")
-        if not _is_graph_driven(_shader_input(doc, "geometry_opacity")):
-            errs.append("Hair: geometry_opacity has no connected source (the cut-out map)")
-        need_thin_walled(True)
-        sw = _shader_input(doc, "subsurface_weight")
-        if sw is None or _as_float(sw.getValueString()) <= 0:
-            errs.append("Hair: subsurface_weight is absent or 0 — no light passes through")
-        if not _is_graph_driven(_shader_input(doc, "subsurface_color")):
-            errs.append("Hair: subsurface_color must follow the tinted base colour "
-                        "(base_color_out), or the tint never reaches the light through the strands")
-
-    elif master == "HairStrand":
-        # Phase32 (D2): each hair is geometry: no cut-out, no wall, no picture; the tint colours it
-        for name in ("geometry_opacity", "geometry_thin_walled"):
-            if _shader_input(doc, name) is not None:
-                errs.append(f"HairStrand: {name} is for a card; a strand is the hair's own shape")
-        for port in ("base_color_tint", "roughness_bias"):
-            need_iface(port, "a Creator's hair colour and gloss")
-        pictures = sorted(n.getName() for ng in doc.getNodeGraphs() for n in ng.getNodes()
-                          if n.getCategory() in ("image", "tiledimage"))
-        if pictures:
-            errs.append(f"HairStrand: {pictures} read a picture; a strand has no atlas")
-        if not _is_graph_driven(_shader_input(doc, "base_color")):
-            errs.append("HairStrand: base_color has no connected source, so the tint never reaches the hair")
-
-    elif master in ("TranslucentThin", "TranslucentThick"):
-        need_shader("specular_ior", "IOR is what refracts")
-        need_shader("transmission_weight", "nothing transmits at weight 0")
-        need_shader("transmission_color", "the absorption/tint colour")
-        need_thin_walled(master == "TranslucentThin")
-        if master == "TranslucentThick":
-            need_shader("transmission_depth",
-                        "absorption depth IS Thick's defining property (Beer-Lambert); "
-                        "without it Thick is just Thin")
-
-    elif master in ("Subsurface", "Skin"):      # Phase35: Skin takes Subsurface's inputs
-        if master == "Skin" and _shader_input(doc, "coat_weight") is not None:
-            errs.append("Skin: coat_weight is set, and the Skin master draws no coat (a coated article is Subsurface)")
-        need_shader("subsurface_weight", "nothing scatters at weight 0")
-        need_shader("subsurface_color", "the SSS colour")
-        need_shader("subsurface_radius", "the scattering length scale")
-        need_shader("subsurface_radius_scale", "the per-channel mean-free-path multiplier")
-
-    elif master == "Emissive":
-        need_shader("emission_color", "emission colour IS this master's defining property")
-        lum = _shader_input(doc, "emission_luminance")
-        # Phase12 12.4: where brightness is a Creator port the shader input is driven by the
-        # graph, and the article's own value is the port's start value on the interface. A
-        # Creator may take it to 0; an ARTICLE must still start above it.
-        start = iface.get("emission_luminance") if _is_graph_driven(lum) else \
-            (lum.getValueString() if lum is not None else None)
-        if start is None or _as_float(start) <= 0:
-            errs.append("Emissive: emission_luminance is absent or 0 — it would not glow")
-
-    elif master == "TwoLayer":
-        need_iface("layer_blend_balance", "the blend shaping controls")
-        need_iface("layer_blend_contrast", "the blend shaping controls")
-        graph_nodes = {n.getName() for ng in doc.getNodeGraphs() for n in ng.getNodes()}
-        if "maskset_tex" not in graph_nodes:
-            errs.append("TwoLayer: no maskset — maskset.R IS the layer-2 coverage; without "
-                        "it nothing says WHERE layer 2 sits")
-        layer2 = [p for p in ("layer2_base_color", "layer2_roughness", "layer2_metalness")
-                  if p in iface]
-        layer2 += [n for n in graph_nodes if n.startswith("layer2_") and n.endswith("_tex")]
-        if not layer2:
-            errs.append("TwoLayer: no second layer authored — two REAL layers is the whole "
-                        "master (MasterSet.md); a clearcoat cannot render rust")
-        # The blend is t = k * maskset_blend. At the schema default (0.0) layer 2 is
-        # invisible no matter what else the article authors — an inert master.
-        blend = iface.get("maskset_blend")
-        if blend is None:
-            errs.append("TwoLayer: maskset_blend not exposed — it is the maskset's master "
-                        "strength; the layer-2 blend is scaled by it")
-        elif _as_float(blend) <= 0:
-            errs.append(f"TwoLayer: maskset_blend={blend!r} — t = k * maskset_blend, so at 0 "
-                        f"layer 2 is invisible however it is authored. Author a nonzero start "
-                        f"value.")
-
-    return errs
+    """The master's DEFINING author-tier carriers are present AND wired (Phase 71): its carriers in
+    masters.py. Six of the seven masters shipped unable to express the one property they exist
+    for; this check is what makes that a failure instead of a silently-inert material."""
+    master, iface = _master_token(doc), _iface_inputs(doc)
+    return [f"{master}: {where} {name} {M.WORDS[word]} — {why}"
+            for where, name, word, why in (M.MASTERS[master].carriers if master in M.MASTERS else ())
+            if not _carrier_holds(doc, iface, where, name, word)]
 
 
 def check_data_colorspaces(doc) -> list:

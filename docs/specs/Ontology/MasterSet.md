@@ -8,7 +8,9 @@ This spec is the **producer side** of the master contract: the masters, their to
 
 > **Governing insight:** only **a renderer that partitions shader space forces the split.** Blender Principled BSDF and MaterialX `open_pbr_surface` are each one über-shader; with only those targets ONE master would suffice. Masters exist because **Unreal partitions shader space by blend mode / domain** (opaque vs masked vs translucent are different compiled graphs). So the set is *"how such a renderer forces us to partition OpenPBR space"* — every master is a **window onto the same canonical OpenPBR model**, which is what keeps cross-renderer [parity](../../Glossary.md) honest.
 
-## v1 baseline = 7 masters + 1 system material
+## The master set = 10 masters + 1 system material
+
+*(2026-12-22, platform #563: was "v1 baseline = 7 masters + 1 system material"; Hair, HairStrand and Skin were added since. What each master takes, requires and forbids, its Blender parts, whether it is two-sided and the carriers an article of it must have are data in `tools/converters/masters.py`; every tool reads them there.)*
 
 | Master (identity token) | Typical materials, by class (examples, not a routing rule; see [§Master resolution](#master-resolution--the-article-declares-its-master)) | Key extra params | Notes |
 |-------------------------|---------------------------|------------------|-------|
@@ -41,6 +43,7 @@ This spec is the **producer side** of the master contract: the masters, their to
 | `TranslucentThin` | Glass_Clear |
 | `TranslucentThick` | Diamond_Brilliant |
 | `Subsurface` | Marble_Veined_Polished |
+| `Skin` *(2026-12-14)* | the six `Skin_Fitzpatrick*` articles · Skin_Neutral |
 | `TwoLayer` | Rust_OnSteel_Flaking |
 | `Emissive` | Neon_Signage |
 | `system` | IMRSV_MissingMaterial |

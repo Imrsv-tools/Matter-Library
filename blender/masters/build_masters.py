@@ -72,8 +72,13 @@ the article loader (``load_article.py``) wires UV -> ML_Place2D -> Image nodes -
 from __future__ import annotations
 
 import math
+import sys
+from pathlib import Path
 
 import bpy
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "converters"))
+import masters as M  # noqa: E402  (the master set's rules)
 
 VERSION = 13    # bump when a group's contents change; ensure_*() rebuilds an older one
 #               (13: Phase26, the Subsurface master's makeup layer)
@@ -96,26 +101,6 @@ SUBSURFACE_METHOD = "RANDOM_WALK_SKIN"
 OVERLAYS = (1, 2, 3)
 GATE_CHANNEL = {1: "G", 2: "B", 3: "A"}     # MasterSet §MaskSet channel contract
 DUST_RGBA = (0.413, 0.386, 0.308, 1.0)       # the assembler's DUST_COLOR (linear), Phase10
-
-# master -> the parts it switches on over the Opaque core
-MASTER_PARTS = {
-    "Opaque": set(),
-    "TwoLayer": {"layer2"},
-    "Masked": {"opacity"},
-    "Hair": {"hair"},               # soft coverage + thin-walled translucency (Phase08 8.1)
-    "HairStrand": set(),            # strand hair (Phase32): plain Principled; its look is Unreal's to judge
-    "Emissive": {"emission"},
-    "TranslucentThin": {"transmission"},
-    "TranslucentThick": {"transmission", "thick"},
-    "Subsurface": {"subsurface"},
-    "Skin": {"subsurface"},         # Phase35 (RD-P35-2): drawn as Subsurface; Unreal's is its own graph
-}
-# The masters that draw BOTH sides of a face (MasterSet §Material-settings intent, the Two-sided
-# column); every other master draws a face's front only. The loader turns Backface Culling on
-# for those others, so the viewport and Eevee stop drawing a face Unreal will not, and Blender's
-# USD export, which writes ``doubleSided`` from that switch, writes 0 for their meshes
-# (2026-10-11). Cycles does not read the switch, so the parity rig's pictures do not change.
-TWO_SIDED = {"Masked", "Hair", "TranslucentThin", "TranslucentThick"}
 
 
 def _group(name: str, sockets_in, sockets_out):
@@ -681,7 +666,7 @@ def _build(name: str, parts: set):
     return ng
 
 
-MASTERS = {m: (lambda m=m: _build(f"ML_{m}", MASTER_PARTS[m])) for m in MASTER_PARTS}
+MASTERS = {m: (lambda m=m: _build(f"ML_{m}", M.MASTERS[m].parts)) for m in M.DRAWN}
 
 
 def ensure_opaque():
