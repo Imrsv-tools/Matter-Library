@@ -14,12 +14,20 @@ install) and ``build_snapshot.py`` (the site file), so the two never disagree:
   contributor, its full ``credit`` in the site file's shape (A9), and Phase15's group, when and
   sky. The dev catalog's entry and the header ``stamp`` both take it, so the two cannot disagree.
 * ``stamp(src, dst, facts)``: a copy of the HDRI with those facts in its Radiance header, one
-  ``MATTER_`` line per fact; the pixels are the source's bytes. Made only in a served copy, never
-  in the repo (RD-P16-12). ``read_stamp(path)`` reads them back.
+  ``MATTER_`` line per fact, and the sha256 of the source it was made from; the pixels are the
+  source's bytes. Made only in a served copy, never in the repo (RD-P16-12). ``read_stamp(path)``
+  reads them back.
+* ``serve(listed, folder, ...)``: the served files of each HDRI in a release folder (platform
+  #565): its stamped ``.hdr`` and thumbnail at the catalog's paths (``payload_path``,
+  ``thumbnail_path``), and its cube beside the ``.hdr``; ``check(listed, folder)`` says what is
+  wrong with them. Both the dev install (``release_folder.py``) and an approved release's staging
+  (``stage_release.py``) make them here, by one rule: a file is current when it was made from its
+  source's bytes as they are (their sha256, in the stamp or the JPEG's comment), never by a clock.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -36,6 +44,7 @@ sys.path.insert(0, str(REPO / "tools" / "converters"))
 import groups as G  # noqa: E402  (Phase15: the HDRI group, and when and sky from the record)
 sys.path.insert(0, str(REPO / "tools" / "releases"))
 import atomic_write as AW  # noqa: E402
+sys.path.insert(0, str(REPO / "tools" / "compressors"))   # compress_textures and hdri_cube, where used
 
 # Under a repo root: the HDRIs, their records and the library-wide settings.
 HDRIS = Path("MatterLibrary") / "hdris"
@@ -62,7 +71,8 @@ EDITED_FROM = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
 # catalog's. Credit fields are `MATTER_CREDIT_<FIELD>`; a field with several values (authors,
 # sponsors) repeats its key, each value one JSON object. Readers skip header lines they do not know.
 PREFIX = "MATTER_"
-SCALARS = ("id", "version", "licence", "contributor", "group", "when", "sky")   # no "name": RD-LBL-1
+SCALARS = ("id", "version", "licence", "contributor", "group", "when", "sky",   # no "name": RD-LBL-1
+           "source_sha256")   # a stamp's own: the source it was made from (platform #565)
 CREDIT_SCALARS = ("title", "source", "source_url", "asset_url", "edited_from_name", "edited_from_url")
 CREDIT_LISTS = {"authors": "AUTHOR", "sponsors": "SPONSOR"}
 
@@ -115,20 +125,53 @@ def default(listed: list[dict]) -> str | None:
     return by_source.get(name, name)
 
 
-def stale(src: Path, dst: Path) -> bool:
-    """True when the thumbnail is missing, or older than its HDRI or than this recipe."""
-    return not dst.is_file() or dst.stat().st_mtime < max(src.stat().st_mtime, Path(__file__).stat().st_mtime)
+# What a thumbnail is made by: a change to the size, the tone or the quality is another picture.
+RECIPE = hashlib.sha256(json.dumps([THUMBNAIL, TONE, QUALITY]).encode()).hexdigest()[:16]
 
 
-def thumbnail(src: Path, dst: Path) -> None:
-    """Make dst (.jpg or .webp) from the HDRI src, tone-mapped, written atomically."""
+def payload_path(identity: str) -> str:
+    """An HDRI's stamped copy in a release folder, catalog-relative (RuntimeCatalog.md)."""
+    return f"hdris/{identity}.hdr"
+
+
+def thumbnail_path(identity: str) -> str:
+    """An HDRI's thumbnail in a release folder, catalog-relative (RuntimeCatalog.md)."""
+    return f"thumbnails/hdris/{identity}.jpg"
+
+
+def cube_path(identity: str) -> str:
+    """An HDRI's cube in a release folder, beside its stamped copy."""
+    return f"hdris/{identity}.dds"
+
+
+def thumbnail(src: Path, dst: Path, sha: str | None = None) -> None:
+    """Make dst (.jpg or .webp) from the HDRI src, tone-mapped, written atomically. Its comment
+    names what it was made from (``source_sha256``, ``RECIPE``), so ``thumbnail_current`` can tell."""
     magick = shutil.which("magick")
     if not magick:
         raise SystemExit("ImageMagick's `magick` is needed to make HDRI thumbnails")
     dst.parent.mkdir(parents=True, exist_ok=True)
+    made_from = f"{sha or source_sha256(src)} {RECIPE}"
     with AW.replacing(dst) as tmp:  # the format from dst's suffix: the temp's own is .tmp
         subprocess.run([magick, str(src), "-resize", THUMBNAIL + "!", *TONE, "-quality", QUALITY,
-                        f"{dst.suffix[1:]}:{tmp}"], check=True)
+                        "-set", "comment", made_from, f"{dst.suffix[1:]}:{tmp}"], check=True)
+
+
+def _jpeg_comment(path: Path) -> str | None:
+    """A JPEG's comment (its COM segment), or None."""
+    data = path.read_bytes()
+    i = 2 if data[:2] == b"\xff\xd8" else len(data)
+    while i + 4 <= len(data) and data[i] == 0xFF and data[i + 1] != 0xDA:   # up to the pixels
+        size = int.from_bytes(data[i + 2:i + 4], "big")
+        if data[i + 1] == 0xFE:
+            return data[i + 4:i + 2 + size].decode("latin-1")
+        i += 2 + size
+    return None
+
+
+def thumbnail_current(src_sha: str, dst: Path) -> bool:
+    """True when dst is the thumbnail of the source whose sha256 is src_sha, by this recipe."""
+    return dst.is_file() and _jpeg_comment(dst) == f"{src_sha} {RECIPE}"
 
 
 # ------------------------------------------------------------------ Phase16: what it says it is
@@ -194,15 +237,27 @@ def _split(data: bytes) -> tuple[bytes, bytes]:
     return data[:end + 1], data[end + 1:]
 
 
-def stamp(src: Path, dst: Path, f: dict) -> None:
-    """Write dst: src with the facts at the end of its header, any earlier MATTER_ lines dropped.
-    Everything after the header is src's own bytes. Written atomically."""
-    head, rest = _split(src.read_bytes())
+def _unstamped(data: bytes) -> bytes:
+    """A Radiance file's bytes without its MATTER_ lines: what a stamp is made from."""
+    head, rest = _split(data)
     kept = [ln for ln in head.decode("latin-1").splitlines() if not ln.startswith(PREFIX)]
-    new = ("\n".join(kept) + "\n").encode("latin-1") + \
-        ("\n".join(header_lines(f)) + "\n").encode("utf-8")
+    return ("\n".join(kept) + "\n").encode("latin-1") + rest
+
+
+def source_sha256(src: Path) -> str:
+    """The sha256 of an HDRI as a stamp is made from it (its bytes, without MATTER_ lines, so a
+    stamped copy has its source's)."""
+    return hashlib.sha256(_unstamped(src.read_bytes())).hexdigest()
+
+
+def stamp(src: Path, dst: Path, f: dict) -> None:
+    """Write dst: src with the facts and its sha256 (``source_sha256``) at the end of its header,
+    any earlier MATTER_ lines dropped. Everything after the header is src's own bytes. Written
+    atomically."""
+    head, rest = _split(_unstamped(src.read_bytes()))
+    lines = header_lines(dict(f, source_sha256=hashlib.sha256(head + rest).hexdigest()))
     dst.parent.mkdir(parents=True, exist_ok=True)
-    AW.write_bytes(dst, new + rest)
+    AW.write_bytes(dst, head + ("\n".join(lines) + "\n").encode("utf-8") + rest)
 
 
 def read_stamp(path: Path) -> dict:
@@ -233,18 +288,91 @@ def read_stamp(path: Path) -> dict:
     return out
 
 
-def stamp_says(path: Path, f: dict) -> bool:
-    """True when the stamped file's header says exactly the facts ``f``."""
-    want = dict(f)
+def stamp_current(src_sha: str, dst: Path, f: dict) -> bool:
+    """True when dst is a stamped copy of the source whose sha256 is src_sha, saying exactly the
+    facts ``f``: a changed record or changed pixels restamp, whatever the files' times."""
+    if not dst.is_file():
+        return False
+    want = dict(f, source_sha256=src_sha)
     if "credit" in want:   # the Markdown line is not in the header (header_lines)
         want["credit"] = {k: v for k, v in want["credit"].items() if k != "edited_from"}
-    return read_stamp(path) == want
+    return read_stamp(dst) == want
 
 
-def stamp_stale(src: Path, dst: Path, f: dict) -> bool:
-    """True when the stamped copy is missing, older than its HDRI, or says other than the facts
-    (the header is compared, so a changed record restamps without any clock)."""
-    return not dst.is_file() or dst.stat().st_mtime < src.stat().st_mtime or not stamp_says(dst, f)
+# ------------------------------------------------------------------ served files (platform #565)
+
+def cube_jobs(listed: list[dict]) -> list[tuple[Path, Path]]:
+    """``compress_textures.stage``'s jobs for the HDRIs' cubes: each .hdr and its cube's name."""
+    return [(h["path"], Path(cube_path(h["identity"])).relative_to("hdris")) for h in listed]
+
+
+def serve(listed: list[dict], folder: Path, cubes_at: Path | None = None, encoder=None,
+          build: bool = True) -> dict:
+    """Bring each HDRI's served files in the release folder ``folder`` up to date (``listed``:
+    ``on_disk()`` rows): its stamped copy at ``payload_path``, its thumbnail at ``thumbnail_path``,
+    each remade only when it was not made from the source as it is (``stamp_current``,
+    ``thumbnail_current``), and with ``cubes_at`` its cube beside the .hdr. The cubes are staged
+    together in ``cubes_at`` through ``encoder`` (``compress_textures.stage``; with ``build`` False
+    only what the encode cache holds) and linked in when that is not the folder's own ``hdris/``.
+    A file in ``hdris/`` or ``thumbnails/hdris/`` no HDRI names is removed.
+    Returns {stamped, pictured, cubes: how many are served, missed: ["<hdr>: why"]}."""
+    hdris, pictures = folder / "hdris", folder / "thumbnails" / "hdris"
+    if hdris.is_symlink():           # an install from before Phase16 linked the checkout's folder
+        hdris.unlink()
+    hdris.mkdir(parents=True, exist_ok=True)
+    stamped = pictured = 0
+    for h in listed:
+        sha, f = source_sha256(h["path"]), facts(h)
+        hdr, jpg = folder / payload_path(h["identity"]), folder / thumbnail_path(h["identity"])
+        if not stamp_current(sha, hdr, f):
+            stamp(h["path"], hdr, f)
+            stamped += 1
+        if not thumbnail_current(sha, jpg):
+            thumbnail(h["path"], jpg, sha)
+            pictured += 1
+    cubes, missed = [], []
+    if cubes_at is not None:
+        import compress_textures as CT   # Pillow and numpy: only where cubes are served
+        st = CT.stage(cube_jobs(listed), cubes_at, encoder, build=build)
+        cubes, missed = [cubes_at / rel for rel in st["staged"]], st["missed"]
+        if cubes_at.resolve() != hdris.resolve():
+            for target in cubes:
+                link = hdris / target.name
+                if not (link.is_symlink() and link.resolve() == target.resolve()):
+                    link.unlink(missing_ok=True)
+                    link.symlink_to(target)
+    _prune(hdris, {Path(payload_path(h["identity"])).name for h in listed} | {c.name for c in cubes})
+    _prune(pictures, {Path(thumbnail_path(h["identity"])).name for h in listed})
+    return {"stamped": stamped, "pictured": pictured, "cubes": len(cubes), "missed": missed}
+
+
+def _prune(folder: Path, keep: set[str]) -> None:
+    """Remove each file (or link) in ``folder`` whose name is not in ``keep``."""
+    for p in folder.iterdir() if folder.is_dir() else []:
+        if (p.is_file() or p.is_symlink()) and p.name not in keep:
+            p.unlink()
+
+
+def check(listed: list[dict], folder: Path) -> list[str]:
+    """What is wrong with each HDRI's served files in ``folder`` ([] when nothing): its stamped .hdr
+    is made from the source as it is and says its facts, its cube is a valid cube of it, its
+    thumbnail is made from it."""
+    import hdri_cube as hc   # numpy: only where cubes are checked
+    errs = []
+    for h in listed:
+        sha, hdr = source_sha256(h["path"]), folder / payload_path(h["identity"])
+        dds, jpg = folder / cube_path(h["identity"]), folder / thumbnail_path(h["identity"])
+        if not hdr.is_file():
+            errs.append(f"missing staged HDRI: {hdr.name}")
+        elif not stamp_current(sha, hdr, facts(h)):
+            errs.append(f"staged HDRI {hdr.name}: its stamp does not say {h['source_id']}'s facts and bytes")
+        _, _, height = vm.read_hdr_header(h["path"])
+        problems = hc.validate_cube_dds(dds, min(height, hc.MAX_FACE)) if dds.is_file() else ["missing"]
+        if problems:
+            errs.append(f"staged cube {dds.name}: {'; '.join(problems)}")
+        if not thumbnail_current(sha, jpg):
+            errs.append(f"staged thumbnail {jpg.name}: missing, or not made from {h['source_id']} as it is")
+    return errs
 
 
 def main(argv=None) -> int:
