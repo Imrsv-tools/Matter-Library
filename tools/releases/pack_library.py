@@ -12,6 +12,9 @@ machine without the bucket packs it here itself.
 
 The id and the format are ``docs/specs/Distribution/ReleaseModel.md`` §The Library file's. The
 pinned texture encoder is required: without it the textures would go in without their ``.dds``.
+
+A Library file of the same id already in DIR, matching its ``.sha256``, is not packed again: one id
+packs to the same bytes, and a Studio Build packs on every run.
 """
 
 from __future__ import annotations
@@ -47,6 +50,15 @@ def release_id(repo: Path = S.REPO) -> str:
     if tag.returncode == 0:
         return f"{S.DEV}-{tag.stdout.strip()}"
     return f"{S.DEV}-{_git(repo, 'rev-parse', '--short=12', 'HEAD').stdout.strip()}"
+
+
+def already_packed(rid: str, into: Path) -> Path | None:
+    """``into``/MatterLibrary-<rid>.txz when it is there with a ``.sha256`` that matches it, else None."""
+    file = into / f"MatterLibrary-{rid}.txz"
+    sha = Path(f"{file}.sha256")
+    if file.is_file() and sha.is_file() and sha.read_text().split()[:1] == [CT.sha256(file)]:
+        return file
+    return None
 
 
 def pack(release: Path, rid: str, into: Path) -> Path:
@@ -100,6 +112,10 @@ def main(argv=None) -> int:
     ap.add_argument("--into", type=Path, default=PACKED, help=f"where the file goes (default {PACKED})")
     args = ap.parse_args(argv)
     rid = release_id()
+    if file := already_packed(rid, args.into.resolve()):
+        print(f"already packed: {file.name} matches its .sha256")
+        print(file)
+        return 0
     if not CT._check_encoder():
         raise SystemExit("the pinned texture encoder is missing (see compress_textures.py): a Library file carries "
                         "each texture's .dds")
