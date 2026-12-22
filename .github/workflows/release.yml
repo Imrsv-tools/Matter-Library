@@ -43,10 +43,6 @@ jobs:
     environment: library-release
     timeout-minutes: 120
     steps:
-      - name: The tag is a v* tag
-        run: |
-          case "$TAG" in v*) ;; *) echo "::error::$TAG is not a v* tag"; exit 1 ;; esac
-
       - name: Check out the tag, with its textures (LFS objects are kept on the runner's cache volume)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,10 +58,10 @@ jobs:
 
       - name: Pack the Library file
         run: |
-          uv run --locked tools/releases/pack_library.py --into "$RUNNER_TEMP/library"
-          # The tag's id (ReleaseModel.md §The Library file): packed under any other, the checkout was not on the tag
+          uv run --locked --no-dev tools/releases/pack_library.py --into "$RUNNER_TEMP/library"
+          # The tag's id (ReleaseModel.md §The Library file): packed under any other, the checkout was not on a v* tag
           file="$RUNNER_TEMP/library/MatterLibrary-matterlib-dev-$TAG.txz"
-          if [ ! -f "$file" ]; then echo "::error::no $file: the checkout is not on $TAG"; exit 1; fi
+          if [ ! -f "$file" ]; then echo "::error::no $file: $TAG is not a v* tag"; exit 1; fi
           echo "LIBRARY_FILE=$file" >> "$GITHUB_ENV"
 
       - name: Upload it to the bucket
@@ -73,4 +69,4 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
           BUCKET: ${{ vars.BUCKET }}
-        run: uv run --locked tools/releases/upload_library.py "$LIBRARY_FILE" "$BUCKET"
+        run: uv run --locked --no-dev tools/releases/upload_library.py "$LIBRARY_FILE" "$BUCKET"

@@ -11,7 +11,6 @@
 set -euo pipefail
 
 ORG_URL=https://github.com/Imrsv-tools
-FILES=(.runner .credentials .credentials_rsaparams)
 cd "$HOME/actions-runner"
 
 if [ "${1:-}" = register ]; then
@@ -24,7 +23,7 @@ if [ "${1:-}" = register ]; then
   # --no-default-labels: no workflow outside this group's repository can ask for it by self-hosted/Linux/X64
   ./config.sh --unattended --url "$ORG_URL" --token "$RUNNER_TOKEN" --name "$RUNNER_NAME" \
     --runnergroup matter-library --labels matter-library --no-default-labels --work _work
-  cp "${FILES[@]}" /identity/
+  cp .runner .credentials .credentials_rsaparams /identity/
   echo "registered $RUNNER_NAME"
   exit 0
 fi
@@ -33,5 +32,5 @@ if [ ! -f /identity/.runner ]; then
   echo "not registered: run the container once with the argument register (setup-runner.sh)" >&2
   exit 1
 fi
-cp "${FILES[@]/#//identity/}" .
+cp -a /identity/. .
 exec ./run.sh

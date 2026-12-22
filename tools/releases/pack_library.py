@@ -3,10 +3,9 @@
 
     pack_library.py [--into DIR]        prints the Library file's path last
 
-The release is served as ``serve_to_stage.py --compressed`` serves it (``serve_release``), into
-``library/staging/pack/matterlib-dev/`` (git-ignored) rather than into a Stage runtime, without this
-machine's local test articles and without HDRI cubes (a machine that built them with ``--cubes``
-would pack other bytes than one that did not; CI builds none), and packed as
+The release is served as ``serve_to_stage.py --compressed`` serves it (``serve_release`` with
+``pack``: only what the checkout holds, every PNG with its .dds), into a fresh
+``library/staging/pack/matterlib-dev/`` (git-ignored) rather than into a Stage runtime, and packed as
 ``DIR/MatterLibrary-<id>.txz`` beside its ``.sha256`` (default DIR: ``library/staging/pack/``). The
 release workflow (``.github/workflows/release.yml``) uploads what this packs; a Studio Build on a
 machine without the bucket packs it here itself.
@@ -18,6 +17,7 @@ pinned texture encoder is required: without it the textures would go in without 
 from __future__ import annotations
 
 import argparse
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -30,11 +30,10 @@ import atomic_write as AW  # noqa: E402
 import compress_textures as CT  # noqa: E402  (on the path serve_to_stage puts it on)
 
 PACKED = S.REPO / "library" / "staging" / "pack"     # git-ignored (library/staging/)
-NAME = S.DEV                                          # matterlib-dev: the id's stem
 
 
-def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+def _git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=check)
 
 
 def release_id(repo: Path = S.REPO) -> str:
@@ -44,10 +43,10 @@ def release_id(repo: Path = S.REPO) -> str:
     if changes:
         raise SystemExit("the checkout has uncommitted changes; a Library file is named by its commit and must "
                         "hold that commit, so commit them first:\n" + "\n".join(changes.splitlines()[:10]))
-    tag = _git(repo, "describe", "--tags", "--exact-match", "--match", "v*", "HEAD")
+    tag = _git(repo, "describe", "--tags", "--exact-match", "--match", "v*", "HEAD", check=False)
     if tag.returncode == 0:
-        return f"{NAME}-{tag.stdout.strip()}"
-    return f"{NAME}-{_git(repo, 'rev-parse', '--short=12', 'HEAD').stdout.strip()}"
+        return f"{S.DEV}-{tag.stdout.strip()}"
+    return f"{S.DEV}-{_git(repo, 'rev-parse', '--short=12', 'HEAD').stdout.strip()}"
 
 
 def pack(release: Path, rid: str, into: Path) -> Path:
@@ -106,8 +105,10 @@ def main(argv=None) -> int:
     if not CT._check_encoder():
         raise SystemExit("the pinned texture encoder is missing (see compress_textures.py): a Library file carries "
                         "each texture's .dds")
-    release = PACKED / NAME
-    S.serve_release(release, compressed=True, cubes=False, local=None)
+    release = PACKED / S.DEV
+    if release.exists():
+        shutil.rmtree(release)     # fresh: nothing an earlier pack served (another snapshot's pictures) is kept
+    S.serve_release(release, compressed=True, pack=True)
     file = pack(release, rid, args.into.resolve())
     print(file)
     return 0

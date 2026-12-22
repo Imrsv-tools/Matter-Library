@@ -3,6 +3,7 @@
 
     uv run tools/releases/test_upload_library.py        exit 0 = PASS
 """
+import hashlib
 import json
 import os
 import sys
@@ -32,7 +33,7 @@ def check(cond, what):
 def library(folder: Path, rid: str, content: bytes) -> Path:
     file = folder / f"MatterLibrary-{rid}.txz"
     file.write_bytes(content)
-    Path(f"{file}.sha256").write_text(f"{content.hex():0>64}  {file.name}\n")
+    Path(f"{file}.sha256").write_text(f"{hashlib.sha256(content).hexdigest()}  {file.name}\n")
     return file
 
 
@@ -79,6 +80,17 @@ with mock_aws(), tempfile.TemporaryDirectory() as tmp:
     left = {k.split("/")[1] for k in keys(s3) if k.startswith("matterlib/")}
     check(left == {"matterlib-dev-v0.2.0", "matterlib-dev-v0.3.0", "matterlib-0.1.0"},
           "kept: the one a build.json names, the one just uploaded, and the approved release")
+
+    stale = tmp / "stale"
+    stale.mkdir()
+    old = library(stale, "matterlib-dev-v0.4.0", b"\x04")
+    old.write_bytes(b"\x05")
+    before = keys(s3)
+    try:
+        U.upload(s3, BUCKET, old)
+        check(False, "a .sha256 that does not match its .txz is refused")
+    except SystemExit:
+        check(keys(s3) == before, "a .sha256 that does not match its .txz is refused, and nothing goes up")
 
     print("== the file's name ==")
     try:

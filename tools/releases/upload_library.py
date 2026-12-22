@@ -20,6 +20,7 @@ An approved release (``matterlib-<version>``) is never removed.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -81,7 +82,11 @@ def upload(s3, bucket: str, file: Path) -> bool:
     """`file` and its .sha256 to matterlib/<id>/. False, said, when the bucket holds the id under another checksum."""
     folder = f"{LIBRARIES}{release_id(file)}/"
     sha = Path(f"{file}.sha256")
-    wanted = sha.read_text(encoding="utf-8").split()[0]
+    wanted, name = sha.read_text(encoding="utf-8").split()
+    with file.open("rb") as f:
+        actual = hashlib.file_digest(f, "sha256").hexdigest()
+    if (wanted, name) != (actual, file.name):
+        raise SystemExit(f"upload_library: {sha.name} does not describe {file.name} (an older pack's?): pack again")
     there = read_key(s3, bucket, f"{folder}{sha.name}")
     if there is None:
         for path in (file, sha):

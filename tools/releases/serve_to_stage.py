@@ -440,9 +440,9 @@ def farm_textures(dev: Path, src_root: Path, staging: Path, staged: list[Path], 
 
 
 def serve_textures(dev: Path, compressed: bool, src_root: Path = None, staging: Path = None,
-                   compress=compress_png, encoder_ok=None, local: Path = None) -> str:
+                   compress=compress_png, encoder_ok=None, local: Path = None, complete: bool = False) -> str:
     """Serve the checkout's textures (and ``local``'s, the local test articles'): the plain link, or with --compressed the folder of links
-    with each PNG's .dds. Returns the line the serve prints."""
+    with each PNG's .dds. With ``complete``, a PNG left without its .dds stops the serve. Returns the line the serve prints."""
     import compress_textures as CT
     src_root = src_root or SOURCE / "textures"
     staging = staging or DEV_STAGING
@@ -457,6 +457,8 @@ def serve_textures(dev: Path, compressed: bool, src_root: Path = None, staging: 
             farm_textures(dev, src_root, staging, st["staged"], local)
             for m in st["missed"]:
                 print(f"textures  no .dds for {m}", file=sys.stderr)
+            if complete and st["missed"]:
+                raise SystemExit(f"textures  {len(st['missed'])} PNG(s) without their .dds: the release must carry each one's")
             return (f"textures  {len(st['staged'])} .dds served beside their PNGs ({st['made']} compressed, "
                     f"{st['kept']} up to date, {st['removed']} removed, {len(st['missed'])} without) "
                     f"from {staging}")
@@ -533,28 +535,37 @@ def view(composition: Path, lib: Path) -> None:
     print(f"view   USDLiveView on {composition}")
 
 
-def serve_release(dev: Path, compressed: bool, cubes: bool, local: Path | None) -> dict:
+def serve_release(dev: Path, compressed: bool, pack: bool = False) -> dict:
     """The dev release folder ``dev`` made from the working tree, its catalog last: materials,
-    textures (with ``compressed``, their .dds), makeup pieces, thumbnails and HDRIs (with ``cubes``,
-    each one's cube when the dev staging tree holds it up to date), plus the test articles under ``local`` (``LOCAL``; None for none). Returns the catalog."""
+    textures (with ``compressed``, their .dds), makeup pieces, thumbnails and HDRIs (with
+    ``compressed``, each one's cube when the dev staging tree holds it up to date), plus this
+    machine's test articles (``LOCAL``). Returns the catalog.
+
+    With ``pack`` (pack_library.py), only what the checkout holds: no test articles and no cubes
+    (a machine that built them would pack other bytes than one that did not), the .dds staged in
+    ``<dev>.dds`` beside ``dev`` rather than in the serve's ``DEV_STAGING``, and every PNG must get
+    its .dds."""
+    local = None if pack else LOCAL
+    staging = dev.with_name(f"{dev.name}.dds") if pack else DEV_STAGING
     dev.mkdir(parents=True, exist_ok=True)
-    local_ = local_entries(local) if local else []
-    if local_:
+    articles = local_entries(local) if local else []
+    if articles:
         farm_textures(dev, SOURCE / "materials", local, [], local / "materials", name="materials")
     else:
         if not (dev / "materials").is_symlink():
             discard(dev / "materials")        # an earlier serve's folder of links
         link(dev / "materials", SOURCE / "materials")
-    print(serve_textures(dev, compressed, local=local / "textures" if local_ else None))
+    print(serve_textures(dev, compressed, staging=staging, local=local / "textures" if articles else None,
+                         complete=pack))
     catalog = working_tree_catalog()
-    catalog["materials"] += local_
-    if local_:
-        print("local  test articles, this machine only: " + ", ".join(e["display_name"] for e in local_))
+    catalog["materials"] += articles
+    if articles:
+        print("local  test articles, this machine only: " + ", ".join(e["display_name"] for e in articles))
     if catalog.get("pieces"):
         link(dev / "makeup", PIECES)      # Phase26: the piece records, live like the materials
     import material_thumbnails as MT
     mt = MT.serve(dev, catalog["materials"], SOURCE)
-    for e in local_:         # a test article's own picture, made by hand beside it
+    for e in articles:         # a test article's own picture, made by hand beside it
         pic = local / "thumbnails" / f"{Path(e['payload_path']).stem}.jpg"
         if pic.is_file():
             shutil.copy2(pic, dev / MT.FOLDER / pic.name)
@@ -563,7 +574,7 @@ def serve_release(dev: Path, compressed: bool, cubes: bool, local: Path | None) 
           f"machine's masters, {mt['published']} from {mt['tag'] or 'no published snapshot'}), "
           f"{mt['none']} without; {mt['made']} made in {dev / MT.FOLDER}")
     if catalog.get("hdris"):
-        served = serve_hdris(dev, cubes)
+        served = serve_hdris(dev, compressed and not pack)
         made = make_thumbnails(dev, catalog["hdris"])
         print(f"hdris  {len(catalog['hdris'])} served, default {catalog['default_hdri']}; "
               f"{served}; {made} thumbnail(s) made in {dev / 'thumbnails' / 'hdris'}")
@@ -614,7 +625,7 @@ def main(argv=None) -> int:
         dev = lib / "releases" / DEV
         if args.cubes:
             print("hdris  " + build_cubes(H.on_disk()))
-        catalog = serve_release(dev, args.compressed, args.compressed, LOCAL)
+        catalog = serve_release(dev, args.compressed)
         current = json.loads(selector.read_text()).get("active_release") if selector.exists() else None
         if current != DEV:
             backup.write_text(selector.read_text() if selector.exists()

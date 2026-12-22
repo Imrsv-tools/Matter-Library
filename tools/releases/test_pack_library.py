@@ -26,7 +26,7 @@ def check(cond, what):
 
 
 def git(repo, *args):
-    subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+    return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout
 
 
 def refused(fn):
@@ -45,8 +45,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (repo / "a.txt").write_text("a")
     git(repo, "add", "a.txt")
     git(repo, "commit", "-qm", "a")
-    commit = subprocess.run(["git", "-C", str(repo), "rev-parse", "--short=12", "HEAD"],
-                            capture_output=True, text=True).stdout.strip()
+    commit = git(repo, "rev-parse", "--short=12", "HEAD").strip()
 
     print("== the id ==")
     check(P.release_id(repo) == f"matterlib-dev-{commit}", "off a tag: the 12-digit commit")

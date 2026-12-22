@@ -4,10 +4,11 @@
 # really advanced and I don't want it"). Actions are on in this repo since 2026-12-22 for the
 # release workflow (release.yml).
 #
-# Runs the same one command a person runs locally (docs/ToolingConventions.md §Entry points),
-# but STRICT: every lane must run, so a skipped lane fails the check. It runs on this repository's
-# own runner (tools/ci/runner), whose image carries the pinned texture encoder, but neither Blender
-# nor the USD tools: the lanes that need them skip there, which --strict fails.
+# Runs the same one command a person runs locally (docs/ToolingConventions.md §Entry points), on this
+# repository's own runner (tools/ci/runner), whose image carries the pinned texture encoder but neither
+# Blender nor the USD tools: the lanes that need them skip there, and the summary names them. Not
+# --strict, which a skip fails: the strict check before merging stays a maintainer's, on a machine
+# that has every tool.
 #
 # Security (Phase02 §Risk lane): a read-only token; no secrets; nothing runs for a pull request,
 # since a self-hosted runner would run a fork's code. Asking this workflow for a secret, a write
@@ -28,7 +29,7 @@ concurrency:
 
 jobs:
   gate:
-    name: Structural gate (strict)
+    name: Structural gate
     runs-on: [matter-library]
     timeout-minutes: 60
     steps:
@@ -43,5 +44,5 @@ jobs:
           mkdir -p /cache/dds_cache
           ln -sfn /cache/dds_cache library/dds_cache
 
-      - name: Run the structural gate — strict (a SKIP fails)
-        run: uv run --locked tools/validators/run_all.py --strict
+      - name: Run the structural gate
+        run: uv run --locked tools/validators/run_all.py

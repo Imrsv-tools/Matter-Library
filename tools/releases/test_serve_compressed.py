@@ -157,6 +157,11 @@ with tempfile.TemporaryDirectory() as tmp:
                      encoder_ok=True)
     check(sorted(calls) == ["Badcheck_normal.png", "Raises_roughness.png"],
           f"the next serve retries both failures instead of keeping them: {calls}")
+    try:
+        S.serve_textures(dev, True, src, staging, failing_compress, encoder_ok=True, complete=True)
+        check(False, "a complete serve (a pack's) stops on a PNG without its .dds")
+    except SystemExit:
+        check(True, "a complete serve (a pack's) stops on a PNG without its .dds")
 
 print("== an HDRI's cube sibling is served beside its .hdr (#424) ==")
 built = []
