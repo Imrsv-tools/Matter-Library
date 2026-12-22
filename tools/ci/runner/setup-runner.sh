@@ -18,6 +18,7 @@ TOKEN="${1:?usage: $0 <registration-token>}"
 CI_USER=matterlib-ci
 IMAGE=localhost/matterlib-runner
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd /    # as_ci runs in the current folder, which matterlib-ci may not enter (an admin's home)
 
 command -v podman >/dev/null || sudo apt-get install -y podman
 
