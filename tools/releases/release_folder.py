@@ -23,42 +23,6 @@ import compress_textures as CT  # noqa: E402
 DEV_HDRI_STAGING = REPO / "library" / "staging" / DEV / "hdris"   # gitignored (library/staging/)
 
 
-def stamp_hdris(dev: Path, listed: list[dict], cubes: list[Path]) -> int:
-    """Phase16 (RD-P16-12): the dev install serves a stamped copy of each HDRI, in place of
-    Phase14's link into the checkout, so the repo keeps Poly Haven's bytes. Each copy is remade
-    only when stale (H.stamp_stale); one the checkout no longer holds is removed. Beside them, a
-    link to each staged file of ``cubes``, by its name; any other file is removed. The first time,
-    the copies are built beside the link and swapped in, so a reader never finds the folder empty.
-    Returns how many were (re)stamped."""
-    out = dev / "hdris"
-    build = dev / "hdris.stamping" if out.is_symlink() else out
-    build.mkdir(exist_ok=True)
-    want, made = {c.name for c in cubes}, 0
-    for h in listed:
-        f, dst = H.facts(h), build / f"{h['identity']}.hdr"    # the published name (RD-LBL-5)
-        want.add(dst.name)
-        if H.stamp_stale(h["path"], dst, f):
-            H.stamp(h["path"], dst, f)
-            made += 1
-    for p in build.iterdir():
-        if (p.is_file() or p.is_symlink()) and p.name not in want:
-            p.unlink()
-    for target in cubes:
-        link_ = build / target.name
-        if not (link_.is_symlink() and link_.resolve() == target.resolve()):
-            link_.unlink(missing_ok=True)
-            link_.symlink_to(target)
-    if build != out:
-        out.unlink()                  # the link only: never what it points at
-        build.rename(out)
-    return made
-
-
-def cube_jobs(listed: list[dict]) -> list[tuple[Path, Path]]:
-    """Each HDRI and its cube's path in the dev staging tree (#424)."""
-    return [(h["path"], Path(h["identity"] + CT.OUT_EXT)) for h in listed]
-
-
 def build_cubes(listed: list[dict], staging: Path = DEV_HDRI_STAGING, encoder=CT.PINNED) -> str:
     """--cubes: bring the dev staging tree's BC6H cubes up to date with the checkout's HDRIs, before
     the serve (minutes a sky the cache does not hold; hours for the library the first time). Returns
@@ -66,7 +30,7 @@ def build_cubes(listed: list[dict], staging: Path = DEV_HDRI_STAGING, encoder=CT
     if not encoder.ready():
         print("hdris  WARNING: --cubes without the pinned compressor: no cube built", file=sys.stderr)
         return "no cube built"
-    st = CT.stage(cube_jobs(listed), staging, encoder)
+    st = CT.stage(H.cube_jobs(listed), staging, encoder)
     for m in st["missed"]:
         print(f"hdris  no cube for {m}", file=sys.stderr)
     return f"{st['made']} cube(s) built, {len(st['missed'])} failed, in {staging}"
@@ -74,34 +38,15 @@ def build_cubes(listed: list[dict], staging: Path = DEV_HDRI_STAGING, encoder=CT
 
 def serve_hdris(dev: Path, cubes: bool, listed: list[dict] = None, staging: Path = DEV_HDRI_STAGING,
                 encoder=CT.PINNED) -> str:
-    """Serve the checkout's HDRIs, stamped; with ``cubes`` (--compressed), each one's BC6H cube sibling
-    (#424) beside it, when the encode cache holds it for the .hdr as it is. Nothing is built here
-    (that is --cubes, build_cubes), so a deploy never waits on the encoder; a sky without its cube
-    is served as its .hdr alone. Returns the line the serve prints."""
+    """Serve the checkout's HDRIs (``hdris.serve``): each stamped, with its thumbnail, and with
+    ``cubes`` (--compressed) its BC6H cube (#424) linked in from ``staging`` when the encode cache
+    holds it for the .hdr as it is. Nothing is encoded here (that is --cubes, build_cubes), so a
+    deploy never waits on the encoder; a sky without its cube is served as its .hdr alone. Returns
+    the line the serve prints."""
     listed = H.on_disk() if listed is None else listed
-    staged = [staging / rel for rel in
-              CT.stage(cube_jobs(listed), staging, encoder, build=False)["staged"]] if cubes else []
-    note = f"{len(staged)} of {len(listed)} cube(s) served from {staging}" if cubes else "no cubes"
-    stamped = stamp_hdris(dev, listed, staged)
-    return f"{stamped} stamped in {dev / 'hdris'}; {note}"
-
-
-def make_thumbnails(dev: Path, entries: list[dict]) -> int:
-    """A 2:1 JPEG per HDRI in the runtime (never in git: RD-MP-6), remade when stale. A picture no
-    entry names any more is removed."""
-    made, want = 0, set()
-    source = {h["id"]: h["path"] for h in H.on_disk()}   # published id -> source file
-    for e in entries:
-        src, dst = source[e["id"]], dev / e["thumbnail_path"]
-        want.add(dst.name)
-        if H.stale(src, dst):
-            H.thumbnail(src, dst)
-            made += 1
-    folder = dev / "thumbnails" / "hdris"
-    for p in folder.iterdir() if folder.is_dir() else []:
-        if p.is_file() and p.name not in want:
-            p.unlink()
-    return made
+    st = H.serve(listed, dev, staging if cubes else None, encoder, build=False)
+    note = f"{st['cubes']} of {len(listed)} cube(s) served from {staging}" if cubes else "no cubes"
+    return f"{st['stamped']} stamped in {dev / 'hdris'}; {note}; {st['pictured']} thumbnail(s) made"
 
 
 def link(path: Path, target: Path) -> None:
@@ -260,10 +205,8 @@ def _pictures_and_catalog(folder: Path, catalog: dict, cubes: bool, articles: li
           f"machine's masters, {mt['published']} from {mt['tag'] or 'no published snapshot'}), "
           f"{mt['none']} without; {mt['made']} made in {folder / MT.FOLDER}")
     if catalog.get("hdris"):
-        served = serve_hdris(folder, cubes)
-        made = make_thumbnails(folder, catalog["hdris"])
         print(f"hdris  {len(catalog['hdris'])} served, default {catalog['default_hdri']}; "
-              f"{served}; {made} thumbnail(s) made in {folder / 'thumbnails' / 'hdris'}")
+              f"{serve_hdris(folder, cubes)}")
     AW.write_bytes(folder / f"{DEV}.catalog.json", (json.dumps(catalog, indent=2, sort_keys=True) + "\n").encode())
     if catalog.get("pieces"):
         print(f"pieces {len(catalog['pieces'])} makeup pieces: " + ", ".join(e["id"] for e in catalog["pieces"]))

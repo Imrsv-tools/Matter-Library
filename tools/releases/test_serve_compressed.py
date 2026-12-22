@@ -186,6 +186,14 @@ def radiance(path, note=b""):
     path.write_bytes(b"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n" + note + b"\n\n-Y 2048 +X 4096\n" + b"\x02\x02" * 8)
 
 
+def fake_thumb(hdr, dst, sha=None):
+    """A JPEG of no pixels whose comment names what it was made from (no ImageMagick here)."""
+    made_from = f"{sha or RF.H.source_sha256(hdr)} {RF.H.RECIPE}".encode()
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_bytes(b"\xff\xd8\xff\xfe" + (len(made_from) + 2).to_bytes(2, "big") + made_from + b"\xff\xd9")
+
+
+RF.H.thumbnail = fake_thumb
 with tempfile.TemporaryDirectory() as tmp:
     tmp = Path(tmp)
     enc = Stub(tmp / "cache")
