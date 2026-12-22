@@ -95,8 +95,10 @@ def build(path: Path, sliders: dict | None = None, name: str | None = None,
     # ride into the committed library .blend (F-P10-17). The exporter strips `ml_*` too.
     mat["ml_article"] = art.name
     mat["ml_master"] = art.master
-    mat.use_backface_culling = art.master not in build_masters.TWO_SIDED
-    thick = "thick" in build_masters.MASTER_PARTS[art.master]
+    # a one-sided master's faces are drawn front only, as in Unreal; Blender's USD export writes
+    # ``doubleSided`` from this switch (2026-10-11). Cycles does not read it.
+    mat.use_backface_culling = not build_masters.M.MASTERS[art.master].two_sided
+    thick = "thick" in build_masters.M.MASTERS[art.master].parts
 
     # The whole article network lives in ONE per-article group, MatterLCD_<name>, whose inputs
     # are the article's Creator travel ports, defaulting to the ARTICLE'S values. The Blender
@@ -351,7 +353,7 @@ def build(path: Path, sliders: dict | None = None, name: str | None = None,
     # (Phase21 RD-P21-4, F-P21-3: the assembler connects subsurface_color to base_color_out, which
     # is after the tint, so Storm's scatter follows the tint; this was refused until then, F-SKM-23).
     follow_tint = None
-    if (art.master in ("Subsurface", "Skin") and "subsurface_weight" in art.shader
+    if (build_masters.M.scatters(art.master) and "subsurface_weight" in art.shader
             and "subsurface_color" not in art.shader and "Subsurface Color" in master.inputs):
         bsock, ssock = master.inputs["Base Color"], master.inputs["Subsurface Color"]
         if "base_color_tint" in ports:

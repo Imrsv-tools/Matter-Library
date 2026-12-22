@@ -30,7 +30,7 @@ LCD_PORTS = {
     "overlay3_color": ("color3", DUST_COLOR, "Overlay 3 Color", {}),
     # Phase12 (RD-GLC-2): the colour seen THROUGH see-through matter, which the Creator may set.
     # OpenPBR's own name, type and range; the default here is OpenPBR's, and an article's start
-    # value is its own authored `transmission_color` (assemble_mtlx.SET_PORTS).
+    # value is its own authored `transmission_color` (masters.SET_PORTS).
     "transmission_color": ("color3", "1.0, 1.0, 1.0", "Transmission Color", {}),
     # Phase12 12.4: the colour a light emits and how bright it glows, which the Creator may set.
     # OpenPBR's own names, types and defaults; `emission_luminance` is radiance, as OpenPBR's

@@ -264,11 +264,12 @@ _TAG_METRES = {"s0001": "1 mm", "s001": "1 cm", "s01": "10 cm", "s1": "1 m", "s1
 def rules(shared: Path = SHARED) -> list[str]:
     """The closed sets a recipe is checked against, read from the validators and the schema, never copied."""
     import validate_recipe as V  # noqa: E402  (its TAXONOMY is G3's; MAX_OVERLAYS is assemble_mtlx's)
+    import masters as M  # noqa: E402
     props = json.loads((REPO / "tools" / "converters" / "recipe.schema.json").read_text(encoding="utf-8"))["properties"]
     tags = props["scale_tag"]["enum"]
     names = lambda pat: ", ".join(sorted(f.name for f in shared.glob(pat))) or "none"  # noqa: E731
     return [
-        "masters      " + ", ".join(props["master"]["enum"]),
+        "masters      " + ", ".join(M.MASTERS),
         "taxonomy     " + " · ".join(f"{d}: {', '.join(sorted(c))}" for d, c in V.TAXONOMY.items()),
         "scale tags   " + " · ".join(f"{t} = {_TAG_METRES.get(t, '?')}" for t in tags),
         f"overlay cap  {V.MAX_OVERLAYS} overlays + 1 mask",
