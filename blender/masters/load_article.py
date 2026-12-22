@@ -17,6 +17,7 @@ import bpy
 
 import build_masters
 from article import ArticleData, read  # noqa: F401  (ArticleData: kept importable from here)
+from lcd_ports import COLOR_PORTS, TRAVEL_PORTS  # build_masters puts tools/converters on the path
 
 SCATTER_GAIN = 4.0   # Phase22 RD-P22-18: radius x (1 + 4 x scatter_map), as the assembler's
 
@@ -27,15 +28,6 @@ ROLES = (("base_color", "Base Color"), ("roughness", "Roughness"), ("metalness",
          ("normal", "Normal Map"), ("layer2_base_color", "Layer 2 Base Color"),
          ("layer2_roughness", "Layer 2 Roughness"), ("layer2_metalness", "Layer 2 Metalness"),
          ("layer2_normal", "Layer 2 Normal Map"), ("opacity", "Opacity"))
-# The Creator ports that travel Blender -> USD as material inputs (the exporter's
-# LCD_TRAVEL_PORTS); the UV ports travel as geometry and are fixed inside the group.
-TRAVEL_PORTS = ("base_color_tint", "overlay1_density", "overlay2_density", "overlay3_density",
-                "maskset_blend", "roughness_bias",
-                "overlay1_color", "overlay2_color", "overlay3_color",    # Phase10, RD-P10-1
-                "transmission_color",                                    # Phase12, RD-GLC-2
-                "emission_color", "emission_luminance")                  # Phase12 12.4
-COLOR_TRAVEL_PORTS = {"base_color_tint", "overlay1_color", "overlay2_color", "overlay3_color",
-                      "transmission_color", "emission_color"}
 DATA_ROLES = ("roughness", "metalness", "normal", "layer2_roughness", "layer2_metalness",
               "layer2_normal", "opacity")
 
@@ -461,7 +453,7 @@ def build(path: Path, sliders: dict | None = None, name: str | None = None,
     # the Creator travel ports: exposed on the wrapper, defaulting to the ARTICLE's values
     travel = [p for p in TRAVEL_PORTS if p in art.ports and p in master.inputs]
     for p in travel:
-        is_color = p in COLOR_TRAVEL_PORTS
+        is_color = p in COLOR_PORTS
         s = wrap.interface.new_socket(name=p, in_out="INPUT",
                                       socket_type="NodeSocketColor" if is_color else "NodeSocketFloat")
         s.default_value = _rgba(art.ports[p]) if is_color else art.ports[p][0]
@@ -480,5 +472,5 @@ def build(path: Path, sliders: dict | None = None, name: str | None = None,
     if thick:
         mnt.links.new(node.outputs["Volume"], mout.inputs["Volume"])
     for p in travel:
-        node.inputs[p].default_value = _rgba(ports[p]) if p in COLOR_TRAVEL_PORTS else ports[p][0]
+        node.inputs[p].default_value = _rgba(ports[p]) if p in COLOR_PORTS else ports[p][0]
     return mat

@@ -31,13 +31,9 @@ Phase 60 §9 piece 2 (60.3.3) — the export is SPARSE and non-duplicating:
   * Transactional bridge cleanup — the stamped ID custom-props are restored/removed in a
     `finally`, so the source `.blend` material is byte-unchanged after an export.
 
-LCD travel set (LCDSchema.md, Phase 53 D3 — current/evolving, not frozen):
-base_color_tint (color3), and the floats overlay1_density, overlay2_density, overlay3_density,
-maskset_blend, roughness_bias; since 2026-10-01 a deposit's colour, overlay1_color,
-overlay2_color, overlay3_color (color3, Phase10); since 2026-10-05 the see-through colour,
-transmission_color, and a light's colour and brightness, emission_color (color3) and
-emission_luminance (float, 0 and up), all Phase12. UV placement (uv_scale/uv_offset/uv_rotation) is
-Studio-side only (S3) and NOT exported.
+LCD travel set: `TRAVEL_PORTS` in tools/converters/lcd_ports.py (LCDSchema.md), every Creator
+port but the UV placement (uv_scale/uv_offset/uv_rotation), which is Studio-side only (S3) and NOT
+exported.
 """
 from pathlib import Path
 
@@ -50,7 +46,7 @@ from . import lcd_usd_edit
 from . import lcd_sparse
 from . import lcd_portable
 from . import scale_view
-from .lcd_sparse import LCD_TRAVEL_PORTS, _COLOR3_PORTS
+from .lcd_sparse import TRAVEL_PORTS, COLOR_PORTS
 
 bl_info = {
     "name": "IMRSV LCD Export",
@@ -78,10 +74,10 @@ def _nodegroup_state(mat):
         for it in node.node_tree.interface.items_tree:
             if (getattr(it, "item_type", "") == "SOCKET"
                     and getattr(it, "in_out", "") == "INPUT"
-                    and it.name in LCD_TRAVEL_PORTS):
+                    and it.name in TRAVEL_PORTS):
                 iface[it.name] = getattr(it, "default_value", None)
         for sock in node.inputs:
-            if sock.name in LCD_TRAVEL_PORTS and sock.name not in inst:
+            if sock.name in TRAVEL_PORTS and sock.name not in inst:
                 try:
                     inst[sock.name] = sock.default_value
                     base[sock.name] = iface.get(sock.name)
@@ -92,7 +88,7 @@ def _nodegroup_state(mat):
 
 def _explicit_props(mat):
     """LCD ports set as explicit ID custom properties on the material (an intentional override)."""
-    return {port: mat[port] for port in LCD_TRAVEL_PORTS if port in mat.keys()}
+    return {port: mat[port] for port in TRAVEL_PORTS if port in mat.keys()}
 
 
 def _lcd_value_from_material(mat):
@@ -117,7 +113,7 @@ def sync_lcd_custom_props(materials=None):
             had = port in mat.keys()
             prev = mat[port] if had else None
             undo.append((mat, port, had, prev))
-            if port in _COLOR3_PORTS:
+            if port in COLOR_PORTS:
                 mat[port] = tuple(float(c) for c in val)[:3]
             else:
                 mat[port] = float(val)

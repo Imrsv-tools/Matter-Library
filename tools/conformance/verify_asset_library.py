@@ -31,10 +31,6 @@ import bpy, os, sys, json
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))  # this repo
 CATALOG = os.path.join(REPO, "library/releases/matterlib-0.1.0.catalog.json")
 IDENTITY_PROP = "imrsv_matter_identity"
-LCD_TRAVEL_PORTS = {"base_color_tint", "overlay1_density", "overlay2_density", "overlay3_density",
-                    "maskset_blend", "roughness_bias",
-                    "overlay1_color", "overlay2_color", "overlay3_color",    # Phase10
-                    "transmission_color", "emission_color", "emission_luminance"}    # Phase12
 fails = []
 
 
@@ -52,6 +48,7 @@ def load_catalog():
 sys.path.insert(0, os.path.join(REPO, "tools/converters"))
 import recipe  # noqa: E402
 import working_tree  # noqa: E402
+from lcd_ports import TRAVEL_PORTS  # noqa: E402
 import masters  # noqa: E402  (the master set's rules: which masters draw both sides of a face)
 
 tree = working_tree.articles()
@@ -114,7 +111,7 @@ for m in selectable:
     if ng:
         socks = {it.name for it in ng[0].node_tree.interface.items_tree
                  if getattr(it, "in_out", "") == "INPUT"}
-        want = set(rec.lcd_ports) & LCD_TRAVEL_PORTS if rec else set()
+        want = set(rec.lcd_ports).intersection(TRAVEL_PORTS) if rec else set()
         # a reference article may have no sliders at all (GreyCard: exposed=[]), so what is
         # checked is that the recipe exists and every port it declares is exposed
         check(rec is not None,

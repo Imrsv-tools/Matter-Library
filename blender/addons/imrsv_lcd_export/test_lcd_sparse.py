@@ -154,7 +154,7 @@ def _material_block(text, name):
 
 
 def _lcd_inputs_in(block):
-    return [p for p in S.LCD_TRAVEL_PORTS if ("inputs:%s" % p) in block]
+    return [p for p in S.TRAVEL_PORTS if ("inputs:%s" % p) in block]
 
 
 def test_bpy_end_to_end():
@@ -248,7 +248,7 @@ def test_bpy_end_to_end():
     check(dupes == [], "the heavy Matter texture is NOT duplicated into the export dir (got %r)" % dupes)
 
     # transactional bridge cleanup: no LCD ID custom-prop survives on either source material
-    leftover = {m.name: [p for p in S.LCD_TRAVEL_PORTS if p in m.keys()] for m in (mat_u, mat_t)}
+    leftover = {m.name: [p for p in S.TRAVEL_PORTS if p in m.keys()] for m in (mat_u, mat_t)}
     check(all(v == [] for v in leftover.values()),
           "bridge ID custom-props cleaned up after export (leftover %r)" % leftover)
 
